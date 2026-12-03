@@ -61,7 +61,7 @@ export default function RunnersAndRiders({ entries, resultsSoFar, footer, score,
         <span className="font-display font-black text-[40px] leading-none">Runners and riders</span>
         <span className="font-display italic font-bold text-[13px] text-stone-600">{note ?? 'Four candidates, four ways of keeping score. Whoever wins, the country gets judged differently.'}</span>
       </div>
-      <div className="grid grid-cols-2 grid-rows-2 flex-1 min-h-0 border-t border-stone-900">
+      <div className="grid grid-cols-2 grid-rows-2 flex-1 min-h-0 border-t border-stone-400">
         {entries.map((e, i) => <RunnerCard key={e.cycle} entry={e} index={i} />)}
       </div>
       {footer}
@@ -81,7 +81,7 @@ function RunnerCard({ entry, index }: { entry: RunnerEntry; index: number }) {
   const figScale = 0.62;
 
   return (
-    <div className="relative overflow-hidden" style={{ borderLeft: index % 2 ? '1px solid #1c1917' : undefined, borderTop: index > 1 ? '1px solid #1c1917' : undefined }}>
+    <div className="relative overflow-hidden" style={{ borderLeft: index % 2 ? '1px solid #a8a29e' : undefined, borderTop: index > 1 ? '1px solid #a8a29e' : undefined }}>
       <div className="absolute inset-0 flex flex-col gap-1 px-3 py-2" style={{ filter: locked ? 'blur(7px) grayscale(.6)' : undefined }} aria-hidden={locked}>
         {/* Campaign photo: arms up only once re-elected. It gives up height first
             when a played term's results need the room (e.g. with the final-debrief

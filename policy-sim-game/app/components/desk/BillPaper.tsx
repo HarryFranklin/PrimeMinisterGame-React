@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { BILL_PUT_BACK_TYPE } from './deskTheme';
+import type { BillEnter } from './billDrag';
 import { Policy, Respondent } from '../../utils/types';
 import { ruleCoverageText } from '../PolicyRuleCard';
 import { OverallBar } from './PolicyBars';
@@ -25,7 +25,16 @@ interface BillPaperProps {
   signing: boolean;
   onSign: () => void;
   onPutBack: () => void;
+  /** Dropped on the folder by hand: open out from where it was let go, not from the tray. */
+  enterFrom?: BillEnter | null;
+  /** Picked up off the folder and in the player's hand: hidden here meanwhile. */
+  held?: boolean;
+  /** Press-and-hold handlers (useHoldToDrag) for picking the paper up off the folder. */
+  grabHandlers?: Pick<React.HTMLAttributes<HTMLDivElement>, 'onPointerDown' | 'onClickCapture'>;
 }
+
+/** The paper's own look, shared with the copy carried in the hand (billDrag). */
+export const BILL_PAPER_CLASS = 'desk-paper pl-14 pr-7 py-5 flex flex-col gap-3 overflow-hidden';
 
 /**
  * The bill, pulled out of its file onto the right flap of the folder.
@@ -33,40 +42,35 @@ interface BillPaperProps {
  * the PM's signature with a moving pen, then the paper slides off the folder.
  * (Mount inside <AnimatePresence> so putting it back can play.)
  */
-export default function BillPaper({ policy, billNumber, population, pmName, signing, onSign, onPutBack }: BillPaperProps) {
-  const directions = useMemo(() => overallByBin(policy, population), [policy, population]);
-  // The paper can be dragged back to the in-tray (as well as "Put it back"). Set up natively:
-  // a motion.div's onDragStart prop is framer-motion's own gesture, not the browser's.
-  const paperRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = paperRef.current;
-    if (!el || signing) return;
-    el.draggable = true;
-    const start = (e: DragEvent) => {
-      e.dataTransfer?.setData(BILL_PUT_BACK_TYPE, policy.id);
-      if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
-    };
-    el.addEventListener('dragstart', start);
-    return () => {
-      el.removeEventListener('dragstart', start);
-      el.draggable = false;
-    };
-  }, [policy.id, signing]);
+export default function BillPaper({ held, enterFrom, grabHandlers, ...sheet }: BillPaperProps) {
+  const { signing } = sheet;
   return (
     <motion.div
-      ref={paperRef}
-      initial={FROM_TRAY}
+      {...grabHandlers}
+      initial={enterFrom ?? FROM_TRAY}
       animate={
         signing
           ? { x: '115%', y: 60, rotate: 14, scale: 1, opacity: 0, transition: { delay: 1.25, duration: 0.6, ease: [0.55, 0, 0.8, 0.3] } }
           : { x: 0, y: 0, rotate: 0.5, scale: 1, opacity: 1, transition: { duration: 0.38, ease: [0.2, 0.75, 0.25, 1] } }
       }
       exit={signing ? { opacity: 0, transition: { duration: 0 } } : { ...FROM_TRAY, transition: { duration: 0.28, ease: [0.4, 0, 1, 1] } }}
-      style={{ transformOrigin: '100% 0%' }}
-      className="desk-paper absolute inset-0 shadow-[0_8px_18px_rgba(60,40,10,.3)] pl-14 pr-7 py-5 flex flex-col gap-3 z-10 overflow-hidden"
+      style={{ transformOrigin: '100% 0%', visibility: held ? 'hidden' : 'visible' }}
+      className={`${BILL_PAPER_CLASS} absolute inset-0 shadow-[0_8px_18px_rgba(60,40,10,.3)] z-10 ${signing ? '' : 'cursor-grab'}`}
       data-telemetry-id="bill_paper"
       data-telemetry-type="panel"
     >
+      <BillSheet {...sheet} />
+    </motion.div>
+  );
+}
+
+type BillSheetProps = Omit<BillPaperProps, 'enterFrom' | 'held' | 'grabHandlers'>;
+
+/** What is printed on the bill (also drawn on the copy carried in the hand). */
+export function BillSheet({ policy, billNumber, population, pmName, signing, onSign, onPutBack }: BillSheetProps) {
+  const directions = useMemo(() => overallByBin(policy, population), [policy, population]);
+  return (
+    <>
       <div className="flex justify-between items-center gap-3">
         <span className="text-[10px] font-extrabold tracking-[.14em] uppercase text-[#7c5a1d]">Bill {billNumber} · for your signature</span>
         <button
@@ -88,7 +92,7 @@ export default function BillPaper({ policy, billNumber, population, pmName, sign
         <div className="flex justify-between text-[10px] font-bold text-stone-500"><span>0</span><span>5</span><span>10</span></div>
       </div>
 
-      <div className="flex flex-col gap-[clamp(2px,0.4vw,6px)] min-h-0 overflow-y-auto">
+      <div className="flex flex-col gap-[clamp(2px,0.4vw,6px)] min-h-0 overflow-y-auto" data-scroll-area>
         <span className="text-[10px] font-extrabold tracking-[.14em] uppercase text-[#7c5a1d]">In numbers</span>
         {policy.specificRules.map((r, i) => (
           <span key={i} className="text-[clamp(12px,0.92vw,13px)] text-stone-700 leading-snug">
@@ -129,6 +133,6 @@ export default function BillPaper({ policy, billNumber, population, pmName, sign
           {signing ? 'Signed ✓' : 'Sign this bill ✒'}
         </button>
       </div>
-    </motion.div>
+    </>
   );
 }

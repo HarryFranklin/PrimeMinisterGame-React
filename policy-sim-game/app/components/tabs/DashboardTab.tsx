@@ -11,9 +11,10 @@ import SignedBills, { SignedBill } from "../desk/SignedBills";
 import DeskTopBar, { ContinueState } from "../desk/DeskTopBar";
 import DailyReturn from "../desk/DailyReturn";
 import InTray from "../desk/InTray";
-import BillPaper, { SIGN_SEQUENCE_MS } from "../desk/BillPaper";
+import BillPaper, { SIGN_SEQUENCE_MS, BillSheet, BILL_PAPER_CLASS } from "../desk/BillPaper";
+import { useCarriedBill, useHoldToDrag, BillEnter } from "../desk/billDrag";
 import DayCalendar from "../desk/DayCalendar";
-import { PM_TONES, termStatus, directionsFromChange, BILL_DRAG_TYPE } from "../desk/deskTheme";
+import { PM_TONES, termStatus, directionsFromChange } from "../desk/deskTheme";
 import { track, startTimer, stopTimer } from "../../client/telemetry";
 import { useTooltipTelemetry } from "../../client/hooks";
 
@@ -159,9 +160,7 @@ export default function DashboardTab() {
     if (policyId) trackHover("enacted_legislation", policyId, currentTurn);
   };
 
-  // Drag and drop between the in-tray and the folder (clicking still works too)
   const trayLocked = !isAgendaUnlocked || isEnacting || !!signingId || !!signedId;
-  const [dropOnFolder, setDropOnFolder] = useState(false);
 
   const pickPolicy = (policy: Policy | null, via: "click" | "drag" = "click") => {
     track("policy_card_selected", {
@@ -233,6 +232,43 @@ export default function DashboardTab() {
   const previousApproval = yesterday ? approvalForScore(yesterday.metricScore ?? yesterday.lsAverage) : null;
 
   const deckIndex = selectedPolicy ? currentDeck.slice(0, 4).findIndex((p) => p.id === selectedPolicy.id) : -1;
+  const pmName = (profile?.name ?? "").replace(/^PM\s+/, "").toUpperCase();
+
+  // Carrying bills by hand between the in-tray and the folder (billDrag); clicking still works.
+  // enterFrom: where a bill dropped on the folder starts opening out from.
+  const folderRef = useRef<HTMLDivElement>(null);
+  const trayRef = useRef<HTMLDivElement>(null);
+  const [enterFrom, setEnterFrom] = useState<BillEnter | null>(null);
+  const paperHold = useHoldToDrag();
+  const hand = useCarriedBill({
+    folderRef,
+    trayRef,
+    onDropOnFolder: (policy, enter) => {
+      if (trayLocked || isParliamentDissolved) return false;
+      setEnterFrom(enter);
+      if (policy.id !== selectedPolicy?.id) pickPolicy(policy, "drag");
+      return true;
+    },
+    onDropOnTray: () => {
+      if (trayLocked) return false;
+      pickPolicy(null, "drag");
+      return true;
+    },
+    renderBill: (policy) => (
+      <div className={`${BILL_PAPER_CLASS} w-full h-full shadow-[0_40px_70px_rgba(0,0,0,.45)]`}>
+        <BillSheet
+          policy={policy}
+          billNumber={currentDeck.slice(0, 4).findIndex((p) => p.id === policy.id) + 1}
+          population={population}
+          pmName={pmName}
+          signing={false}
+          onSign={() => {}}
+          onPutBack={() => {}}
+        />
+      </div>
+    ),
+  });
+  const carried = hand.carry;
   const billOpen = !!selectedPolicy && !isParliamentDissolved && !signedId;
   const hoveredEnacted = hoveredEnactedId ? availablePolicies.find((p) => p.id === hoveredEnactedId) : null;
   const chartTitle = isParliamentDissolved
@@ -328,26 +364,9 @@ export default function DashboardTab() {
             </div>
 
             {/* Right flap: the bill, the Deputy PM's note, or the term's bills */}
-            <div
-              className="relative min-h-0 min-w-0"
-              // A file dragged out of the in-tray can be dropped anywhere on this flap
-              onDragOver={(e) => {
-                if (trayLocked || isParliamentDissolved || !e.dataTransfer.types.includes(BILL_DRAG_TYPE)) return;
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "move";
-                if (!dropOnFolder) setDropOnFolder(true);
-              }}
-              onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropOnFolder(false); }}
-              onDrop={(e) => {
-                setDropOnFolder(false);
-                const id = e.dataTransfer.getData(BILL_DRAG_TYPE);
-                if (!id || trayLocked) return;
-                e.preventDefault();
-                const policy = currentDeck.find((p) => p.id === id);
-                if (policy && policy.id !== selectedPolicy?.id) pickPolicy(policy, "drag");
-              }}
-            >
-              {dropOnFolder && (
+            <div ref={folderRef} className="relative min-h-0 min-w-0">
+              {/* A bill carried from the in-tray is over the folder: drop it here */}
+              {carried?.over === "folder" && (
                 <div className="pointer-events-none absolute inset-0 z-20 rounded-sm shadow-[inset_0_0_0_3px_rgba(92,66,20,.55)] bg-[rgba(255,248,230,.18)]" />
               )}
               {isParliamentDissolved ? (
@@ -390,8 +409,14 @@ export default function DashboardTab() {
                         key={selectedPolicy.id}
                         policy={selectedPolicy}
                         billNumber={deckIndex + 1}
+                        enterFrom={enterFrom}
+                        held={carried?.from === "folder" && carried.policy.id === selectedPolicy.id}
+                        grabHandlers={paperHold.bind(selectedPolicy.id, !trayLocked && !carried, (e) => {
+                          const F = folderRef.current?.getBoundingClientRect();
+                          if (F) hand.grab(selectedPolicy, "folder", e, F);
+                        })}
                         population={population}
-                        pmName={(profile?.name ?? "").replace(/^PM\s+/, "").toUpperCase()}
+                        pmName={pmName}
                         signing={signingId === selectedPolicy.id}
                         onSign={signBill}
                         onPutBack={() => pickPolicy(null)}
@@ -405,7 +430,7 @@ export default function DashboardTab() {
         </div>
 
         {/* The in-tray */}
-        <div className="w-[clamp(200px,18vw,270px)] shrink-0 min-h-0">
+        <div ref={trayRef} className="w-[clamp(200px,18vw,270px)] shrink-0 min-h-0">
           {isParliamentDissolved ? (
             <div className="h-full flex flex-col gap-3">
               <span className="text-[10px] font-extrabold tracking-[.14em] uppercase text-[#f5e9d6]">In-tray · empty</span>
@@ -420,10 +445,16 @@ export default function DashboardTab() {
               selectedId={selectedPolicy?.id ?? null}
               signedId={signedId ?? signingId}
               locked={trayLocked}
-              onPick={(p) => pickPolicy(selectedPolicy?.id === p.id ? null : p)}
-              onPutBack={() => pickPolicy(null, "drag")}
+              onPick={(p) => {
+                setEnterFrom(null);
+                pickPolicy(selectedPolicy?.id === p.id ? null : p);
+              }}
+              onGrab={(p, e, src) => { if (!carried) hand.grab(p, "tray", e, src); }}
+              heldId={carried?.from === "tray" ? carried.policy.id : null}
+              dropHere={carried?.over === "tray"}
             />
           )}
+          {hand.layer}
         </div>
       </div>
 
