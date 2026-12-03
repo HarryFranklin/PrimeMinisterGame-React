@@ -13,6 +13,7 @@ import { track, setParticipantData, setContext, startLevelAttempt, startTimer, s
 import { ElicitationState, GambleBlock, createElicitationState, ELICITATION_ENABLED } from '../utils/ElicitationEngine';
 import { getStudyState } from '@study';
 import { termPoints } from '../utils/points';
+import { FRAMEWORK_RULES } from '../utils/frameworkRules';
 
 const TURNS_PER_CYCLE = 5;
 
@@ -292,6 +293,14 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     const base = WelfareMetrics.calculateApprovalRating(turnMetricScore, cycleMAO, winScalars[currentCycle]);
     return Math.max(0, Math.min(100, base + pressConferenceModifier));
   }, [turnMetricScore, cycleMAO, currentCycle, pressConferenceModifier]);
+
+  /** This term's win target: the participant's calibrated threshold, the same one the polls and
+   * the election use. Every screen that shows a target must use this, not the framework's default
+   * scalar (FRAMEWORK_RULES[...].winThresholdScalar), or "Target reached" and the polls disagree. */
+  const cycleTargetScore = useMemo(
+    () => cycleMAO * (winScalars[currentCycle] ?? FRAMEWORK_RULES[currentCycle].winThresholdScalar),
+    [cycleMAO, winScalars, currentCycle],
+  );
 
   /** Public approval for a given metric score this term (as shown in the HUD). */
   const approvalFor = (score: number) => {
@@ -682,7 +691,7 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     currentTurn, currentCycle, cycleAttempts,
     selectedPolicy, setSelectedPolicy, pulsePolicy, isEnacting,
     isParliamentDissolved, handleFaceElectorate,
-    history, currentDeck, cycleMAO, optimalPath,
+    history, currentDeck, cycleMAO, cycleTargetScore, optimalPath,
     turnMetricScore, initialMetricScore, currentMetricScore, turnApprovalRating,
     currentChartData, previewChartData, currentHistogramData, previewHistogramData,
     handleApplyPolicy, handleResetCycle, jumpToCycle, handleCompleteTerm, setCurrentTurn, handleNavigateToPolicy,

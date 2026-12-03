@@ -91,7 +91,16 @@ function GameApp() {
       pingProgress();
     };
     let progressPinged = false;
+    let hiddenAt: number | null = document.visibilityState === "hidden" ? Date.now() : null;
     const onVisibilityChange = () => {
+      // Tab switches (or minimising the browser), saved for analysis
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        track("tab_visibility_changed", { state: "hidden", hidden_ms: null });
+      } else {
+        track("tab_visibility_changed", { state: "visible", hidden_ms: hiddenAt !== null ? Date.now() - hiddenAt : null });
+        hiddenAt = null;
+      }
       if (document.visibilityState === "hidden" && !progressPinged) {
         progressPinged = true;
         pingProgress();
@@ -100,14 +109,18 @@ function GameApp() {
     // The study's "Leave site?" prompt (refresh/close during the game): count
     // it. If they then really leave, pagehide records session_ended.
     const onLeaveWarning = () => track("leave_warning_shown", {});
+    // No browser right-click menu in the game (it pulls players out, and offers Back/Reload).
+    const onContextMenu = (e: MouseEvent) => e.preventDefault();
     window.addEventListener("pagehide", onExit);
     window.addEventListener("study:leave-warning", onLeaveWarning);
     document.addEventListener("visibilitychange", onVisibilityChange);
+    document.addEventListener("contextmenu", onContextMenu);
     return () => {
       stopFullscreenTracking();
       window.removeEventListener("pagehide", onExit);
       window.removeEventListener("study:leave-warning", onLeaveWarning);
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      document.removeEventListener("contextmenu", onContextMenu);
     };
   }, []);
 

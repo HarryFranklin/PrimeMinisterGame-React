@@ -65,12 +65,19 @@ export default function SignedBills({ bills, hoveredId, metricAbbreviation, colo
             key={`${bill.turn}-${bill.policyId}`}
             initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: dim ? 0.55 : 1, x: on ? -6 : 0, transition: { duration: 0.25, delay: hoveredId === null ? index * 0.06 : 0 } }}
-            onMouseEnter={() => {
+            // Starts on mouse MOVE, not enter: the slips appear under the pointer at the end of a
+            // term, and a pointer that was already resting there shouldn't switch the chart to a
+            // bill until the player actually moves it.
+            onMouseMove={() => {
+              const h = hoverStart.current;
+              if (h && h.index === index) return;
+              if (h) finishHover(hoverStart);
               if (clearTimer.current) { clearTimeout(clearTimer.current); clearTimer.current = null; }
               onHover(bill.policyId, bill.turn);
               hoverStart.current = { index, policyId: bill.policyId, turn: bill.turn, at: Date.now() };
             }}
             onMouseLeave={() => {
+              if (hoverStart.current?.index !== index) return; // never hovered (pointer didn't move)
               finishHover(hoverStart);
               clearTimer.current = setTimeout(() => { clearTimer.current = null; onHover(null, null); }, CLEAR_DELAY_MS);
             }}

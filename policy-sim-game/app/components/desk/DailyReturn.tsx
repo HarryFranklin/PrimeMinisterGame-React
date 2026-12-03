@@ -37,10 +37,15 @@ interface DailyReturnProps {
  * before the next sets off. */
 const FLOW_START_MS = 250;
 /** Fitting a bill's rule strips (see below): each step is [strip density, the
- * chart's share of the panel's height]. Strips and chart take turns giving up
- * space, so bars stay readable and the chart keeps most of its height. */
+ * chart's share of the panel's height]. The strips tighten FIRST and the chart
+ * only shrinks as a last resort, so the chart stays put from bill to bill
+ * (P05: it jumped in Levels 3/4). Levels 3/4 also show the +1 strip, so their
+ * chart starts a little shorter and keeps that height. */
 const FIT_STEPS: [number, string][] = [
-  [0, '54%'], [1, '54%'], [1, '48%'], [2, '48%'], [2, '43%'], [3, '43%'], [3, '38%'], [3, '33%'],
+  [0, '54%'], [1, '54%'], [2, '54%'], [3, '54%'], [3, '48%'], [3, '43%'], [3, '38%'], [3, '33%'],
+];
+const FIT_STEPS_UTILITY: [number, string][] = [
+  [0, '46%'], [1, '46%'], [2, '46%'], [3, '46%'], [3, '40%'], [3, '34%'],
 ];
 const FLOW_STEP_MS = 600;
 
@@ -84,10 +89,11 @@ export default function DailyReturn({
   const rulesKey = activeRules ? activeRules.map((r) => `${r.note}|${r.impact}|${r.minLS}|${r.maxLS}`).join(';') : '';
   const [fit, setFit] = useState({ key: '', level: 0 });
   const level = fit.key === rulesKey ? fit.level : 0;
-  const [density, chartHeight] = FIT_STEPS[Math.min(level, FIT_STEPS.length - 1)];
+  const steps = isUtilityCycle ? FIT_STEPS_UTILITY : FIT_STEPS;
+  const [density, chartHeight] = steps[Math.min(level, steps.length - 1)];
   useLayoutEffect(() => {
     const el = stripsRef.current;
-    if (!el || !activeRules || level >= FIT_STEPS.length - 1) return;
+    if (!el || !activeRules || level >= steps.length - 1) return;
     if (el.scrollHeight > el.clientHeight + 2) setFit({ key: rulesKey, level: level + 1 });
   });
   useEffect(() => {

@@ -77,13 +77,14 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
   const cycleName = ElectionCycle[currentCycle];
   const rule = FRAMEWORK_RULES[currentCycle];
   // The term's target, worked out as the desk shows it
-  const { cycleMAO, completedRuns, currentTermPoints, previousAttempt } = useGame();
+  const { cycleTargetScore, completedRuns, currentTermPoints, previousAttempt } = useGame();
   // Points: older saves have runs without points, worked out from approval alone
   const runPoints = (run: { approvalRating: number; points?: { total: number } }) => run.points?.total ?? termPoints(run.approvalRating, 0).total;
   // After a retry, the better attempt counts
   const bestThisTerm = Math.max(currentTermPoints.total, previousAttempt ? runPoints(previousAttempt) : 0);
   const scoreSoFar = completedRuns.filter((r) => r.cycle !== currentCycle).reduce((s, r) => s + runPoints(r), 0) + bestThisTerm;
-  const targetScore = cycleMAO * rule.winThresholdScalar;
+  // The calibrated target the polls and election use (not rule.winThresholdScalar)
+  const targetScore = cycleTargetScore;
   const profile = getPMProfile(currentCycle);
   const tone = PM_TONES[currentCycle];
   const fullName = profile.name.replace(/^PM\s+/, '');
@@ -221,7 +222,8 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
   useLayoutEffect(() => {
     const el = lettersRef.current;
     if (!el) return;
-    if (el.scrollHeight > el.clientHeight + 1 && lettersFit > 0.78) setLettersFit((f) => Math.round((f - 0.04) * 100) / 100);
+    // Shrink until it fits (P05: with several bills named, 0.78 wasn't enough and the list ran off the page)
+    if (el.scrollHeight > el.clientHeight + 1 && lettersFit > 0.6) setLettersFit((f) => Math.round((f - 0.04) * 100) / 100);
   }, [lettersFit, voters, mentionedBills]);
 
   // ── Back page: next up ──
@@ -520,7 +522,7 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
                   <div className="mt-auto border-2 border-stone-900 px-3 py-2 flex flex-col gap-1.5">
                     <span className="paper-cap">The bills they mention</span>
                     {mentionedBills.map((b) => (
-                      <span key={b.id} className="leading-snug text-stone-700 border-l-[3px] pl-2" style={{ borderColor: tone.dark, fontSize: 12.5 * lettersFit }}>
+                      <span key={b.id} className="leading-snug text-stone-700 border-l-[3px] pl-2 line-clamp-2" style={{ borderColor: tone.dark, fontSize: 12.5 * lettersFit }}>
                         <strong className="text-stone-900">{b.name}:</strong> {b.description}
                       </span>
                     ))}
@@ -673,28 +675,28 @@ const EXPLAINERS: Record<ElectionCycle, {
     rewards: 'Any gain counts the same, whoever gets it. A point for someone thriving is worth exactly as much as a point for someone struggling.',
     misses: 'Who gains. A bill can raise the average while the worst-off fall further behind.',
     before: [2, 6, 9], after: [1, 7, 10], label: 'average', measureBefore: '5.67', measureAfter: '6.00',
-    note: (s) => `The average went up, so ${s}’s score went up, even though the person struggling most lost a point.`,
+    note: (s) => `In this example, the average went up, so ${s}’s score went up, even though the person struggling most lost a point.`,
   },
   [ElectionCycle.Rawlsian]: {
     what: 'the single lowest life satisfaction anyone in the country has.',
     rewards: 'Lifting the person at the very bottom. Nothing else moves the score.',
     misses: 'Everyone else. Big gains for the comfortable and the thriving count for nothing.',
     before: [2, 6, 9], after: [2, 8, 10], label: 'lowest', measureBefore: '2', measureAfter: '2',
-    note: (s) => `Two people gained, but the worst-off didn’t move, so ${s}’s score stayed at 2.`,
+    note: (s) => `In this example, two people gained, but the worst-off didn’t move, so ${s}’s score stayed at 2.`,
   },
   [ElectionCycle.PersonalUtility]: {
     what: 'the average of how much each citizen values their own life satisfaction.',
     rewards: 'Gains near the bottom of the scale. To the person getting it, a point from 3 to 4 is worth more than a point from 8 to 9.',
     misses: 'How people would judge the country as a whole when deciding for others.',
     before: [2, 6, 9], after: [3, 6, 8], label: 'average LS', measureBefore: '5.67', measureAfter: '5.67',
-    note: (s) => `Average life satisfaction didn’t change, but ${s}’s score rose: the point gained at the bottom is worth more than the point lost at the top.`,
+    note: (s) => `In this example, average life satisfaction didn’t change, but ${s}’s score rose: the point gained at the bottom is worth more than the point lost at the top.`,
   },
   [ElectionCycle.SocietalUtility]: {
     what: 'the average of how each citizen judges the whole country’s spread of life satisfaction, using the values they hold when deciding for others.',
     rewards: 'Gains for the worst-off, which count for much more than gains at the top.',
     misses: 'Each person’s own life on its own terms: it’s about the shape of the whole country.',
     before: [2, 6, 9], after: [3, 6, 8], label: 'average LS', measureBefore: '5.67', measureAfter: '5.67',
-    note: (s) => `Average life satisfaction didn’t change, but ${s}’s score rose: judging for others, citizens weigh the worst-off much more heavily.`,
+    note: (s) => `In this example, average life satisfaction didn’t change, but ${s}’s score rose: judging for others, citizens weigh the worst-off much more heavily.`,
   },
 };
 

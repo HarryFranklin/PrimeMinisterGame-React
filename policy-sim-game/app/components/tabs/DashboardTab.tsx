@@ -35,15 +35,17 @@ export default function DashboardTab() {
   const {
     currentCycle, currentTurn, currentHistogramData,
     selectedPolicy, turnMetricScore, currentDeck, setSelectedPolicy, handleApplyPolicy,
-    turnApprovalRating: approvalRating, cycleMAO, isAgendaUnlocked, yAxisMax, isEnacting,
+    turnApprovalRating: approvalRating, isAgendaUnlocked, yAxisMax, isEnacting,
     population, previewPopulation, isParliamentDissolved, history, handleFaceElectorate,
     lastTurnSummary, clearLastTurnSummary, TURNS_PER_CYCLE, termPollError, approvalForScore, cycleAttempts,
+    cycleTargetScore,
   } = useGame();
 
   const rule = FRAMEWORK_RULES[currentCycle];
   const tone = PM_TONES[currentCycle];
   const profile = PM_PROFILES.find((p) => p.cycle === currentCycle);
-  const targetScore = cycleMAO * rule.winThresholdScalar;
+  // The calibrated target the polls and election use (not rule.winThresholdScalar)
+  const targetScore = cycleTargetScore;
   const startScore = history.find((h) => h.turn === 1)?.metricScore ?? turnMetricScore;
   const isUtilityCycle = currentCycle === ElectionCycle.PersonalUtility || currentCycle === ElectionCycle.SocietalUtility;
 

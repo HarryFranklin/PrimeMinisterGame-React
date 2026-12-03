@@ -62,7 +62,7 @@ function Toggle<T extends string>({ label, value, choices, onChange }: { label: 
 }
 
 export default function PauseMenu() {
-  const { gamePhase, currentCycle, currentTurn, TURNS_PER_CYCLE, turnMetricScore, cycleMAO, isParliamentDissolved } = useGame();
+  const { gamePhase, currentCycle, currentTurn, TURNS_PER_CYCLE, turnMetricScore, cycleTargetScore, isParliamentDissolved } = useGame();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>('term');
   const [options, setOptions] = useState<Options>(DEFAULT_OPTIONS);
@@ -78,7 +78,7 @@ export default function PauseMenu() {
   const rule = FRAMEWORK_RULES[currentCycle];
   const tone = PM_TONES[currentCycle];
   const name = getPMProfile(currentCycle).name.replace(/^PM\s+/, '');
-  const target = cycleMAO * rule.winThresholdScalar;
+  const target = cycleTargetScore; // the calibrated target the polls and election use
 
   const show = useCallback((via: string) => {
     openedAt.current = Date.now();

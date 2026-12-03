@@ -595,7 +595,7 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
               <span>Polling day, 6pm</span>
             </div>
             <div className="flex justify-between items-end gap-3">
-              <span className="font-display font-black text-[clamp(40px,4.4vw,64px)] leading-[.9] tabular-nums">{formatPollRange(finalPoll)}</span>
+              <span className="font-display font-black text-[clamp(40px,4.4vw,64px)] leading-[.9] tabular-nums lining-nums">{formatPollRange(finalPoll)}</span>
               <span className="text-[18px] font-black text-right" style={{ color: POLL_STATUS_COLOURS[finalPoll.status].onLight }}>{finalPoll.status}</span>
             </div>
             <PollBar poll={finalPoll} before={pollThisMorning} className="w-full h-[22px] bg-[#e7dfcb]" band="#be185d" line="#1c1917" />
