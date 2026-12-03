@@ -7,7 +7,8 @@
 //
 //   UES-SF (O'Brien, Cairns & Hall 2018), 1–5:  ues_fa, ues_pu, ues_ae, ues_rw, ues_total
 //   IMI subsets, 1–7:                            imi_ie, imi_pc, imi_vu
-//   Self-rated understanding, 1–5 (pre + post): conf_mean (+ conf_change_* in the export)
+//   Self-rated understanding (pre + post): conf_mean, 1–5 (q-0.5–0.8, item `conf`);
+//                                        conf7_mean, 1–7 (q-0.9+, item `conf7`) (+ conf_change_* in the export)
 //   Paas effort (`effort`) and miniPXI (`pxi_*`, single items) need no scoring.
 
 export const SCALES = {
@@ -24,6 +25,11 @@ export const SCALES = {
   },
   conf: {
     min: 1, max: 5,
+    reverse: [],
+    subscales: { mean: ['lo1', 'lo2', 'lo3', 'lo4'] },
+  },
+  conf7: {
+    min: 1, max: 7,
     reverse: [],
     subscales: { mean: ['lo1', 'lo2', 'lo3', 'lo4'] },
   },

@@ -4,6 +4,59 @@ Every change to the pre-/post-test, by version. The version each participant
 saw is saved with their answers (`questionnaire_version` in the export), so
 answers can always be matched to the wording below.
 
+## q-0.9 (3 Dec 2026, main study draft) – after pilots P01–P05
+
+Main-study rebuild, on the `redesign` branch only. Changed items get **new ids**, so pilot and main-study answers never share a column with different meanings. The pilots are still scored with their own key (`answer-key-q0.8.json`, picked automatically by `questionnaire_version`); q-0.9 uses `answer-key.json` (key-0.4).
+
+**Order**
+- **Pre-test:** About you → Life satisfaction → Background → **How well could you explain this?** → Numbers → Reading charts → Intuitions → Video games.
+- **Post-test:** **How well could you explain this?** → Reading charts → LO2 → LO3 → LO4 → Your views → Experience (UES-SF, IMI, effort; miniPXI game-only, last) → Comments.
+
+**Confidence:** `conf` (1–5 "how well") → `conf7` (1–7 agreement, "I could…"), now asked *before* the questions it refers to, in both tests. The LO2 statement was reworded.
+
+**Pre-test**
+
+| Item | Change |
+|---|---|
+| `prior_study` | "…formally or informally?"; new option `informal` |
+| `n1` | "Which of these is the most likely to happen?"; options "A 1 in … chance" |
+| `n3` | Reworded as "A game costs £1…" (same maths, answer still 50) |
+| `lo1_1` | Help: "There's no need to calculate it…" (pre and post) |
+| `lo1_2` | "…the lowest score that anyone in the society has." (pre and post) |
+| `lo1_3` | "In which society are people's life satisfaction scores more spread out, from lowest to highest (more inequality)?" (pre and post) |
+| `bi1`, `bi2` | Simplified wording |
+| Video games | Now asked in **both** arms |
+
+**Post-test: learning items** (measures named by full game name and acronym only)
+
+| Old (q-0.8) | New (q-0.9) |
+|---|---|
+| `lo2_1`, `lo2_2` (select all) | `lo2_nals`, `lo2_mwb` (single answer, 3 options) |
+| `lo2_3` | Same id and rows; labels now NALS / MWB |
+| — | `lo2_4` (new: one person 3→2, most 7→9; Better / Worse / No change per measure) |
+| `lo3_1` (4 options) | `lo3_def` (3 options) |
+| `lo3_2` (points table, "System") | Same id and answers; plain-text "Method X/Y/Z", rows NALS / MWB / NFI and NPS |
+| `lo3_3` (4 options) | Same id and option values (b = gambles); GDP and "how many people" kept, "how happy today" cut |
+| — | `lo3_4` (new: each extra point worth less / same / more) |
+| `lo4_1a` (veil of ignorance) | Cut |
+| `lo4_1b_personal`, `lo4_1b_social` | `lo4_src` (one grid, 3 options) |
+| `lo4_2` (own life riskier / safer) | `lo4_caution` ("When deciding for others, most people are… more cautious") |
+| `lo4_3` (dilemma), `lo4_4` (A/B value table), `lo4_4c` (free text) | `lo4_tradeoff` (which is more willing to leave one person very low) and `lo4_why` (multiple choice) |
+| `lo4_5` (argument matching) | Cut |
+
+**Post-test: views**
+- `om1`: options describe each measure; new option `e` "Not sure".
+- `om1_explain`: now **required**, with a prompt for what a good answer covers.
+- New: `om_agree` (1–7: `bottom`, `fair`) and `om_concern` (optional).
+- `om2`: reworded.
+
+**Post-test: experience**
+- IMI is now interest/enjoyment only (`ie1`–`ie4`); `pc` and `vu` cut.
+- `exp_impact` cut.
+- UES-SF, effort and miniPXI unchanged.
+
+**Scores:** post_total (LO2–LO4) is now out of 17 (LO2 6, LO3 6, LO4 5); LO1 is 3.
+
 ## q-0.8 (18 Nov 2026, pilot) – after pilot P01
 
 Wording only: no items added or removed, and no answer or scoring changes.

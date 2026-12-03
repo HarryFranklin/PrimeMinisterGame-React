@@ -26,7 +26,7 @@
 import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { scorePhase, maxScores, KEY } from './score.mjs';
+import { scorePhase, maxScores, KEY, keyFor } from './score.mjs';
 import { scoreScales } from '../../study-kit/scales.mjs';
 
 const remote = !process.argv.includes('--local');
@@ -93,7 +93,7 @@ for (const r of rows) {
     questionnaire_version: pre?.version ?? post?.version ?? '',
     pre_minutes: pre?.completed_at && pre?.started_at ? ((pre.completed_at - pre.started_at) / 60000).toFixed(1) : '',
     post_minutes: post?.completed_at && post?.started_at ? ((post.completed_at - post.started_at) / 60000).toFixed(1) : '',
-    // "See my answers" page after the study (shown score is out of all 22 knowledge marks, incl. LO1)
+    // "See my answers" page after the study (shown score is out of all the knowledge marks in the current key, incl. LO1: 20 in key-0.4)
     results_viewed: iso(post?.results_viewed_at),
     results_score_shown: post?.results_score ?? '',
     ls_intro_ms: act?.ls?.dwell_ms ?? act?.ls_intro?.dwell_ms ?? '',
@@ -104,12 +104,13 @@ for (const r of rows) {
     tab_hidden_count: (r.condition === 'game' ? act?.flow?.tab_hidden_count : act?.tabs?.hidden_count) ?? (act ? 0 : ''),
     tab_hidden_ms: (r.condition === 'game' ? act?.flow?.tab_hidden_ms : act?.tabs?.hidden_ms) ?? (act ? 0 : ''),
     last_event: act?.last?.event ?? '',
-    answer_key: KEY.version,
-    ...scorePhase('pre', pre?.answers),
-    ...scorePhase('post', post?.answers),
+    answer_key: keyFor(pre?.version ?? post?.version).version,
+    ...scorePhase('pre', pre?.answers, pre?.version),
+    ...scorePhase('post', post?.answers, post?.version),
     ...scoreScales('pre', pre?.answers),
     ...scoreScales('post', post?.answers),
-    ...confidenceChange(pre?.answers?.conf, post?.answers?.conf),
+    // q-0.9+ uses conf7 (1–7); the pilots used conf (1–5). Never mixed within one person.
+    ...confidenceChange(pre?.answers?.conf7 ?? pre?.answers?.conf, post?.answers?.conf7 ?? post?.answers?.conf),
     ...answerCols('pre_', pre),
     ...answerCols('post_', post),
   });

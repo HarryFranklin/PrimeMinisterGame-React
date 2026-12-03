@@ -18,6 +18,9 @@ import { markItem, itemMax, chartAnswer as sharedChartAnswer } from '../../study
 
 const kit = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'study-kit');
 export const KEY = JSON.parse(readFileSync(join(kit, 'answer-key.json'), 'utf8'));
+/** Pilot versions (q-0.5 to q-0.8) used different items: score them with their own key. */
+const KEY_Q08 = JSON.parse(readFileSync(join(kit, 'answer-key-q0.8.json'), 'utf8'));
+export const keyFor = (version) => (/^q-0\.[5-8]\b/.test(String(version ?? '')) ? KEY_Q08 : KEY);
 const CHARTS = JSON.parse(readFileSync(join(kit, 'src', 'content', 'charts.json'), 'utf8'));
 
 /** The option whose society has the largest value of the measure (null if tied/missing). */
@@ -25,11 +28,12 @@ export function chartAnswer(options, m) {
   return sharedChartAnswer(CHARTS, options, m);
 }
 
-/** Score one phase's answers → { score_<item>[_row]: 0/1, <section>: total, … } */
-export function scorePhase(phase, answers) {
+/** Score one phase's answers → { score_<item>[_row]: 0/1, <section>: total, … }.
+ * `version` = the questionnaire version the participant saw (picks the answer key). */
+export function scorePhase(phase, answers, version) {
   const cols = {};
   if (!answers) return cols;
-  for (const [section, items] of Object.entries(KEY[phase] ?? {})) {
+  for (const [section, items] of Object.entries(keyFor(version)[phase] ?? {})) {
     let total = '';
     for (const [id, spec] of Object.entries(items)) {
       for (const [suffix, v] of Object.entries(markItem(spec, answers[id], CHARTS).marks)) {
