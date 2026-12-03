@@ -87,3 +87,10 @@ export function directionsFromChange(before: number[], after: number[]): Directi
     return change > 0.02 ? 1 : change < -0.02 ? -1 : 0;
   });
 }
+
+/** Drag-and-drop between the in-tray and the folder. Two types, so each drop zone can tell
+ * during the drag (before the data can be read) whether the drag is meant for it:
+ * BILL_DRAG_TYPE = a file from the tray going onto the folder, BILL_PUT_BACK_TYPE = the open
+ * bill going back to the tray. The data is the policy id. */
+export const BILL_DRAG_TYPE = 'application/x-pm-bill';
+export const BILL_PUT_BACK_TYPE = 'application/x-pm-bill-back';

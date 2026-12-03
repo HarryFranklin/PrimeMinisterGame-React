@@ -63,10 +63,22 @@ export default function DailyReturn({
   // always starts from today's shape instead of flashing the last bill's end.
   const flowKey = flowSteps ? JSON.stringify(flowSteps[flowSteps.length - 1]) : '';
   const [played, setPlayed] = useState({ key: '', step: 0 });
-  const step = played.key === flowKey ? played.step : 0;
+  // Switching straight from one open bill to another: go to the new bill's end
+  // (the blocks fly there from the last bill's shape) rather than snapping back
+  // to today and replaying, which looked like two animations fighting. Opening
+  // a bill from a clear desk still plays from today.
+  const prevKey = useRef('');
+  const switchedBill = flowKey !== '' && prevKey.current !== '' && prevKey.current !== flowKey;
+  const step = played.key === flowKey ? played.step : switchedBill && flowSteps ? flowSteps.length - 1 : 0;
   const setStep = (k: number) => setPlayed({ key: flowKey, step: k });
   useEffect(() => {
+    const switching = flowKey !== '' && prevKey.current !== '' && prevKey.current !== flowKey;
+    prevKey.current = flowKey;
     if (!flowSteps || compare) return;
+    if (switching) {
+      setStep(flowSteps.length - 1);
+      return () => setPlayed({ key: '', step: 0 });
+    }
     const beats: number[] = [];
     for (let k = 0; k < flowSteps.length - 1; k++) {
       if (JSON.stringify(flowSteps[k]) !== JSON.stringify(flowSteps[k + 1])) beats.push(k + 1);

@@ -41,9 +41,9 @@
 
 /* In-tray files: lift on hover, and the sheet inside rises a little */
 .desk-file { transition: transform .25s cubic-bezier(.2,.8,.2,1), opacity .3s; }
-.desk-file:not(:disabled):hover { transform: translateX(-6px); }
+desk-file:not([aria-disabled="true"]):hover { transform: translateX(-6px); }
 .desk-peek { transition: transform .25s cubic-bezier(.2,.8,.2,1); }
-.desk-file:not(:disabled):hover .desk-peek { transform: translateY(-8px); }
+desk-file:not([aria-disabled="true"]):hover .desk-peek { transform: translateY(-8px); }
 
 /* Signing: the ink follows the same path as the pen nib */
 .desk-ink { stroke-dasharray: 405; stroke-dashoffset: 405; animation: desk-ink .85s cubic-bezier(.4,.1,.6,.9) .1s forwards; }

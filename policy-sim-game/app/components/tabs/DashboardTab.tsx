@@ -13,7 +13,7 @@ import DailyReturn from "../desk/DailyReturn";
 import InTray from "../desk/InTray";
 import BillPaper, { SIGN_SEQUENCE_MS } from "../desk/BillPaper";
 import DayCalendar from "../desk/DayCalendar";
-import { PM_TONES, termStatus, directionsFromChange } from "../desk/deskTheme";
+import { PM_TONES, termStatus, directionsFromChange, BILL_DRAG_TYPE } from "../desk/deskTheme";
 import { track, startTimer, stopTimer } from "../../client/telemetry";
 import { useTooltipTelemetry } from "../../client/hooks";
 
@@ -159,12 +159,17 @@ export default function DashboardTab() {
     if (policyId) trackHover("enacted_legislation", policyId, currentTurn);
   };
 
-  const pickPolicy = (policy: Policy | null) => {
+  // Drag and drop between the in-tray and the folder (clicking still works too)
+  const trayLocked = !isAgendaUnlocked || isEnacting || !!signingId || !!signedId;
+  const [dropOnFolder, setDropOnFolder] = useState(false);
+
+  const pickPolicy = (policy: Policy | null, via: "click" | "drag" = "click") => {
     track("policy_card_selected", {
       turn: currentTurn,
       level_id: ElectionCycle[currentCycle],
       policy_id: policy?.id ?? null,
       action: policy ? "picked" : "deselected",
+      via,
     });
     setSelectedPolicy(policy);
   };
@@ -290,7 +295,7 @@ export default function DashboardTab() {
         <div className="relative flex-1 min-w-0">
           <div className="absolute inset-0 rounded-[6px_14px_14px_6px] shadow-[0_24px_46px_rgba(0,0,0,.55)] bg-[linear-gradient(90deg,#eadbb2_0%,#f2e6c4_47%,#cdb98a_50%,#f2e6c4_53%,#eadbb2_100%)]" />
           <div className="absolute left-12 -top-3.5 h-[26px] px-3 pt-1.5 rounded-t-[10px] bg-[#eadbb2] text-[11px] font-black tracking-[.1em] text-[#5c4214]">
-            CABINET · {isParliamentDissolved ? "END OF TERM" : `DAY ${currentTurn}`}
+            CABINET · {isParliamentDissolved ? "END OF TERM" : `TURN ${currentTurn}`}
           </div>
 
           <div className="absolute inset-0 grid grid-cols-[1.15fr_1fr] gap-[4%] p-[22px]">
@@ -323,7 +328,28 @@ export default function DashboardTab() {
             </div>
 
             {/* Right flap: the bill, the Deputy PM's note, or the term's bills */}
-            <div className="relative min-h-0 min-w-0">
+            <div
+              className="relative min-h-0 min-w-0"
+              // A file dragged out of the in-tray can be dropped anywhere on this flap
+              onDragOver={(e) => {
+                if (trayLocked || isParliamentDissolved || !e.dataTransfer.types.includes(BILL_DRAG_TYPE)) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                if (!dropOnFolder) setDropOnFolder(true);
+              }}
+              onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropOnFolder(false); }}
+              onDrop={(e) => {
+                setDropOnFolder(false);
+                const id = e.dataTransfer.getData(BILL_DRAG_TYPE);
+                if (!id || trayLocked) return;
+                e.preventDefault();
+                const policy = currentDeck.find((p) => p.id === id);
+                if (policy && policy.id !== selectedPolicy?.id) pickPolicy(policy, "drag");
+              }}
+            >
+              {dropOnFolder && (
+                <div className="pointer-events-none absolute inset-0 z-20 rounded-sm shadow-[inset_0_0_0_3px_rgba(92,66,20,.55)] bg-[rgba(255,248,230,.18)]" />
+              )}
               {isParliamentDissolved ? (
                 <div className="desk-paper absolute inset-0 shadow-[0_6px_14px_rgba(0,0,0,.2)] pl-14 pr-6 py-5 flex flex-col gap-3 overflow-hidden rotate-[.4deg]">
                   <span className="text-[10px] font-extrabold tracking-[.14em] uppercase" style={{ color: tone.dark }}>Parliament is dissolved</span>
@@ -393,8 +419,9 @@ export default function DashboardTab() {
               population={population}
               selectedId={selectedPolicy?.id ?? null}
               signedId={signedId ?? signingId}
-              locked={!isAgendaUnlocked || isEnacting || !!signingId || !!signedId}
+              locked={trayLocked}
               onPick={(p) => pickPolicy(selectedPolicy?.id === p.id ? null : p)}
+              onPutBack={() => pickPolicy(null, "drag")}
             />
           )}
         </div>

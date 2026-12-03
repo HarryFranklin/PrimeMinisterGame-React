@@ -176,7 +176,7 @@ export type TelemetryEvent =
       // up enacting) - this is "what did they pick as a candidate, and did
       // they change their mind".
       event: "policy_card_selected";
-      payload: { turn: number; level_id: string; policy_id: string | null; action: "picked" | "deselected" };
+      payload: { turn: number; level_id: string; policy_id: string | null; action: "picked" | "deselected"; via?: "click" | "drag" };
     }
   // Tab switched away (hidden) or back (visible). hidden_ms: how long it was away (on "visible").
   // Inside a term it lands in that attempt's timeline (screens.tab_hidden_*); flow keeps session totals.

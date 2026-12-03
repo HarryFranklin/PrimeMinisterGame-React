@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
+import { BILL_PUT_BACK_TYPE } from './deskTheme';
 import { Policy, Respondent } from '../../utils/types';
 import { ruleCoverageText } from '../PolicyRuleCard';
 import { OverallBar } from './PolicyBars';
@@ -34,8 +35,26 @@ interface BillPaperProps {
  */
 export default function BillPaper({ policy, billNumber, population, pmName, signing, onSign, onPutBack }: BillPaperProps) {
   const directions = useMemo(() => overallByBin(policy, population), [policy, population]);
+  // The paper can be dragged back to the in-tray (as well as "Put it back"). Set up natively:
+  // a motion.div's onDragStart prop is framer-motion's own gesture, not the browser's.
+  const paperRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = paperRef.current;
+    if (!el || signing) return;
+    el.draggable = true;
+    const start = (e: DragEvent) => {
+      e.dataTransfer?.setData(BILL_PUT_BACK_TYPE, policy.id);
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+    };
+    el.addEventListener('dragstart', start);
+    return () => {
+      el.removeEventListener('dragstart', start);
+      el.draggable = false;
+    };
+  }, [policy.id, signing]);
   return (
     <motion.div
+      ref={paperRef}
       initial={FROM_TRAY}
       animate={
         signing

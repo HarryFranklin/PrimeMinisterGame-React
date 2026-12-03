@@ -1,8 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Policy, Respondent } from '../../utils/types';
 import { OverallBar } from './PolicyBars';
-import { overallByBin } from './deskTheme';
+import { overallByBin, BILL_DRAG_TYPE, BILL_PUT_BACK_TYPE } from './deskTheme';
 
 const TABS = ['#ecdcb0', '#e8d6a6', '#e4d09d', '#eadaab'];
 const TILT = [-1.5, 1, -1, 1.5];
@@ -15,6 +15,8 @@ interface InTrayProps {
   /** No picking while a bill is being signed or enacted, or after the term. */
   locked: boolean;
   onPick: (policy: Policy) => void;
+  /** The open bill was dragged back onto the tray. */
+  onPutBack?: () => void;
 }
 
 /**
@@ -23,7 +25,9 @@ interface InTrayProps {
  * Clicking a file pulls its paper onto the folder; clicking it again puts it back.
  * On a new day, yesterday's files slide away and the new ones are dealt in.
  */
-export default function InTray({ deck, population, selectedId, signedId, locked, onPick }: InTrayProps) {
+export default function InTray({ deck, population, selectedId, signedId, locked, onPick, onPutBack }: InTrayProps) {
+  // The open bill being dragged back over the tray
+  const [dropHere, setDropHere] = useState(false);
   const files = deck.slice(0, 4);
   const directions = useMemo(
     () => Object.fromEntries(files.map((p) => [p.id, overallByBin(p, population)])),
@@ -31,9 +35,24 @@ export default function InTray({ deck, population, selectedId, signedId, locked,
     [deck, population],
   );
   return (
-    <div className="h-full flex flex-col gap-3 min-h-0">
+    <div
+      className={`h-full flex flex-col gap-3 min-h-0 rounded-xl transition-shadow ${dropHere ? 'shadow-[0_0_0_3px_rgba(245,233,214,.6)]' : ''}`}
+      onDragOver={(e) => {
+        if (locked || !onPutBack || !e.dataTransfer.types.includes(BILL_PUT_BACK_TYPE)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (!dropHere) setDropHere(true);
+      }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropHere(false); }}
+      onDrop={(e) => {
+        setDropHere(false);
+        if (locked || !onPutBack || !e.dataTransfer.getData(BILL_PUT_BACK_TYPE)) return;
+        e.preventDefault();
+        onPutBack();
+      }}
+    >
       <span className="text-[10px] font-extrabold tracking-[.14em] uppercase text-[#f5e9d6]">
-        In-tray · {signedId ? 'done for today' : `${files.length} bills`}
+        In-tray · {signedId ? 'done for this turn' : `${files.length} bills`}
       </span>
       <AnimatePresence mode="popLayout" initial={false}>
         {files.map((policy, i) => {
@@ -49,13 +68,26 @@ export default function InTray({ deck, population, selectedId, signedId, locked,
               animate={{ x: 0, y: 0, opacity: dim ? 0.45 : 1, transition: { delay: 0.12 + i * 0.09, duration: 0.4, ease: [0.2, 0.75, 0.25, 1] } }}
               exit={{ x: 140, opacity: 0, transition: { delay: i * 0.05, duration: 0.3, ease: [0.4, 0, 1, 1] } }}
             >
-              <button
-                type="button"
-                disabled={locked}
-                onClick={() => onPick(policy)}
+              {/* A div acting as a button (not a <button>): Firefox won't start a drag from a <button> */}
+              <div
+                role="button"
+                tabIndex={locked ? -1 : 0}
+                aria-disabled={locked}
+                onClick={() => { if (!locked) onPick(policy); }}
+                onKeyDown={(e) => {
+                  if (locked || (e.key !== 'Enter' && e.key !== ' ')) return;
+                  e.preventDefault();
+                  onPick(policy);
+                }}
+                // Drag a file onto the folder to open it (clicking still works too)
+                draggable={!locked && !out}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData(BILL_DRAG_TYPE, policy.id);
+                  e.dataTransfer.effectAllowed = 'move';
+                }}
                 aria-pressed={out}
                 aria-label={`${policy.policyName}: ${out ? 'put the paper back' : 'take the paper out'}`}
-                className={`desk-file absolute inset-0 w-full text-left ${locked ? 'cursor-default' : 'cursor-pointer'}`}
+                className={`desk-file absolute inset-0 w-full text-left select-none ${locked ? 'cursor-default' : out ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'}`}
                 style={{ filter: 'drop-shadow(0 10px 12px rgba(0,0,0,.45))' }}
               >
                 {/* Tab: runs down behind the front so there's never a gap */}
@@ -88,7 +120,7 @@ export default function InTray({ deck, population, selectedId, signedId, locked,
                   <span className="text-[10px] font-extrabold text-[#7c5a1d]">{status}</span>
                   <OverallBar directions={directions[policy.id]} height={11} className="mt-auto" />
                 </span>
-              </button>
+              </div>
             </motion.div>
           );
         })}
