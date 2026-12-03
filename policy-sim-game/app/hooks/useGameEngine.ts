@@ -13,9 +13,8 @@ import { track, setParticipantData, setContext, startLevelAttempt, startTimer, s
 import { ElicitationState, GambleBlock, createElicitationState, ELICITATION_ENABLED } from '../utils/ElicitationEngine';
 import { getStudyState } from '@study';
 import { termPoints } from '../utils/points';
-import { FRAMEWORK_RULES } from '../utils/frameworkRules';
+import { FRAMEWORK_RULES, TURNS_PER_CYCLE } from '../utils/frameworkRules';
 
-const TURNS_PER_CYCLE = 5;
 
 const PENDING_DEBRIEF_KEY = 'pending_debrief_v1';
 

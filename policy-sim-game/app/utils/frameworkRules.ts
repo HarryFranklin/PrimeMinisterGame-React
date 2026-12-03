@@ -1,3 +1,7 @@
+/** Turns (days) per term: one bill signed per turn. Every engine, the difficulty simulation and
+ * the HUD read this, so change it here only. (4 from the main-study build; the pilots used 5.) */
+export const TURNS_PER_CYCLE = 4;
+
 import { ElectionCycle, AxisVariable } from "./types";
 import { CYCLE_COLORS } from "./uiHelpers";
 

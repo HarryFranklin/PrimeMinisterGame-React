@@ -37,7 +37,7 @@ const TEXT = {
   aboutTitle: 'What’s this game about?',
   aboutBody: [
     'You will serve as four different Prime Ministers, one after another. Each one is judged by a different way of measuring how well the country is doing.',
-    'Each term lasts five turns. Every turn, you choose one policy from your agenda and see how it changes people’s lives across the country.',
+    'Each term lasts four turns. Every turn, you choose one policy from your agenda and see how it changes people’s lives across the country.',
     'At the end of each term, the public give their verdict at an election. Win, and the next Prime Minister steps up. Lose, and you can try the term again.',
     'There are no trick questions – just make the best decisions you can.',
   ],
