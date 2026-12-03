@@ -36,7 +36,7 @@ const getViewH = () => window.innerHeight;
 const STEPS = [
   { head: 'Read the bills', body: 'Open each bill in the in-tray. The chart shows who gains and who loses, and what it would do to your measure.' },
   { head: 'Sign one', body: 'Sign the bill you think does most for what you’re judged on. You can put a bill back before you sign.' },
-  { head: 'Next day', body: 'Signing ends the day. The bill becomes law, the country changes, and the polls update overnight.' },
+  { head: 'Next turn', body: 'Signing ends the turn. The bill becomes law, the country changes, and the polls update.' },
 ];
 
 type Tab = 'term' | 'options';
@@ -240,11 +240,11 @@ export default function PauseMenu() {
                           <span className="font-display font-black text-[30px] leading-none tabular-nums">{turnMetricScore.toFixed(2)}</span>
                           <span className="paper-cap text-stone-500 mt-1">Target</span>
                           <span className="font-display font-black text-[22px] leading-none tabular-nums">{target.toFixed(2)}</span>
-                          <span className="paper-cap text-stone-500 mt-1">{isParliamentDissolved ? 'Polling day' : `Day ${currentTurn} of ${TURNS_PER_CYCLE}`}</span>
+                          <span className="paper-cap text-stone-500 mt-1">{isParliamentDissolved ? 'Polling day' : `Turn ${currentTurn} of ${TURNS_PER_CYCLE}`}</span>
                         </div>
                       </div>
                       {/* How a day works */}
-                      <span className="paper-cap">How a day works</span>
+                      <span className="paper-cap">How a turn works</span>
                       <div className="grid grid-cols-3 gap-3.5">
                         {STEPS.map((s, i) => (
                           <div key={s.head} className="border-t-[3px] border-stone-900 pt-2 flex flex-col gap-1.5">

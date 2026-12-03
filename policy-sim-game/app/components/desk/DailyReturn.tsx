@@ -113,7 +113,7 @@ export default function DailyReturn({
       <div aria-hidden="true" className="absolute left-3 -top-3.5 w-4 h-12 border-[3px] border-zinc-400 rounded-[9px]" />
 
       <div className="flex justify-between items-center border-b-2 border-[#3f2a14] pb-1 ml-8">
-        <span className="text-[10px] font-extrabold tracking-[.14em] uppercase text-[#5c4214]">Wellbeing Office · daily return</span>
+        <span className="text-[10px] font-extrabold tracking-[.14em] uppercase text-[#5c4214]">Wellbeing Office · latest return</span>
         <span className="text-[10px] font-extrabold tracking-[.14em] uppercase text-[#5c4214]">{rule.graphTitle}</span>
       </div>
       <div className="flex justify-between items-baseline gap-3">

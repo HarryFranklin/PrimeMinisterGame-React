@@ -86,7 +86,7 @@ export default function SignedBills({ bills, hoveredId, metricAbbreviation, colo
           >
             {/* Little calendar page: the day it was signed */}
             <div className="rounded-[3px] overflow-hidden bg-white shadow-[0_1px_3px_rgba(0,0,0,.2)] text-center">
-              <div className="text-[8px] font-black tracking-[.12em] text-white py-[2px]" style={{ backgroundColor: color }}>DAY</div>
+              <div className="text-[8px] font-black tracking-[.12em] text-white py-[2px]" style={{ backgroundColor: color }}>TURN</div>
               <div className="font-display font-black text-[22px] leading-none py-1 text-stone-900">{bill.turn - 1}</div>
             </div>
 

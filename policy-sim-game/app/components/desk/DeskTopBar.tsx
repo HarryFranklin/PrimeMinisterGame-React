@@ -39,7 +39,7 @@ interface DeskTopBarProps {
 }
 
 const CONTINUE_TEXT: Record<ContinueState, { label: string; sub: string }> = {
-  locked: { label: 'Sign a bill', sub: 'the day ends when you sign' },
+  locked: { label: 'Sign a bill', sub: 'the turn ends when you sign' },
   ready: { label: 'Continue ▶', sub: 'to tomorrow' },
   busy: { label: 'Enacting…', sub: 'the bill becomes law' },
   press: { label: 'Press conference ▶', sub: 'the term is over' },
@@ -72,8 +72,8 @@ export default function DeskTopBar({
   const moved = previousApproval === null ? null : approval - previousApproval;
   const move =
     moved === null ? { text: 'First poll', colour: '#d6c7aa' }
-    : moved > 0.4 ? { text: '▲ Up since yesterday', colour: '#86efac' }
-    : moved < -0.4 ? { text: '▼ Down since yesterday', colour: '#fca5a5' }
+    : moved > 0.4 ? { text: '▲ Up since last turn', colour: '#86efac' }
+    : moved < -0.4 ? { text: '▼ Down since last turn', colour: '#fca5a5' }
     : { text: 'Steady', colour: '#d6c7aa' };
   const daysLeft = turnsPerCycle + 1 - turn;
   const name = (profile?.name ?? '').toUpperCase();
@@ -194,7 +194,7 @@ export default function DeskTopBar({
       {/* Countdown to the vote */}
       <div className="flex flex-col gap-1.5 shrink-0">
         <span className="text-[10px] font-extrabold tracking-[.14em] uppercase" style={{ color: tone.light }}>
-          {isDissolved ? 'Polling day' : `Day ${turn} of ${turnsPerCycle}`}
+          {isDissolved ? 'Polling day' : `Turn ${turn} of ${turnsPerCycle}`}
         </span>
         <div className="flex items-center gap-[5px]">
           {Array.from({ length: turnsPerCycle }, (_, i) => {
@@ -211,7 +211,7 @@ export default function DeskTopBar({
           <span className="text-[11px] font-black ml-0.5" style={{ color: tone.light }}>VOTE</span>
         </div>
         <span className="text-[11px] font-extrabold">
-          {isDissolved ? 'The country decides' : `Election in ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`}
+          {isDissolved ? 'The country decides' : `Election in ${daysLeft} ${daysLeft === 1 ? 'turn' : 'turns'}`}
         </span>
       </div>
 
@@ -259,11 +259,11 @@ export default function DeskTopBar({
               </div>
               <div className="flex flex-col gap-1 border-t border-stone-400 pt-2">
                 <span className="paper-cap">How it works</span>
-                <span className="text-[15px] leading-snug">Each day you sign one bill. The more it raises {abbr} towards the target, the more the polls follow. Before you sign, preview the bill and watch who moves, and where.</span>
+                <span className="text-[15px] leading-snug">Each turn you sign one bill. The more it raises {abbr} towards the target, the more the polls follow. Before you sign, preview the bill and watch who moves, and where.</span>
               </div>
               <div className="flex items-center justify-between border-t border-stone-400 pt-2 text-[14px] font-bold">
                 <span>{SHOW_EXACT_SCORE ? `${abbr} ${score.toFixed(2)} now · target ${target.toFixed(2)}` : `Target: ${abbr} ${target.toFixed(2)}`}</span>
-                <span>Day {Math.min(turn, turnsPerCycle)} of {turnsPerCycle}</span>
+                <span>Turn {Math.min(turn, turnsPerCycle)} of {turnsPerCycle}</span>
               </div>
             </motion.div>
           </>

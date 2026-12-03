@@ -20,13 +20,13 @@ function Page({ day, turns, color }: { day: number | null; turns: number; color:
       style={{ clipPath: PERFORATION }}
     >
       <span className="text-[11px] font-black tracking-[.18em]" style={{ color }}>
-        {day === null ? 'POLLING DAY' : 'DAY'}
+        {day === null ? 'POLLING DAY' : 'TURN'}
       </span>
       <span className="font-display font-black leading-none text-stone-900" style={{ fontSize: day === null ? 54 : 88 }}>
         {day === null ? 'VOTE' : day}
       </span>
       <span className="mt-1 text-[12px] font-extrabold text-stone-600">
-        {day === null ? 'The term is over' : `Election in ${left} ${left === 1 ? 'day' : 'days'}`}
+        {day === null ? 'The term is over' : `Election in ${left} ${left === 1 ? 'turn' : 'turns'}`}
       </span>
     </div>
   );

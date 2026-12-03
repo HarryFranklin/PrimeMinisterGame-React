@@ -330,7 +330,7 @@ export default function DashboardTab() {
                   <span className="font-display font-black text-[clamp(22px,2vw,30px)] leading-tight text-[#2a1f0e]">Signed into law this term</span>
                   <span className="text-[13px] text-stone-600">
                     {hoveredHistoryTurn !== null
-                      ? `Showing day ${hoveredHistoryTurn - 1} on the country: who it moved, and which way.`
+                      ? `Showing turn ${hoveredHistoryTurn - 1} on the country: who it moved, and which way.`
                       : "Hover over a bill to see what it did to the country. Then face the press."}
                   </span>
                   <SignedBills
