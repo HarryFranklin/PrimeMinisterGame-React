@@ -222,8 +222,8 @@ export function BlockView({ block, condition }: { block: Block; condition: Condi
   const all = block.charts.flatMap((id) => DISTRIBUTIONS[id]?.counts ?? []);
   const yMax = Math.max(20, Math.ceil(Math.max(0, ...all) / 10) * 10);
   return (
-    // Two charts side by side; three or more stacked full width (else too small to read).
-    <div className={`grid gap-3 ${block.charts.length >= 3 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+    // Charts stacked full width, one under another (side by side the blocks are too small to read).
+    <div className="grid gap-3 grid-cols-1">
       {block.charts.map((id) => {
         const d = DISTRIBUTIONS[id];
         return (
