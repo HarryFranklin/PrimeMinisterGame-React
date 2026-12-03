@@ -55,6 +55,18 @@ Main-study rebuild, on the `redesign` branch only. Changed items get **new ids**
 - `exp_impact` cut.
 - UES-SF, effort and miniPXI unchanged.
 
+**After a test run (3 Dec, same version q-0.9)**
+- **Charts:**
+  - redrawn in the game's block style (one block = 5 people, two to a row, frown / flat / smile faces; no y-axis, the count is above each column);
+  - all counts are multiples of 5;
+  - averages now differ by at least 1.6 points (pre A 7.25 vs B 5.65; post 1 7.7 vs 2 5.6; lo2 C 7.6 highest mean, A highest floor).
+- **Pre `bi1`:** now "Person A 2→3 vs Person B 8→9: which gain should count for more?" Values kept (a = low starter, b = same, c = high starter, d = not sure).
+- **Pre `bi2` (grid):** now two single questions, `bi2_self` and `bi2_others`, with each society described in the options. Export columns are unchanged (`pre_bi2_self`, `pre_bi2_others`).
+- **Post `lo3_2`:** renamed `lo3_methods`, with the methods reordered (X = worth more lower down, Y = same everywhere, Z = worst-off only), so the answers aren't X, Y, Z in order.
+- **Option orders varied,** so the right answer isn't always first: `lo2_nals` b, `lo2_mwb` c, `lo3_3` b (shown second), `lo4_caution` c, `lo4_tradeoff` b, `lo4_why` c (distractors lengthened).
+- **`lo4_src`** social option: "…for a society, not knowing where they'd fall within it".
+- **`om_agree`:** new row `total` ("…highest total life satisfaction, regardless of how it is distributed"), which someone who supports utility should disagree with.
+
 **Scores:** post_total (LO2–LO4) is now out of 17 (LO2 6, LO3 6, LO4 5); LO1 is 3.
 
 ## q-0.8 (18 Nov 2026, pilot) – after pilot P01

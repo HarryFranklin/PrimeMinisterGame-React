@@ -422,22 +422,31 @@ export const PRETEST: Page[] = [
       {
         id: 'bi1',
         type: 'single',
-        prompt:
-          'A policy raises one person’s life satisfaction by 1 point. Should that count for more if they start at 2/10 than if they start at 8/10?',
-        options: opts('Yes, it should count for more', 'No, it should count the same', 'It should count for less', 'Not sure'),
-      },
-      { type: 'info', text: '- **Society X:** all 10 people are at 6/10.\n- **Society Y:** 9 people are at 8/10 and 1 person is at 2/10.' },
-      {
-        id: 'bi2',
-        type: 'grid',
-        prompt: 'Which society would you choose…',
-        rows: [
-          { value: 'self', label: 'To live in yourself, if you’d be placed in it at random' },
-          { value: 'others', label: 'For everyone else, if you were in charge and wouldn’t live there yourself' },
-        ],
+        prompt: 'Two people each gain 1 point of life satisfaction. Person A goes from 2 to 3; Person B goes from 8 to 9. Which gain should a government count for more?',
+        // Values kept from q-0.8: a = the low starter's gain counts more, b = the same, c = less, d = not sure.
         options: [
-          { value: 'X', label: 'Society X' },
-          { value: 'Y', label: 'Society Y' },
+          { value: 'a', label: 'Person A’s (starting at 2)' },
+          { value: 'c', label: 'Person B’s (starting at 8)' },
+          { value: 'b', label: 'Both the same' },
+          { value: 'd', label: 'Not sure' },
+        ],
+      },
+      {
+        id: 'bi2_self',
+        type: 'single',
+        prompt: 'If you’d be placed at random in one of these societies, which would you choose to live in?',
+        options: [
+          { value: 'X', label: 'Society X: all 10 people are at 6/10' },
+          { value: 'Y', label: 'Society Y: 9 people are at 8/10 and 1 person is at 2/10' },
+        ],
+      },
+      {
+        id: 'bi2_others',
+        type: 'single',
+        prompt: 'If you were in charge and wouldn’t live there yourself, which society would you create for everyone else?',
+        options: [
+          { value: 'X', label: 'Society X: all 10 people are at 6/10' },
+          { value: 'Y', label: 'Society Y: 9 people are at 8/10 and 1 person is at 2/10' },
         ],
       },
     ],
@@ -517,8 +526,8 @@ export const POSTTEST: Page[] = [
         type: 'single',
         prompt: 'Which statement best describes **National Average Life Satisfaction (NALS)**?',
         options: opts(
-          'It adds up everyone’s life satisfaction, so a 1-point gain counts the same whoever gets it',
           'It judges a society by how its worst-off person is doing',
+          'It adds up everyone’s life satisfaction, so a 1-point gain counts the same whoever gets it',
           'It aims to make everyone’s life satisfaction as equal as possible'
         ),
       },
@@ -528,8 +537,8 @@ export const POSTTEST: Page[] = [
         prompt: 'Which statement best describes the **Minimum Wellbeing Baseline (MWB)**?',
         options: opts(
           'It adds up everyone’s life satisfaction, so a 1-point gain counts the same whoever gets it',
-          'It judges a society by how its worst-off person is doing, so gains for everyone else don’t count',
-          'It gives a gain more weight the lower the person starts'
+          'It gives a gain more weight the lower the person starts',
+          'It judges a society by how its worst-off person is doing, so gains for everyone else don’t count'
         ),
       },
       { type: 'charts', charts: ['lo2_A', 'lo2_B', 'lo2_C'] },
@@ -575,10 +584,11 @@ export const POSTTEST: Page[] = [
       },
       {
         type: 'info',
-        text: 'Three methods for deciding how much it is worth raising one person’s life satisfaction by 1 point:\n- **Method X:** worth the same, wherever the person starts.\n- **Method Y:** only worth anything if the person is the worst-off.\n- **Method Z:** worth more the lower the person starts.',
+        text: 'Three methods for deciding how much it is worth raising one person’s life satisfaction by 1 point:\n- **Method X:** worth more the lower the person starts.\n- **Method Y:** worth the same, wherever the person starts.\n- **Method Z:** only worth anything if the person is the worst-off.',
       },
       {
-        id: 'lo3_2',
+        // New id (q-0.9): the methods are in a different order from q-0.8's lo3_2 "systems".
+        id: 'lo3_methods',
         type: 'grid',
         prompt: 'Which method does each measure use?',
         rows: [
@@ -599,9 +609,9 @@ export const POSTTEST: Page[] = [
         type: 'single',
         prompt: { game: 'In the game, how were the utility values worked out?', wiki: 'In the guide, how were the utility values worked out?' },
         options: [
+          { value: 'a', label: 'From national economic figures, such as GDP' },
           { value: 'b', label: 'From the choices people made between hypothetical gambles' },
           { value: 'c', label: 'From how many people are at each life satisfaction level' },
-          { value: 'a', label: 'From national economic figures, such as GDP' },
         ],
       },
       {
@@ -626,7 +636,7 @@ export const POSTTEST: Page[] = [
         ],
         options: [
           { value: 'own', label: 'Choices people make about risks in their own life' },
-          { value: 'others', label: 'Choices people make for others, not knowing where they’d end up' },
+          { value: 'others', label: 'Choices people make for a society, not knowing where they’d fall within it' },
           { value: 'count', label: 'How many people are at each life satisfaction level' },
         ],
       },
@@ -635,25 +645,25 @@ export const POSTTEST: Page[] = [
         type: 'single',
         prompt: 'When deciding for others, most people are…',
         options: opts(
-          'More cautious than when deciding for themselves',
+          'Less cautious than when deciding for themselves',
           'About as cautious as when deciding for themselves',
-          'Less cautious than when deciding for themselves'
+          'More cautious than when deciding for themselves'
         ),
       },
       {
         id: 'lo4_tradeoff',
         type: 'single',
         prompt: 'Which measure is more willing to leave one person at very low life satisfaction, in exchange for raising many other people higher?',
-        options: opts('National Personal Satisfaction (NPS)', 'National Fairness Index (NFI)', 'They are equally willing'),
+        options: opts('National Fairness Index (NFI)', 'National Personal Satisfaction (NPS)', 'They are equally willing'),
       },
       {
         id: 'lo4_why',
         type: 'single',
         prompt: 'Why can NPS and NFI prefer different policies?',
         options: opts(
-          'Because people are more cautious when deciding for others, so NFI puts more weight on avoiding very low life satisfaction',
-          'Because NFI counts more people than NPS',
-          'Because NPS ignores people at the bottom completely'
+          'Because NFI counts more people than NPS, so it gives a bigger total for the same policy',
+          'Because NPS ignores people at the bottom completely and only counts people doing well',
+          'Because people are more cautious when deciding for others, so NFI weights very low scores more heavily'
         ),
       },
     ],
@@ -692,6 +702,7 @@ export const POSTTEST: Page[] = [
         rows: [
           { value: 'bottom', label: 'Government should give much more weight to lifting people out of low life satisfaction than to raising people who are already doing well.' },
           { value: 'fair', label: 'Judging policies by how much people value changes in life satisfaction is a fair way for a government to decide.' },
+          { value: 'total', label: 'Government should aim for the highest total life satisfaction, regardless of how it is distributed.' },
         ],
       },
       {

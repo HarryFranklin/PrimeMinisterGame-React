@@ -6,7 +6,7 @@ import {
 } from '../content/questions';
 import { getCell, setCell, setStage, syncStudy, getStudyState } from '../session';
 import { Markup } from './Markup';
-import { QuestionChart } from './QuestionChart';
+import { QuestionChart, PER_BLOCK } from './QuestionChart';
 import { ACCENT, BTN_BASE, type Accent } from './theme';
 
 /** How the app draws a question chart (each app passes its own D3Chart). */
@@ -230,13 +230,13 @@ export function BlockView({ block, condition }: { block: Block; condition: Condi
           <div key={id} className="rounded-xl border border-zinc-800 bg-zinc-950 p-3 flex flex-col">
             <p className="text-sm font-black uppercase tracking-widest text-zinc-100 mb-2">{d?.label ?? id}</p>
             {d?.counts ? (
-              // Same built-in chart for both groups (one face = one person), so the
+              // Same built-in chart for both groups (the game's block style), so the
               // question looks identical in the game and wiki arms.
-              <QuestionChart id={id} counts={d.counts} yMax={yMax} perRow={block.charts.length >= 3 ? 4 : 2} />
+              <QuestionChart id={id} counts={d.counts} yMax={yMax} />
             ) : (
               <div className="h-56 flex items-center justify-center text-xs text-zinc-500 border border-dashed border-zinc-700 rounded-lg">Chart data to be added</div>
             )}
-            {d?.counts && <p className="text-xs text-zinc-400 text-center mt-1">{d.counts.reduce((a, b) => a + b, 0)} people · one face = one person</p>}
+            {d?.counts && <p className="text-xs text-zinc-400 text-center mt-1">{d.counts.reduce((a, b) => a + b, 0)} people · each block = {PER_BLOCK} people</p>}
           </div>
         );
       })}

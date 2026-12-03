@@ -3,161 +3,39 @@
   "version": "key-0.4 (3 Dec 2026, questionnaire q-0.9) – explanations are DRAFTS, please check",
   "pre": {
     "numeracy": {
-      "n1": {
-        "type": "single",
-        "correct": "c",
-        "note": "1 in 10"
-      },
-      "n2": {
-        "type": "number",
-        "correct": 10
-      },
-      "n3": {
-        "type": "number",
-        "correct": 50,
-        "note": "10% of 100 plays x £5"
-      }
+      "n1": {"type": "single", "correct": "c", "note": "1 in 10"},
+      "n2": {"type": "number", "correct": 10},
+      "n3": {"type": "number", "correct": 50, "note": "10% of 100 plays x £5"}
     },
     "lo1": {
-      "lo1_1": {
-        "type": "chart",
-        "measure": "mean",
-        "options": {
-          "A": "pre_A",
-          "B": "pre_B"
-        }
-      },
-      "lo1_2": {
-        "type": "chart",
-        "measure": "floor",
-        "options": {
-          "A": "pre_A",
-          "B": "pre_B"
-        }
-      },
-      "lo1_3": {
-        "type": "chart",
-        "measure": "spread",
-        "options": {
-          "A": "pre_A",
-          "B": "pre_B"
-        }
-      }
+      "lo1_1": {"type": "chart", "measure": "mean", "options": {"A": "pre_A", "B": "pre_B"}},
+      "lo1_2": {"type": "chart", "measure": "floor", "options": {"A": "pre_A", "B": "pre_B"}},
+      "lo1_3": {"type": "chart", "measure": "spread", "options": {"A": "pre_A", "B": "pre_B"}}
     }
   },
   "post": {
     "lo1": {
-      "lo1_1": {
-        "type": "chart",
-        "measure": "mean",
-        "options": {
-          "1": "post_1",
-          "2": "post_2"
-        },
-        "explain": "The average (mean) is everyone's scores added up and divided by the number of people."
-      },
-      "lo1_2": {
-        "type": "chart",
-        "measure": "floor",
-        "options": {
-          "1": "post_1",
-          "2": "post_2"
-        },
-        "explain": "The floor is the lowest score anyone has: the left-most column with people in it."
-      },
-      "lo1_3": {
-        "type": "chart",
-        "measure": "spread",
-        "options": {
-          "1": "post_1",
-          "2": "post_2"
-        },
-        "explain": "Spread is how widely people's scores are scattered around the average. A society with people from very low to very high scores has a larger spread (more inequality)."
-      }
+      "lo1_1": {"type": "chart", "measure": "mean", "options": {"1": "post_1", "2": "post_2"}, "explain": "The average (mean) is everyone's scores added up and divided by the number of people."},
+      "lo1_2": {"type": "chart", "measure": "floor", "options": {"1": "post_1", "2": "post_2"}, "explain": "The floor is the lowest score anyone has: the left-most column with people in it."},
+      "lo1_3": {"type": "chart", "measure": "spread", "options": {"1": "post_1", "2": "post_2"}, "explain": "Spread is how widely people's scores are scattered around the average. A society with people from very low to very high scores has a larger spread (more inequality)."}
     },
     "lo2": {
-      "lo2_nals": {
-        "type": "single",
-        "correct": "a",
-        "explain": "National Average Life Satisfaction adds up everyone's life satisfaction, so every 1-point gain counts the same, whoever gets it. It doesn't look at who is worst-off or how equal people are."
-      },
-      "lo2_mwb": {
-        "type": "single",
-        "correct": "b",
-        "explain": "The Minimum Wellbeing Baseline only looks at the worst-off person. Gains for anyone else don't change it. Giving more weight the lower someone starts is what the utility measures (NPS and NFI) do."
-      },
-      "lo2_3": {
-        "type": "chart_grid",
-        "rows": {
-          "benthamite": "mean",
-          "rawlsian": "floor"
-        },
-        "options": {
-          "A": "lo2_A",
-          "B": "lo2_B",
-          "C": "lo2_C"
-        },
-        "explain": "NALS picks the society with the highest average; MWB picks the society with the highest floor (its lowest score)."
-      },
-      "lo2_4": {
-        "type": "grid",
-        "correct": {
-          "nals": "better",
-          "mwb": "worse"
-        },
-        "explain": "Most people gain 2 points and one person loses 1, so the average rises: NALS says better. But the worst-off person drops from 3 to 2, so the floor falls: MWB says worse."
-      }
+      "lo2_nals": {"type": "single", "correct": "b", "explain": "National Average Life Satisfaction adds up everyone's life satisfaction, so every 1-point gain counts the same, whoever gets it. It doesn't look at who is worst-off or how equal people are."},
+      "lo2_mwb": {"type": "single", "correct": "c", "explain": "The Minimum Wellbeing Baseline only looks at the worst-off person. Gains for anyone else don't change it. Giving more weight the lower someone starts is what the utility measures (NPS and NFI) do."},
+      "lo2_3": {"type": "chart_grid", "rows": {"benthamite": "mean", "rawlsian": "floor"}, "options": {"A": "lo2_A", "B": "lo2_B", "C": "lo2_C"}, "explain": "NALS picks the society with the highest average (Society C, 7.6); MWB picks the society with the highest floor (Society A: nobody below 5)."},
+      "lo2_4": {"type": "grid", "correct": {"nals": "better", "mwb": "worse"}, "explain": "Most people gain 2 points and one person loses 1, so the average rises: NALS says better. But the worst-off person drops from 3 to 2, so the floor falls: MWB says worse."}
     },
     "lo3": {
-      "lo3_def": {
-        "type": "single",
-        "correct": "a",
-        "explain": "Utility is how much a 1-point rise in life satisfaction is worth, and it can depend on where the person starts: lifting someone from 2 to 3 can be worth far more than lifting someone from 8 to 9."
-      },
-      "lo3_2": {
-        "type": "grid",
-        "correct": {
-          "benthamite": "X",
-          "rawlsian": "Y",
-          "between": "Z"
-        },
-        "explain": "NALS counts every step the same (Method X). MWB only counts gains for the worst-off (Method Y). NFI and NPS count every step but value gains lower down more (Method Z)."
-      },
-      "lo3_3": {
-        "type": "single",
-        "correct": "b",
-        "explain": "The utility values come from people's choices between hypothetical gambles: a sure outcome against a risky one. How much risk someone will accept shows how much each step up in life satisfaction is worth to them."
-      },
-      "lo3_4": {
-        "type": "single",
-        "correct": "a",
-        "explain": "For most people each extra point is worth a little less than the one before: moving up from a low score matters more than moving up from an already high one."
-      }
+      "lo3_def": {"type": "single", "correct": "a", "explain": "Utility is how much a 1-point rise in life satisfaction is worth, and it can depend on where the person starts: lifting someone from 2 to 3 can be worth far more than lifting someone from 8 to 9."},
+      "lo3_methods": {"type": "grid", "correct": {"benthamite": "Y", "rawlsian": "Z", "between": "X"}, "explain": "NALS counts every step the same (Method Y). MWB only counts gains for the worst-off (Method Z). NFI and NPS count every step but value gains lower down more (Method X)."},
+      "lo3_3": {"type": "single", "correct": "b", "explain": "The utility values come from people's choices between hypothetical gambles: a sure outcome against a risky one. How much risk someone will accept shows how much each step up in life satisfaction is worth to them."},
+      "lo3_4": {"type": "single", "correct": "a", "explain": "For most people each extra point is worth a little less than the one before: moving up from a low score matters more than moving up from an already high one."}
     },
     "lo4": {
-      "lo4_src": {
-        "type": "grid",
-        "correct": {
-          "personal": "own",
-          "social": "others"
-        },
-        "explain": "NPS comes from the risks people would take in their own lives. NFI comes from the choices people make for others, without knowing where they would end up."
-      },
-      "lo4_caution": {
-        "type": "single",
-        "correct": "a",
-        "explain": "Most people are more cautious when deciding for others than when deciding for themselves."
-      },
-      "lo4_tradeoff": {
-        "type": "single",
-        "correct": "a",
-        "explain": "NPS puts some extra weight on the worse-off, but less than NFI, so it is more willing to accept one person staying very low if many others gain more."
-      },
-      "lo4_why": {
-        "type": "single",
-        "correct": "a",
-        "explain": "Because people are more cautious when deciding for others, NFI puts more weight on avoiding very low life satisfaction, so NPS and NFI can prefer different policies."
-      }
+      "lo4_src": {"type": "grid", "correct": {"personal": "own", "social": "others"}, "explain": "NPS comes from the risks people would take in their own lives. NFI comes from the choices people make for a society, without knowing where they would fall within it."},
+      "lo4_caution": {"type": "single", "correct": "c", "explain": "Most people are more cautious when deciding for others than when deciding for themselves."},
+      "lo4_tradeoff": {"type": "single", "correct": "b", "explain": "NPS puts some extra weight on the worse-off, but less than NFI, so it is more willing to accept one person staying very low if many others gain more."},
+      "lo4_why": {"type": "single", "correct": "c", "explain": "Because people are more cautious when deciding for others, NFI puts more weight on avoiding very low life satisfaction, so NPS and NFI can prefer different policies."}
     }
   }
 }
