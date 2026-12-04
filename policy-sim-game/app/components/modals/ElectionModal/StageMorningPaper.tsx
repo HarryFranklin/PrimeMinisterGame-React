@@ -9,17 +9,19 @@ import { useGame } from '../../../context/GameStateContext';
 import { PM_TONES } from '../../desk/deskTheme';
 import { makePoll, formatPollRange, POLL_HALF_WIDTH_FINAL, POLL_HALF_WIDTH_POLLING_DAY, WIN_THRESHOLD } from '../../../utils/polls';
 import PMFigure from './PMFigure';
-import MiniHistogram from '../../paper/MiniHistogram';
+import BlockHistogram, { blockUnit, type SpreadStats } from '../../paper/BlockHistogram';
 import RunnersAndRiders, { JUDGED, type RunnerEntry } from '../../paper/RunnersAndRiders';
 import { setPendingStart } from '../../../utils/pendingStart';
-import { buildTermTimeline, ANALYSIS_MESSAGES } from './StageTermSummary';
-import { computeCohortBreakdown, CHANGE_THRESHOLD } from './StagePopulationChange';
-import { pickVoters, renderVoterQuote, quotedPolicies } from './StageElectorateFeedback';
+import { buildTermTimeline } from './StageTermSummary';
+import { computeCohortBreakdown } from './StagePopulationChange';
+import { getLifeSituationLabel } from '../../../utils/lifeSituationLabels';
 import type { PressSummary } from './StagePressConference';
 import { formatPoints, pointsBreakdown, termPoints } from '../../../utils/points';
 
 /** Each page of the paper is one of the old election stages, for telemetry. */
-const PAGE_STAGES = ['paper_front', 'term_summary', 'wellbeing_changes', 'electorate_feedback', 'measure_explainer', 'paper_back'] as const;
+// Four pages (redesign): front → inside spread (what the term did | how it was judged) → back.
+// The inside pages keep the telemetry names of the old stages they replace.
+const PAGE_STAGES = ['paper_front', 'wellbeing_changes', 'measure_explainer', 'paper_back'] as const;
 const LAST = PAGE_STAGES.length - 1;
 
 export type PaperExit = 'restart' | 'next_term' | 'finish_game';
@@ -63,15 +65,15 @@ const PHOTO = { w: 312, h: 195 };
 
 /**
  * The morning after: the term's sum-up as a newspaper you page through.
- * Front page (the result and the press conference) → how the country moved
- * (the term summary timeline) → who won and who lost (wellbeing changes) →
- * what the voters say (electorate feedback) → back page (next up, and the exits).
+ * Front page (the result and the press conference) → p2 what the term did (the country
+ * at the start and end, who gained and who lost) | p3 how the PM was judged (the measure's
+ * trade-off, and what the other candidates' measures say) → back page (next up, and the exits).
  * Each page keeps the telemetry of the stage it replaces.
  */
 export default function StageMorningPaper(props: StageMorningPaperProps) {
   const {
     currentCycle, won, canRetry, isFinalCycle, approvalRating, pollError,
-    initialPopulation, baselinePopulation, finalPopulation, pressSummary, fromRally, onBack, onNavigate, onExit,
+    finalPopulation, pressSummary, fromRally, onBack, onNavigate, onExit,
   } = props;
 
   const cycleName = ElectionCycle[currentCycle];
@@ -107,26 +109,13 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
     stageShownAt.current = openedAt;
     stageReadyAt.current = null;
     const markReady = () => { stageReadyAt.current = Date.now(); setReadySt(st); };
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    if (st === 1) {
-      track('term_summary_opened', { cycle: cycleName });
-      timer = setTimeout(() => {
-        track('term_summary_closed', { cycle: cycleName, dwell_ms: Date.now() - openedAt });
-        markReady();
-      }, 1000);
-    } else {
-      if (st === 2) track('wellbeing_changes_opened', { cycle: cycleName });
-      if (st === 4) track('measure_explainer_opened', { cycle: cycleName });
-      if (st === 3) {
-        track('electorate_feedback_opened', { cycle: cycleName });
-      }
-      timer = setTimeout(markReady, 0);
-    }
+    if (st === 1) track('wellbeing_changes_opened', { cycle: cycleName });
+    if (st === 2) track('measure_explainer_opened', { cycle: cycleName });
+    const timer = setTimeout(markReady, 0);
     return () => {
       clearTimeout(timer);
-      if (st === 2) track('wellbeing_changes_closed', { cycle: cycleName, dwell_ms: Date.now() - openedAt });
-      if (st === 4) track('measure_explainer_closed', { cycle: cycleName, dwell_ms: Date.now() - openedAt });
-      if (st === 3) track('electorate_feedback_closed', { cycle: cycleName, dwell_ms: Date.now() - openedAt, policies_clicked: 0 }); // the bills are explained on the page now, nothing to click
+      if (st === 1) track('wellbeing_changes_closed', { cycle: cycleName, dwell_ms: Date.now() - openedAt });
+      if (st === 2) track('measure_explainer_closed', { cycle: cycleName, dwell_ms: Date.now() - openedAt });
     };
   }, [st, cycleName]);
 
@@ -181,50 +170,50 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
   const photoRef = useRef<HTMLDivElement>(null);
   const [photoAt, setPhotoAt] = useState<{ x: number; y: number } | null>(null);
 
-  // ── p2: how the country moved (term summary) ──
+  // ── The measure's start and end (front page teaser, back page result) ──
   const timelineData = useMemo(() => buildTermTimeline(finalPopulation, currentCycle), [finalPopulation, currentCycle]);
   const startMetric = timelineData[0]?.score || 0;
   const endMetric = timelineData[timelineData.length - 1]?.score || 0;
-  // Each bill's effect on the measure; the one that moved it most
-  const steps = timelineData.slice(1).map((d, i) => ({ name: d.policyName, delta: d.score - timelineData[i].score }));
-  const bestBill = steps.length ? steps.reduce((a, b) => (b.delta > a.delta ? b : a)) : null;
-  // Same height scale for every small chart
-  const histMax = Math.max(1, ...timelineData.flatMap((d) => d.histogram.map((h) => h.count)));
 
-  // ── p3: who won and who lost ──
+  // ── p2: what the term did ──
   const cohorts = useMemo(() => computeCohortBreakdown(finalPopulation, currentCycle), [finalPopulation, currentCycle]);
-  const COHORTS = [
-    { key: 'improved' as const, label: 'Improved', colour: '#1d4ed8' },
-    { key: 'stable' as const, label: 'Unchanged', colour: '#57534e' },
-    { key: 'declined' as const, label: 'Declined', colour: '#b45309' },
-  ];
-  const totalPop = finalPopulation.length || 1;
   // Starting life situations, as on the old Wellbeing Changes screen
+  const COHORTS = [
+    { key: 'improved' as const, label: 'better off', colour: '#1d4ed8' },
+    { key: 'stable' as const, label: 'unchanged', colour: '#57534e' },
+    { key: 'declined' as const, label: 'worse off', colour: '#b45309' },
+  ];
   const SITUATIONS: [string, string][] = [['Struggling', '0–3'], ['Just Getting By', '3–5'], ['Comfortable', '5–8'], ['Thriving', '8–10']];
-
-  // ── p4: what the voters say ──
-  const voters = useMemo(
-    () => pickVoters(finalPopulation, initialPopulation, baselinePopulation, currentCycle),
-    [finalPopulation, initialPopulation, baselinePopulation, currentCycle],
-  );
-  const pmSurname = profile.name.split(' ').pop() || 'the Prime Minister';
-
-  // Each bill the voters name, explained once in a box under the letters (not under every letter)
-  const mentionedBills = useMemo(() => {
-    const out: { id: string; name: string; description: string }[] = [];
-    voters.forEach((vp, idx) => quotedPolicies(vp.sentiment, idx % 2 === 0).forEach((b) => { if (!out.some((o) => o.id === b.id)) out.push(b); }));
-    return out;
-  }, [voters]);
-  // Like a sub-editor fitting copy: if the letters don't fit the page, set them a little
-  // smaller (down to 78%) rather than letting the page scroll.
-  const lettersRef = useRef<HTMLDivElement>(null);
-  const [lettersFit, setLettersFit] = useState(1);
-  useLayoutEffect(() => {
-    const el = lettersRef.current;
-    if (!el) return;
-    // Shrink until it fits (P05: with several bills named, 0.78 wasn't enough and the list ran off the page)
-    if (el.scrollHeight > el.clientHeight + 1 && lettersFit > 0.6) setLettersFit((f) => Math.round((f - 0.04) * 100) / 100);
-  }, [lettersFit, voters, mentionedBills]);
+  // Each citizen's start and end of this term (their ledger), and every measure on both
+  const term = useMemo(() => {
+    const rows = finalPopulation
+      .map((p) => p.historicalLedger.find((l) => l.cycle === currentCycle))
+      .filter((l): l is NonNullable<typeof l> => !!l && l.turns.length > 0)
+      .map((l) => ({ a: l.turns[0], b: l.turns[l.turns.length - 1] }));
+    const mean = (xs: number[]) => (xs.length ? xs.reduce((t, v) => t + v, 0) / xs.length : 0);
+    const spread = (xs: number[]): SpreadStats & { bottom: number } => {
+      const v = [...xs].sort((p, q) => p - q);
+      const q = (f: number) => v[Math.min(v.length - 1, Math.floor(f * (v.length - 1)))] ?? 0;
+      return { avg: mean(v), min: v[0] ?? 0, max: v[v.length - 1] ?? 0, q1: q(0.25), q3: q(0.75), bottom: v.length ? v.filter((x) => x < 2.5).length / v.length : 0 };
+    };
+    const counts = (xs: number[]) => Array.from({ length: 11 }, (_, i) => xs.filter((x) => Math.round(x) === i).length);
+    const scores = (k: 'a' | 'b'): Record<ElectionCycle, number> => ({
+      [ElectionCycle.Benthamite]: mean(rows.map((r) => r[k].ls)),
+      [ElectionCycle.Rawlsian]: rows.length ? Math.min(...rows.map((r) => r[k].ls)) : 0,
+      [ElectionCycle.SocietalUtility]: mean(rows.map((r) => r[k].societalUtility)),
+      [ElectionCycle.PersonalUtility]: mean(rows.map((r) => r[k].personalUtility)),
+    });
+    const startLS = rows.map((r) => r.a.ls), endLS = rows.map((r) => r.b.ls);
+    const groups = SITUATIONS.map(([name, band]) => {
+      const g = rows.filter((r) => getLifeSituationLabel(r.a.ls) === name);
+      return { name, band, n: g.length, d: mean(g.map((r) => r.b.ls - r.a.ls)) };
+    });
+    return { start: spread(startLS), end: spread(endLS), startCounts: counts(startLS), endCounts: counts(endLS), before: scores('a'), after: scores('b'), groups };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finalPopulation, currentCycle]);
+  const unit = blockUnit(Math.max(1, ...term.startCounts, ...term.endCounts));
+  // The gained / lost bars: full width = 1.5 LS (the largest group change is shown to that scale)
+  const groupScale = Math.max(1.5, ...term.groups.map((g) => Math.abs(g.d)));
 
   // ── Back page: next up ──
   const levelIndex = PM_PROFILES.findIndex((p) => p.cycle === currentCycle);
@@ -234,15 +223,30 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
   const adName = adFor ? adFor.name.replace(/^PM\s+/, '') : '';
   const adQuote = adFor ? CAMPAIGN_QUOTES[adFor.cycle] : '';
 
-  // ── p5: the measure, explained ──
-  const ex = EXPLAINERS[currentCycle];
+  // ── p3: how the PM was judged ──
+  const copy = PAPER_COPY[currentCycle];
+  const piece = copy.piece({
+    before: term.before[currentCycle], after: term.after[currentCycle],
+    improved: cohorts.improved.percentage, declined: cohorts.declined.percentage,
+    groups: term.groups, startBottom: term.start.bottom, endBottom: term.end.bottom,
+  });
+  // The other candidates on this term: L1 hears from the next one; later terms from those before
+  const opponents = (levelIndex === 0 ? PM_PROFILES.slice(1, 2) : PM_PROFILES.slice(0, levelIndex)).map((p) => {
+    const before = term.before[p.cycle], after = term.after[p.cycle];
+    const eps = p.cycle === ElectionCycle.Rawlsian ? 0.05 : 0.005;
+    const dir: 'up' | 'down' | 'same' = after - before > eps ? 'up' : before - after > eps ? 'down' : 'same';
+    const abbr = FRAMEWORK_RULES[p.cycle].targetMetricAbbreviation;
+    const verdict = dir === 'same' ? `${abbr} · no change`
+      : p.cycle === ElectionCycle.Rawlsian ? `${abbr} ${dir === 'up' ? '▲' : '▼'} LS ${before.toFixed(1)} → ${after.toFixed(1)}`
+      : `${abbr} ${dir === 'up' ? '▲ +' : '▼ −'}${Math.abs(after - before).toFixed(2)}`;
+    return { cycle: p.cycle, name: p.name.replace(/^PM\s+/, ''), abbr, dir, verdict, quote: OPPONENT_QUOTES[p.cycle][dir] };
+  });
 
   // ── Front page: what's inside ──
   const teasers = [
-    { st: 1, kicker: 'The term in review', head: 'How the country moved', dek: `${rule.targetMetricAbbreviation} ${endMetric >= startMetric ? 'rose' : 'fell'} from ${startMetric.toFixed(2)} to ${endMetric.toFixed(2)}.${bestBill ? ` ${bestBill.name} did the most.` : ''}` },
-    { st: 2, kicker: 'Wellbeing changes', head: 'Who won and who lost', dek: `${cohorts.improved.percentage} better off, ${cohorts.declined.percentage} worse off.` },
-    { st: 3, kicker: 'Letters', head: 'What the voters say', dek: `Three voters on what ${surname}’s bills did to their lives.` },
-    { st: 4, kicker: 'Explainer', head: `How ${surname} was judged`, dek: `What ${rule.targetMetricAbbreviation} rewards, what it misses, and the press conference answers explained.` },
+    { st: 1, kicker: 'The term in review', head: `What ${surname}’s term did`, dek: `${cohorts.improved.percentage} better off, ${cohorts.declined.percentage} worse off. ${rule.targetMetricAbbreviation} ${endMetric >= startMetric ? 'rose' : 'fell'} from ${startMetric.toFixed(2)} to ${endMetric.toFixed(2)}.` },
+    { st: 2, kicker: 'Analysis', head: `How ${surname} was judged`, dek: `What ${rule.targetMetricAbbreviation} rewarded this term, what it missed, and what ${levelIndex === 0 ? 'the next candidate says' : 'the other candidates say'}.` },
+    { st: 3, kicker: 'Runners and riders', head: 'Who stands next', dek: 'Your record so far, and the next term.' },
   ];
   // The back cover: Runners and riders (the level select), with this term's result on it
   const runners: RunnerEntry[] = PM_PROFILES.map((p, i) => {
@@ -351,8 +355,7 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
                   {pressSummary && (
                     <div className="flex flex-col gap-1 pt-1">
                       <span className="font-display font-black text-[19px] leading-tight">{pressHeadline}</span>
-                      <p className="m-0 text-[14.5px] leading-snug text-stone-800">{pressStory} </p> 
-                      <p> <strong>The answers, explained: p5.</strong></p>
+                      <p className="m-0 text-[14.5px] leading-snug text-stone-800">{pressStory}</p>
                     </div>
                   )}
                 </div>
@@ -384,232 +387,141 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
             </div>
           ); })()}
 
-          {/* ── p2: how the country moved (the term summary) ── */}
+          {/* ── p2: what the term did (the country at the start and end; who gained and who lost) ── */}
           {(() => { const p = page(2); return (
-            <div key={p.key} className={p.className} style={p.style}>
+            <div key={p.key} className={p.className} style={{ ...p.style, gap: 10 }}>
               <div className="flex justify-between border-b-2 border-stone-900 pb-1"><span className="paper-cap">p2</span><span className="paper-cap">The term in review</span></div>
-              <span className="font-display font-black text-[40px] leading-[.95]">How the country moved</span>
-              <p className="m-0 text-[15px] leading-relaxed">{ANALYSIS_MESSAGES[currentCycle](startMetric, endMetric, endMetric - startMetric)}</p>
-              <p className="m-0 -mt-1.5 text-[15px] leading-relaxed">Here is the country after each of {surname}’s bills, with where it started shown faintly for comparison.</p>
-              {/* The term as six small charts: start, then after each bill */}
-              <div className="grid grid-cols-3 gap-x-3 gap-y-2.5 flex-1 min-h-0">
-                {timelineData.map((d, i) => (
-                  <div key={i} className="flex flex-col gap-1 min-h-0 border-t-2 border-stone-900 pt-1.5">
-                    <div className="flex justify-between items-baseline gap-2">
-                      <span className="paper-cap text-stone-500">{i === 0 ? 'Start of term' : `After bill ${i}`}</span>
-                      <span className="font-display font-black text-[17px] tabular-nums">{d.score.toFixed(2)}</span>
+              <span className="font-display font-black text-[36px] leading-[.95]">What {surname}’s term did</span>
+              {[
+                { label: 'Start of term', s: term.start, counts: term.startCounts, ghost: null, prev: undefined },
+                { label: 'End of term', s: term.end, counts: term.endCounts, ghost: term.startCounts, prev: term.start },
+              ].map((c) => (
+                <div key={c.label} className="grid grid-cols-[minmax(0,1fr)_190px] gap-4 border-t-2 border-stone-900 pt-1.5">
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <div className="flex justify-between items-baseline">
+                      <span className="paper-cap text-stone-500">{c.label}</span>
+                      {c.ghost && <span className="text-[11.5px] text-stone-700">Dashed: the start of the term</span>}
                     </div>
-                    <span className="text-[12.5px] font-bold leading-tight min-h-[2.4em]">{i === 0 ? 'Took office' : d.policyName}</span>
-                    <MiniHistogram
-                      counts={d.histogram.map((h) => h.count)}
-                      ghost={i === 0 ? null : timelineData[0].histogram.map((h) => h.count)}
-                      max={histMax}
-                      colour={tone.dark}
-                    />
-                    <span className="text-[12px] font-bold tabular-nums" style={{ color: i === 0 ? '#57534e' : d.score - timelineData[i - 1].score > 0.005 ? '#1d4ed8' : d.score - timelineData[i - 1].score < -0.005 ? '#b45309' : '#57534e' }}>
-                      {i === 0 ? `${rule.targetMetricAbbreviation} at the start` : Math.abs(d.score - timelineData[i - 1].score) < 0.005 ? `No change in ${rule.targetMetricAbbreviation}` : `${d.score - timelineData[i - 1].score > 0 ? '▲ +' : '▼ −'}${Math.abs(d.score - timelineData[i - 1].score).toFixed(2)} ${rule.targetMetricAbbreviation}`}
-                    </span>
+                    <BlockHistogram counts={c.counts} ghost={c.ghost} unit={unit} stats={c.s} />
                   </div>
+                  <StatsPanel s={c.s} prev={c.prev} />
+                </div>
+              ))}
+              <span className="font-display font-black text-[22px] leading-tight mt-0.5">Who gained and who lost</span>
+              <div className="flex gap-[18px] flex-wrap items-baseline">
+                {COHORTS.map(({ key, label, colour }) => (
+                  <span key={key}>
+                    <span className="font-display font-black text-[24px]" style={{ color: colour }}>{cohorts[key].percentage}</span>{' '}
+                    <span className="paper-cap">{label}</span>
+                  </span>
                 ))}
               </div>
-              <span className="text-[12.5px] text-stone-700">Bars: how many citizens sit at each life satisfaction score (0–10). Faint outline: the start of the term.</span>
+              <div className="flex flex-col">
+                <div className="grid grid-cols-[148px_minmax(0,1fr)_64px] gap-2.5 border-b-2 border-stone-900 pb-0.5">
+                  <span className="paper-cap">Started the term</span><span className="paper-cap text-center">◀ lost · gained ▶</span><span className="paper-cap text-right">Change</span>
+                </div>
+                {term.groups.map((g) => {
+                  const col = g.d > 0.05 ? '#1d4ed8' : g.d < -0.05 ? '#b45309' : '#57534e';
+                  const w = `${(Math.abs(g.d) / groupScale) * 50}%`;
+                  return (
+                    <div key={g.name} className="grid grid-cols-[148px_minmax(0,1fr)_64px] gap-2.5 items-center border-b border-stone-400 py-0.5">
+                      <span className="text-[14px]"><span className="font-bold">{g.name}</span> <span className="text-[12px] text-stone-600">LS {g.band}</span></span>
+                      <div className="relative h-[18px]">
+                        {g.n > 0 && Math.abs(g.d) > 0.05 && (
+                          <div className="absolute top-[3px] bottom-[3px]" style={{ background: col, width: w, ...(g.d > 0 ? { left: '50%' } : { right: '50%' }) }} />
+                        )}
+                        <div className="absolute left-1/2 top-0 bottom-0 border-l-[1.5px] border-stone-900" />
+                      </div>
+                      <span className="text-[13.5px] font-bold text-right" style={{ color: col }}>
+                        {g.n === 0 ? '–' : `${g.d > 0.05 ? '+' : g.d < -0.05 ? '−' : '±'}${Math.abs(g.d).toFixed(1)} LS`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <span className="text-[12px] text-stone-700">One block = {unit} million {unit === 1 ? 'person' : 'people'}. Bars: each group’s average change in life satisfaction, by where they started.</span>
               <div className="paper-dim" style={{ opacity: p.dim }} />
             </div>
           ); })()}
 
-          {/* ── p3: who won and who lost (wellbeing changes) ── */}
+          {/* ── p3: how the PM was judged (the measure's trade-off; the other candidates' measures) ── */}
           {(() => { const p = page(3); return (
-            <div key={p.key} className={p.className} style={p.style}>
-              <div className="flex justify-between border-b-2 border-stone-900 pb-1"><span className="paper-cap">Wellbeing changes</span><span className="paper-cap">p3</span></div>
-              <span className="font-display font-black text-[40px] leading-[.95]">Who won and who lost</span>
-              <p className="m-0 text-[15px] leading-relaxed">
-                We’ve grouped the electorate by their life satisfaction when the term began, to see exactly who won and who lost under {surname}.
-              </p>
-              {/* The three headline figures */}
-              <div className="grid grid-cols-3 gap-3">
-                {COHORTS.map(({ key, label, colour }) => (
-                  <div key={key} className="flex flex-col gap-1.5 pt-2 border-t-4" style={{ borderColor: colour }}>
-                    <div className="flex items-baseline gap-2"><span className="font-display font-black text-[32px] leading-none" style={{ color: colour }}>{cohorts[key].percentage}</span><span className="paper-cap">{label}</span></div>
-                    <div className="h-2.5" style={{ background: colour, width: `${(cohorts[key].totalCount / totalPop) * 100}%` }} />
+            <div key={p.key} className={p.className} style={{ ...p.style, gap: 10 }}>
+              <div className="flex justify-between border-b-2 border-stone-900 pb-1"><span className="paper-cap">Analysis</span><span className="paper-cap">p3</span></div>
+              <span className="paper-cap" style={{ color: tone.dark }}>{JUDGED[currentCycle].approach}</span>
+              <span className="font-display font-black text-[38px] leading-[.95] -mt-1">How {surname} was judged</span>
+              <p className="m-0 text-[15.5px] leading-snug">{surname}’s score was the <strong>{rule.targetMetricName} ({rule.targetMetricAbbreviation})</strong>: {copy.what}</p>
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 items-center border-[3px] border-stone-900 px-3.5 py-2">
+                <div className="flex flex-col gap-0.5">
+                  <span className="paper-cap">{rule.targetMetricAbbreviation} this term</span>
+                  <span className="font-display font-black text-[28px] leading-none lining-nums tabular-nums">{startMetric.toFixed(2)} → {endMetric.toFixed(2)}</span>
+                </div>
+                <div className="flex flex-col gap-0.5 text-right">
+                  <span className="text-[15px] font-bold" style={{ color: endMetric >= startMetric ? '#1d4ed8' : '#b45309' }}>{endMetric >= startMetric ? '▲ +' : '▼ −'}{Math.abs(endMetric - startMetric).toFixed(2)}</span>
+                  <span className="text-[13px] text-stone-700">Target {targetScore.toFixed(2)} · {endMetric >= targetScore ? 'met' : 'missed'}</span>
+                </div>
+              </div>
+              {/* The economist's piece: what the measure rewarded and missed, with this term's numbers */}
+              <div className="flex flex-col gap-1.5 border-t-4 border-double border-stone-900 pt-1.5">
+                <div className="flex justify-between items-baseline"><span className="paper-cap">Analysis · the trade-off</span><span className="paper-cap text-stone-500">By our Economics Editor</span></div>
+                <span className="font-display font-black text-[23px] leading-[1.1]">{piece.head}</span>
+                <div className="grid grid-cols-[minmax(0,1fr)_26px_minmax(0,1fr)]">
+                  <div className="flex flex-col gap-1 border-t-4 border-[#15803d] px-2.5 py-2" style={{ background: 'rgba(21,128,61,.12)' }}>
+                    <span className="paper-cap text-[#15803d]">{rule.targetMetricAbbreviation} rewarded</span>
+                    <span className="font-display font-black text-[23px] leading-none text-[#15803d]">{piece.gainBig}</span>
+                    <span className="text-[13.5px] leading-snug">{piece.gainText}</span>
                   </div>
-                ))}
+                  <div className="flex items-center justify-center"><span className="font-display font-black text-[20px]">⇄</span></div>
+                  <div className="flex flex-col gap-1 border-t-4 border-[#b91c1c] px-2.5 py-2" style={{ background: 'rgba(185,28,28,.10)' }}>
+                    <span className="paper-cap text-[#b91c1c]">{rule.targetMetricAbbreviation} missed</span>
+                    <span className="font-display font-black text-[23px] leading-none text-[#b91c1c]">{piece.lossBig}</span>
+                    <span className="text-[13.5px] leading-snug">{piece.lossText}</span>
+                  </div>
+                </div>
               </div>
-              {/* Who: by where they started, a table with gridlines */}
-              <table className="w-full border-collapse text-[14px] tabular-nums">
-                <thead>
-                  <tr className="border-b-2 border-stone-900">
-                    <th className="paper-cap text-left font-extrabold py-1.5 pr-2">Started the term</th>
-                    {COHORTS.map(({ key, label, colour }) => (
-                      <th key={key} className="paper-cap text-right font-extrabold py-1.5 px-2 border-l border-stone-400" style={{ color: colour }}>{label}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {SITUATIONS.map(([name, band]) => (
-                    <tr key={name} className="border-b border-stone-400">
-                      <td className="py-2 pr-2"><span className="font-bold">{name}</span> <span className="text-[12px] text-stone-600">LS {band}</span></td>
-                      {COHORTS.map(({ key, colour }) => {
-                        const g = cohorts[key].groups.find((x) => x.label === name);
-                        const d = g ? g.avgEndLS - g.avgStartLS : 0;
-                        return (
-                          <td key={key} className="py-2 px-2 text-right border-l border-stone-400">
-                            {g ? (
-                              <>
-                                <span className="font-bold">{g.pctString}</span>{' '}
-                                <span className="text-[12.5px] font-bold" style={{ color: colour }}>{d > 0 ? '+' : d < 0 ? '−' : ''}{Math.abs(d).toFixed(1)} LS</span>
-                              </>
-                            ) : (
-                              <span className="text-stone-400">–</span>
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {/* How to read it: always printed (was a "What counts as a change?" pop-up) */}
-              <div className="border-2 px-3.5 py-2.5 text-[13px] leading-normal" style={{ borderColor: tone.dark }}>
-                <span className="paper-cap" style={{ color: tone.dark }}>What counts as a change?</span><br />“Improved” means life satisfaction rose by more than {CHANGE_THRESHOLD} points over the term; “Declined”, fell by more than {CHANGE_THRESHOLD}. Smaller movements count as “Unchanged”.
+              {/* The other candidates' measures on this same term */}
+              <div className="flex flex-col mt-0.5">
+                <span className="paper-cap border-b-2 border-stone-900 pb-0.5">{opponents.length > 1 ? 'The other candidates say' : levelIndex === 0 ? 'Their opponent says' : 'Their predecessor says'}</span>
+                {opponents.map((o) => {
+                  const c = PM_TONES[o.cycle].dark;
+                  const vc = o.dir === 'up' ? '#1d4ed8' : o.dir === 'down' ? '#b45309' : '#57534e';
+                  return (
+                    <div key={o.cycle} className="grid grid-cols-[34px_minmax(0,1fr)_auto] gap-2.5 items-center border-b border-stone-400 py-1.5">
+                      <div className="w-[34px] h-[34px] rounded-full flex items-center justify-center text-white" style={{ background: c }}>
+                        <span className="paper-cap tracking-[.04em]">{o.name.split(' ').map((w) => w[0]).join('')}</span>
+                      </div>
+                      <div className="flex flex-col gap-px min-w-0">
+                        <span className="text-[13.5px] leading-snug italic">“{o.quote}”</span>
+                        <span className="paper-cap text-[10px]" style={{ color: c }}>{o.name} · judged on {o.abbr}</span>
+                      </div>
+                      <span className="text-[12.5px] font-bold whitespace-nowrap text-right" style={{ color: vc }}>{o.verdict}</span>
+                    </div>
+                  );
+                })}
               </div>
-              <span className="text-[12.5px] text-stone-700">Percentages are shares of the whole population. LS: life satisfaction (0–10); the coloured figure is that group’s average change.</span>
-              {/* Advertisement: the next candidate */}
-              {adFor && adTone && (
-                <div className="mt-auto flex gap-4 items-center px-4 py-3.5 text-white" style={{ background: adTone.dark }}>
-                  <div className="relative w-[70px] h-[86px] shrink-0 overflow-hidden" style={{ background: adTone.color }}>
-                    <div style={abs({ left: (70 - 90 * 0.75) / 2, top: 8 })}><PMFigure cycle={adFor.cycle} scale={0.75} /></div>
+              {/* Room to spare (one or two opponents): the next candidate's advert */}
+              {adFor && adTone && opponents.length < 3 && (
+                <div className="flex gap-4 items-center px-4 py-3 text-white" style={{ background: adTone.dark }}>
+                  <div className="relative w-[60px] h-[74px] shrink-0 overflow-hidden" style={{ background: adTone.color }}>
+                    <div style={abs({ left: (60 - 90 * 0.65) / 2, top: 7 })}><PMFigure cycle={adFor.cycle} scale={0.65} /></div>
                   </div>
                   <div className="flex flex-col gap-0.5 min-w-0">
                     <span className="paper-cap opacity-75">Advertisement · paid for by the {adName.split(' ').slice(-1)[0]} campaign</span>
-                    <span className="font-display font-black text-[28px] leading-none uppercase">{adFor.slogan}</span>
+                    <span className="font-display font-black text-[24px] leading-none uppercase">{adFor.slogan}</span>
                     <span className="text-[13.5px] leading-snug opacity-90">“{adQuote}” {adName}, standing next term.</span>
                   </div>
                 </div>
               )}
-              <div className="paper-dim" style={{ opacity: p.dim }} />
-            </div>
-          ); })()}
-
-          {/* ── p4: what the voters say (electorate feedback) ── */}
-          {(() => { const p = page(4); return (
-            <div key={p.key} className={p.className} style={p.style}>
-              <div className="flex justify-between border-b-2 border-stone-900 pb-1"><span className="paper-cap">p4</span><span className="paper-cap">Letters</span></div>
-              <span className="font-display font-black text-[40px] leading-[.95]">What the voters say</span>
-              <p className="m-0 text-[15px] leading-relaxed">We asked voters how {surname}’s bills changed their lives. The bills they name are explained at the foot of this page.</p>
-                            <div ref={lettersRef} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-                {voters.map((vp, idx) => {
-                  const d = vp.finalLS - vp.baselineLS;
-                  // Same groups and colours as page 3: Improved / Unchanged / Declined (±0.5 LS)
-                  const moved = d > CHANGE_THRESHOLD ? 'Improved' : d < -CHANGE_THRESHOLD ? 'Declined' : 'Unchanged';
-                  const c = moved === 'Improved' ? '#1d4ed8' : moved === 'Declined' ? '#b45309' : '#57534e';
-                  return (
-                    <div key={idx} className="grid grid-cols-[1fr_auto] gap-3.5 border-t-2 border-stone-900 pt-2.5 pb-2.5">
-                      <div className="flex flex-col gap-1.5 min-w-0">
-                        <span className="font-semibold leading-snug whitespace-pre-wrap" style={{ fontSize: 17.5 * lettersFit }}>
-                          “{renderVoterQuote(vp.sentiment, pmSurname, idx % 2 === 0, () => {}, () => {}, () => {}, true)}”
-                        </span>
-                        <span className="font-bold" style={{ fontSize: 13.5 * lettersFit }}>{vp.name}</span>
-                      </div>
-                      <div className="flex flex-col items-end gap-0.5 min-w-[96px]">
-                        <span className="paper-cap text-stone-500">Life satisfaction</span>
-                        <span className="font-black tabular-nums" style={{ color: c, fontSize: 16 * lettersFit }}>{vp.baselineLS.toFixed(1)} → {vp.finalLS.toFixed(1)}</span>
-                        <span className="font-bold" style={{ color: c, fontSize: 13 * lettersFit }}>{d >= 0 ? '+' : '−'}{Math.abs(d).toFixed(1)} · {moved}</span>
-                      </div>
-                    </div>
-                  );
-                })}
-                {mentionedBills.length > 0 && (
-                  <div className="mt-auto border-2 border-stone-900 px-3 py-2 flex flex-col gap-1.5">
-                    <span className="paper-cap">The bills they mention</span>
-                    {mentionedBills.map((b) => (
-                      <span key={b.id} className="leading-snug text-stone-700 border-l-[3px] pl-2 line-clamp-2" style={{ borderColor: tone.dark, fontSize: 12.5 * lettersFit }}>
-                        <strong className="text-stone-900">{b.name}:</strong> {b.description}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className="paper-dim" style={{ opacity: p.dim }} />
-            </div>
-          ); })()}
-
-          {/* ── p5: the measure, explained ── */}
-          {(() => { const p = page(5); return (
-            <div key={p.key} className={p.className} style={p.style}>
-              <div className="flex justify-between border-b-2 border-stone-900 pb-1"><span className="paper-cap">Explainer</span><span className="paper-cap">p5</span></div>
-              <span className="paper-cap" style={{ color: tone.dark }}>{JUDGED[currentCycle].approach}</span>
-              <span className="font-display font-black text-[38px] leading-[.95]">How {surname} was judged</span>
-              <p className="m-0 text-[15px] leading-snug">{surname}’s score was the <strong>{rule.targetMetricName}</strong>: {ex.what}</p>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="border-t-[3px] border-[#15803d] pt-1.5 text-[13.5px] leading-snug"><span className="paper-cap text-[#15803d]">What it rewards</span><br />{ex.rewards}</div>
-                <div className="border-t-[3px] border-[#b91c1c] pt-1.5 text-[13.5px] leading-snug"><span className="paper-cap text-[#b91c1c]">What it misses</span><br />{ex.misses}</div>
-              </div>
-              {/* A worked example: three citizens, one bill */}
-              <div className="border-2 border-stone-900 px-3 py-2 flex flex-col gap-1.5">
-                <span className="paper-cap">Three citizens, one bill</span>
-                <table className="w-full border-collapse text-[14px] tabular-nums">
-                  <thead>
-                    <tr className="border-b-2 border-stone-900">
-                      <th className="w-[64px]" />
-                      {ex.before.map((_, i) => <th key={i} className="paper-cap text-center font-extrabold py-1 border-l border-stone-400">Citizen {i + 1}</th>)}
-                      <th className="paper-cap text-right font-extrabold py-1 pl-2 border-l-2 border-stone-900 capitalize">{ex.label}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr className="border-b border-stone-400">
-                      <td className="py-1 text-[12.5px] text-stone-600">Before</td>
-                      {ex.before.map((v, i) => <td key={i} className="text-center font-bold py-1 border-l border-stone-400">{v}</td>)}
-                      <td className="text-right font-bold py-1 pl-2 border-l-2 border-stone-900">{ex.measureBefore}</td>
-                    </tr>
-                    <tr className="border-b border-stone-400">
-                      <td className="py-1 text-[12.5px] text-stone-600">After</td>
-                      {ex.after.map((v, i) => <td key={i} className="text-center font-bold py-1 border-l border-stone-400">{v}</td>)}
-                      <td className="text-right font-bold py-1 pl-2 border-l-2 border-stone-900">{ex.measureAfter}</td>
-                    </tr>
-                    <tr>
-                      <td className="py-1 text-[12.5px] text-stone-600">Change</td>
-                      {ex.after.map((v, i) => {
-                        const d = v - ex.before[i];
-                        return <td key={i} className="text-center font-bold py-1 border-l border-stone-400" style={{ color: d > 0 ? '#1d4ed8' : d < 0 ? '#b45309' : '#57534e' }}>{d > 0 ? `▲ +${d}` : d < 0 ? `▼ −${-d}` : '–'}</td>;
-                      })}
-                      {(() => {
-                        const d = parseFloat(ex.measureAfter) - parseFloat(ex.measureBefore);
-                        return <td className="text-right font-bold py-1 pl-2 border-l-2 border-stone-900" style={{ color: d > 0.005 ? '#1d4ed8' : d < -0.005 ? '#b45309' : '#57534e' }}>{d > 0.005 ? `▲ +${d.toFixed(2)}` : d < -0.005 ? `▼ −${(-d).toFixed(2)}` : '–'}</td>;
-                      })()}
-                    </tr>
-                  </tbody>
-                </table>
-                <span className="text-[13px] leading-snug text-stone-700">{ex.note(surname)}</span>
-              </div>
-              {/* The press conference, explained */}
-              {pressSummary && pressSummary.questions.length > 0 && (
-                <div className="flex flex-col gap-1.5 border-t-2 border-stone-900 pt-1.5">
-                  <span className="paper-cap" style={{ color: tone.dark }}>At the press conference</span>
-                  {pressSummary.questions.map((q, i) => (
-                    <p key={i} className="m-0 text-[13.5px] leading-snug">
-                      <strong>{q.who} asked {q.ask.replace('the Prime Minister', surname)}.</strong> {surname} said “{q.said.replace(/\.$/, '')}.”{' '}
-                      {q.correct
-                        ? <span className="font-bold text-[#15803d]">✓ Correct.</span>
-                        : <><span className="font-bold text-[#b91c1c]">✗ Wrong.</span> The answer was “{q.answer.replace(/\.$/, '')}.”</>}
-                      {i === 1 && ` ${q.answer} raised ${rule.targetMetricAbbreviation} more than any other bill this term.`}
-                    </p>
-                  ))}
-                </div>
-              )}
-              {/* The measure bill by bill, against the target (moved here from the front page) */}
-              <div className="flex-1 min-h-[120px] border-2 border-stone-900 px-2.5 py-2 flex flex-col gap-0.5">
-                <div className="flex justify-between items-baseline gap-2">
-                  <span className="paper-cap">{rule.targetMetricAbbreviation}, bill by bill</span>
-                  <span className="text-[13px]">{startMetric.toFixed(2)} → {endMetric.toFixed(2)} · Target <strong>{targetScore.toFixed(2)}</strong> <span className="font-bold" style={{ color: endMetric >= targetScore ? '#15803d' : '#b91c1c' }}>{endMetric >= targetScore ? '✓' : '✗'}</span></span>
-                </div>
-                <MeasureChart scores={timelineData.map((d) => d.score)} target={targetScore} colour={tone.dark} />
+              <div className="mt-auto grid grid-cols-[auto_minmax(0,1fr)] gap-3 items-center border-t-4 border-double border-stone-900 pt-2">
+                <span className="paper-cap text-white px-2 py-1" style={{ background: tone.dark }}>Summary</span>
+                <span className="font-display font-black text-[18px] leading-tight">{copy.summary}</span>
               </div>
               <div className="paper-dim" style={{ opacity: p.dim }} />
             </div>
           ); })()}
 
           {/* ── Back cover: Runners and riders (the level select) ── */}
-          {(() => { const p = page(6); return (
+          {(() => { const p = page(4); return (
             <div key={p.key} className={p.className} style={p.style}>
               <RunnersAndRiders
                 entries={runners}
@@ -642,7 +554,7 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
           <span className="text-[13px] font-extrabold text-[#f5e9d6] bg-black/50 rounded-lg px-3.5 py-2">Page {st + 1} of {LAST + 1}</span>
           {st < LAST && (
             <button type="button" onClick={() => go(st + 1)} disabled={!ready} className="text-[13px] font-black text-stone-900 bg-[#d6b25e] rounded-lg px-4 py-2 cursor-pointer disabled:opacity-30 disabled:cursor-default">
-              {['Open the paper', 'Next page', 'Turn the page', 'Next page', 'Close the paper'][st]} ›
+              {['Open the paper', 'Next page', 'Close the paper'][st]} ›
             </button>
           )}
         </div>
@@ -664,41 +576,124 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
   );
 }
 
-/** What each measure is, what it rewards and misses, and a three-citizen example (p5). */
-const EXPLAINERS: Record<ElectionCycle, {
-  what: string; rewards: string; misses: string;
-  before: number[]; after: number[]; label: string; measureBefore: string; measureAfter: string;
-  note: (surname: string) => string;
-}> = {
+type PieceData = {
+  before: number; after: number; improved: string; declined: string;
+  groups: { name: string; n: number; d: number }[]; startBottom: number; endBottom: number;
+};
+type Piece = { head: string; gainBig: string; gainText: string; lossBig: string; lossText: string };
+const signed = (v: number, dp = 2) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(dp)}`;
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+const group = (d: PieceData, name: string) => d.groups.find((g) => g.name === name);
+/** The group (with anyone in it) that did worst this term. */
+const worstGroup = (d: PieceData) => d.groups.filter((g) => g.n > 0).reduce((a, b) => (b.d < a.d ? b : a));
+
+/** p3, per measure: what it is, the economist's trade-off piece (from this term's numbers), and the summary line. */
+const PAPER_COPY: Record<ElectionCycle, { what: string; summary: string; piece: (d: PieceData) => Piece }> = {
   [ElectionCycle.Benthamite]: {
-    what: 'add up everyone’s life satisfaction and divide by the number of people.',
-    rewards: 'Any gain counts the same, whoever gets it. A point for someone thriving is worth exactly as much as a point for someone struggling.',
-    misses: 'Who gains. A bill can raise the average while the worst-off fall further behind.',
-    before: [2, 6, 9], after: [1, 7, 10], label: 'average', measureBefore: '5.67', measureAfter: '6.00',
-    note: (s) => `In this example, the average went up, so ${s}’s score went up, even though the person struggling most lost a point.`,
+    what: 'everyone’s life satisfaction added up and divided by the number of people.',
+    summary: 'Under NALS a point is a point: a rise from 9 to 10 counts exactly as much as a rise from 1 to 2.',
+    piece: (d) => {
+      const w = worstGroup(d);
+      return {
+        head: d.after < d.before ? 'A term that lowered the average' : parseFloat(d.declined) > 0 ? 'Gains for many, paid for by some' : 'Gains across the board',
+        gainBig: `${signed(d.after - d.before)} average`,
+        gainText: `${d.improved} of citizens ended the term better off. Every point gained counted the same, whoever gained it.`,
+        lossBig: `${d.declined} worse off`,
+        lossText: `${w.d < -0.05 ? `The ${w.name.toLowerCase()} lost ${Math.abs(w.d).toFixed(1)} LS on average.` : `The ${w.name.toLowerCase()} gained least (${signed(w.d, 1)} LS).`} NALS counts a point lost at the bottom no more than a point gained at the top.`,
+      };
+    },
   },
   [ElectionCycle.Rawlsian]: {
     what: 'the single lowest life satisfaction anyone in the country has.',
-    rewards: 'Lifting the person at the very bottom. Nothing else moves the score.',
-    misses: 'Everyone else. Big gains for the comfortable and the thriving count for nothing.',
-    before: [2, 6, 9], after: [2, 8, 10], label: 'lowest', measureBefore: '2', measureAfter: '2',
-    note: (s) => `In this example, two people gained, but the worst-off didn’t move, so ${s}’s score stayed at 2.`,
-  },
-  [ElectionCycle.PersonalUtility]: {
-    what: 'the average of how much each citizen values their own life satisfaction.',
-    rewards: 'Gains near the bottom of the scale. To the person getting it, a point from 3 to 4 is worth more than a point from 8 to 9.',
-    misses: 'How people would judge the country as a whole when deciding for others.',
-    before: [2, 6, 9], after: [3, 6, 8], label: 'average LS', measureBefore: '5.67', measureAfter: '5.67',
-    note: (s) => `In this example, average life satisfaction didn’t change, but ${s}’s score rose: the point gained at the bottom is worth more than the point lost at the top.`,
+    summary: 'Under MWB only the worst-off counts: lift the person at the very bottom, or nothing changes.',
+    piece: (d) => ({
+      head: d.after - d.before > 0.05 ? 'The floor rose; nothing else counted' : d.before - d.after > 0.05 ? 'The floor fell' : 'The floor didn’t move, so nothing else counted',
+      gainBig: `LS ${d.before.toFixed(1)} → ${d.after.toFixed(1)}`,
+      gainText: 'Only the single worst-off citizen moves this score. Lift them, and the score rises.',
+      lossBig: `${d.improved} better off`,
+      lossText: 'Every gain above the very bottom counted for nothing, however large, and however many people got it.',
+    }),
   },
   [ElectionCycle.SocietalUtility]: {
-    what: 'the average of how each citizen judges the whole country’s spread of life satisfaction, using the values they hold when deciding for others.',
-    rewards: 'Gains for the worst-off, which count for much more than gains at the top.',
-    misses: 'Each person’s own life on its own terms: it’s about the shape of the whole country.',
-    before: [2, 6, 9], after: [3, 6, 8], label: 'average LS', measureBefore: '5.67', measureAfter: '5.67',
-    note: (s) => `In this example, average life satisfaction didn’t change, but ${s}’s score rose: judging for others, citizens weigh the worst-off much more heavily.`,
+    what: 'the average of how citizens judge the country’s spread of life satisfaction when deciding for others.',
+    summary: 'Under NFI, judged as if deciding for others, gains at the bottom count for far more than gains at the top.',
+    piece: (d) => {
+      const low = group(d, 'Struggling'), top = group(d, 'Thriving');
+      return {
+        head: d.after >= d.before ? 'Gains at the bottom paid off' : 'Too little for those at the bottom',
+        gainBig: low && low.n > 0 ? `${signed(low.d, 1)} LS, the struggling` : `${pct(d.endBottom)} at LS 0–2`,
+        gainText: 'Deciding for others, citizens weigh a gain at the bottom far more heavily than a gain at the top.',
+        lossBig: top && top.n > 0 ? `${signed(top.d, 1)} LS, the thriving` : `${d.improved} better off`,
+        lossText: 'Gains near the top count for little under NFI, however many people get them.',
+      };
+    },
+  },
+  [ElectionCycle.PersonalUtility]: {
+    what: 'the average of how much each citizen values their own life satisfaction, from the risks they would take in their own lives.',
+    summary: 'Under NPS a few people left at the bottom can be traded for many people gaining further up.',
+    piece: (d) => ({
+      head: d.after < d.before ? 'Not enough gained to count' : d.endBottom > d.startBottom ? 'Many gained; a few were left behind' : 'Gains spread widely',
+      gainBig: `${d.improved} better off`,
+      gainText: 'Each person values a point more the lower they start, but many gains further up still add up.',
+      lossBig: `${pct(d.endBottom)} at LS 0–2`,
+      lossText: `${d.endBottom > d.startBottom ? 'More citizens now sit at the bottom.' : 'Some citizens still sit at the bottom.'} Under NPS, enough gains elsewhere can outweigh them.`,
+    }),
   },
 };
+
+/** What each candidate says about another term, by whether their own measure rose, fell or stayed put. */
+const OPPONENT_QUOTES: Record<ElectionCycle, Record<'up' | 'down' | 'same', string>> = {
+  [ElectionCycle.Benthamite]: {
+    up: 'Most people are better off than when this term began. That’s a good term.',
+    same: 'The country as a whole is no better off than when this term began.',
+    down: 'Most people are worse off. The country has gone backwards.',
+  },
+  [ElectionCycle.Rawlsian]: {
+    up: 'The worst-off are a little better off. That’s what matters.',
+    same: 'The worst-off are still struggling. What is being done to protect the most vulnerable?',
+    down: 'The worst-off are worse off than ever. A country is judged by how it treats the people at the bottom.',
+  },
+  [ElectionCycle.SocietalUtility]: {
+    up: 'Those at the bottom were lifted. Choosing for the whole country, that’s what people want.',
+    same: 'Little changed for those at the bottom. Choosing for the whole country, that’s not enough.',
+    down: 'More people have been pushed towards the bottom. Choosing for the whole country, nobody would sign up for that.',
+  },
+  [ElectionCycle.PersonalUtility]: {
+    up: 'People are living better lives, by their own standards. That’s what counts.',
+    same: 'By their own standards, people are no better off.',
+    down: 'By their own standards, people are worse off.',
+  },
+};
+
+/** p2: the numbers beside each chart. The end of term also shows the change since the start. */
+function StatsPanel({ s, prev }: { s: SpreadStats & { bottom: number }; prev?: SpreadStats & { bottom: number } }) {
+  const row = (name: string, value: string, d?: number, opts: { goodUp?: boolean; eps?: number; fmt?: (x: number) => string } = {}) => {
+    const { goodUp = true, eps = 0.005, fmt = (x: number) => x.toFixed(2) } = opts;
+    let change: React.ReactNode = null;
+    if (d !== undefined) {
+      if (Math.abs(d) < eps) change = <span className="text-[12px] font-bold text-stone-500">–</span>;
+      else {
+        const good = d > 0 === goodUp;
+        change = <span className="text-[12px] font-bold" style={{ color: good ? '#1d4ed8' : '#b45309' }}>{d > 0 ? '▲' : '▼'} {fmt(Math.abs(d))}</span>;
+      }
+    }
+    return (
+      <div className="flex justify-between items-baseline gap-1.5 border-b border-stone-400 py-1">
+        <span className="text-[13px]">{name}</span>
+        <span className="flex gap-1.5 items-baseline"><span className="font-display font-black text-[17px] lining-nums tabular-nums">{value}</span>{change}</span>
+      </div>
+    );
+  };
+  return (
+    <div className="flex flex-col justify-center min-w-0">
+      {row('Average', `LS ${s.avg.toFixed(2)}`, prev && s.avg - prev.avg)}
+      {row('Worst-off', `LS ${s.min.toFixed(1)}`, prev && s.min - prev.min, { eps: 0.05, fmt: (x) => x.toFixed(1) })}
+      {row('Spread', `LS ${s.min.toFixed(1)}–${s.max.toFixed(1)}`)}
+      {row('Middle half', `LS ${s.q1.toFixed(1)}–${s.q3.toFixed(1)}`)}
+      {row('At LS 0–2', pct(s.bottom), prev && s.bottom - prev.bottom, { goodUp: false, fmt: (x) => `${Math.round(x * 100)}%` })}
+    </div>
+  );
+}
 
 /** Each candidate's line on the stump, for their advert. */
 const CAMPAIGN_QUOTES: Record<ElectionCycle, string> = {
@@ -758,58 +753,6 @@ function ExitPicture({ cycle }: { cycle: ElectionCycle }) {
       {Array.from({ length: 9 }, (_, i) => (
         <div key={i} style={abs({ left: -40 + i * 180, top: 720 + (i % 2) * 30, width: 150, height: 300, borderRadius: '75px 75px 0 0', background: '#0a0a0a' })} />
       ))}
-    </div>
-  );
-}
-
-/** A small line chart of the term's measure, start then after each bill, with the target dashed.
- * Drawn to the space it is given (measured), so it never spills out of its box. */
-function MeasureChart({ scores, target, colour }: { scores: number[]; target: number; colour: string }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 260, h: 100 });
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    // offsetWidth/Height are unscaled layout sizes, so this works inside the scaled stage
-    const measure = () => setSize({ w: el.offsetWidth, h: el.offsetHeight });
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const W = Math.max(120, size.w), H = Math.max(60, size.h), L = 34, R = 8, T = 10, B = 20;
-  if (scores.length < 2) return null;
-  // Regular gridlines: a round step giving about four bands over start-to-finish or start-to-target, whichever is wider
-  const lo = Math.min(...scores, target), hi = Math.max(...scores, target);
-  const span = Math.max(hi - lo, 0.1) * 1.08;
-  const step = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10].find((st) => span / st <= 5) ?? 10;
-  const y0 = Math.floor((lo - span * 0.04) / step) * step, y1 = Math.ceil((hi + span * 0.04) / step) * step;
-  const ticks: number[] = [];
-  for (let v = y0; v <= y1 + step / 2; v += step) ticks.push(Math.round(v * 1000) / 1000);
-  const dp = step < 0.1 ? 2 : step < 1 ? (step === 0.25 ? 2 : 1) : 0;
-  const x = (i: number) => L + (i / (scores.length - 1)) * (W - L - R);
-  const y = (v: number) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
-  const pts = scores.map((v, i) => `${x(i)},${y(v)}`).join(' ');
-  const met = scores[scores.length - 1] >= target;
-  return (
-    <div ref={box} className="relative flex-1 min-h-[60px]">
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="absolute inset-0" role="img" aria-label="The measure after each bill, against the target">
-      {ticks.map((v) => (
-        <g key={v}>
-          <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={v === y0 ? '#1c1917' : 'rgba(28,25,23,.18)'} strokeWidth={1} />
-          <text x={L - 5} y={y(v) + 3.5} textAnchor="end" fontSize={10.5} fill="#44403c">{v.toFixed(dp)}</text>
-        </g>
-      ))}
-      <line x1={L} x2={W - R} y1={y(target)} y2={y(target)} stroke="#1c1917" strokeWidth={1.5} strokeDasharray="5 4" />
-      <text x={W - R} y={y(target) - 5} textAnchor="end" fontSize={10.5} fontWeight={700} fill="#1c1917">Target {target.toFixed(2)}</text>
-      <polyline points={pts} fill="none" stroke={colour} strokeWidth={2.5} strokeLinejoin="round" />
-      {scores.map((v, i) => (
-        <circle key={i} cx={x(i)} cy={y(v)} r={i === scores.length - 1 ? 4.5 : 3} fill={i === scores.length - 1 ? (met ? '#15803d' : '#b91c1c') : colour} stroke="#efe7d3" strokeWidth={1.5} />
-      ))}
-      {scores.map((_, i) => (
-        <text key={i} x={x(i)} y={H - 5} textAnchor="middle" fontSize={11} fill="#44403c">{i === 0 ? 'Start' : i}</text>
-      ))}
-    </svg>
     </div>
   );
 }

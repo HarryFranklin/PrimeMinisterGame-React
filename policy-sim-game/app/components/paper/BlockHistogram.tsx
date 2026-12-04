@@ -1,0 +1,81 @@
+import React from 'react';
+
+/** d3.interpolateRdYlGn(ls / 10) for LS 0–10: the game's block colours. */
+const FILLS = ['#a50026', '#d4322c', '#f16e43', '#fcac63', '#fedd8d', '#f9f7ae', '#d7ee8e', '#a4d86e', '#64bc61', '#22964f', '#006837'];
+const INK = '#1c1917';
+/** Citizens per block: the smallest that keeps the tallest column within MAX_ROWS rows of two. */
+const UNITS = [1, 2, 5, 10, 20];
+const MAX_ROWS = 10;
+const S = 10; // block size (px)
+const GAP = 1.5;
+const blocksFor = (count: number, unit: number) => (count > 0 ? Math.max(1, Math.round(count / unit)) : 0);
+
+/** One citizen in this many per block, for a set of charts drawn to the same scale. */
+export function blockUnit(maxCount: number) {
+  return UNITS.find((u) => Math.ceil(blocksFor(maxCount, u) / 2) <= MAX_ROWS) ?? UNITS[UNITS.length - 1];
+}
+
+/** The game's block face: frown at 0–3, flat at 4–6, smile at 7–10. */
+function Face({ ls }: { ls: number }) {
+  const mouth = ls <= 3 ? 'M3.6 8.5 Q6 6.3 8.4 8.5' : ls <= 6 ? 'M3.6 7.7 L8.4 7.7' : 'M3.6 7.2 Q6 9.6 8.4 7.2';
+  return (
+    <svg width={S} height={S} viewBox="0 0 12 12" className="block" aria-hidden="true">
+      <rect x=".5" y=".5" width="11" height="11" rx="2" fill={FILLS[ls]} stroke="rgba(0,0,0,.25)" />
+      <circle cx="3.7" cy="4.3" r=".9" fill={INK} />
+      <circle cx="8.3" cy="4.3" r=".9" fill={INK} />
+      <path d={mouth} fill="none" stroke={INK} strokeWidth="1.1" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export interface SpreadStats { avg: number; min: number; max: number; q1: number; q3: number }
+
+/**
+ * The newspaper's life satisfaction chart in the game's block style: square face blocks
+ * stacked two to a row, `unit` citizens each. Marks the average (solid line), the worst-off
+ * (dotted) and, in a strip above, the spread: lowest to highest, with the middle half thick.
+ * `ghost` (the start of the term) is drawn as a dashed outline per column.
+ */
+export default function BlockHistogram({ counts, ghost = null, unit, stats }: { counts: number[]; ghost?: number[] | null; unit: number; stats: SpreadStats }) {
+  const pitch = S + GAP;
+  const H = MAX_ROWS * pitch;
+  const x = (v: number) => `${((v + 0.5) / 11) * 100}%`;
+  const w = (a: number, b: number) => `${((b - a) / 11) * 100}%`;
+  return (
+    <div className="flex flex-col gap-[3px] min-w-0">
+      {/* Spread: lowest to highest, the middle half thick */}
+      <div className="relative h-[20px] mb-[2px]">
+        <span className="paper-cap absolute left-0 top-[4px] text-[9.5px] text-stone-500">Spread</span>
+        <div className="absolute top-[9px] border-t-2 border-stone-900" style={{ left: x(stats.min), width: w(stats.min, stats.max) }} />
+        <div className="absolute top-[5px] h-[10px] border-l-2 border-stone-900" style={{ left: x(stats.min) }} />
+        <div className="absolute top-[5px] h-[10px] border-l-2 border-stone-900" style={{ left: x(stats.max) }} />
+        <div className="absolute top-[6px] h-[8px] bg-stone-900" style={{ left: x(stats.q1), width: `max(${w(stats.q1, stats.q3)}, 3px)` }} />
+      </div>
+      <div className="relative grid grid-cols-11 gap-[2px] border-b-[1.5px] border-stone-900">
+        {counts.map((c, ls) => {
+          const n = blocksFor(c, unit);
+          const rows = Array.from({ length: Math.ceil(n / 2) }, (_, r) => (r * 2 + 2 <= n ? 2 : 1));
+          const g = ghost ? Math.ceil(blocksFor(ghost[ls], unit) / 2) : 0;
+          return (
+            <div key={ls} className="relative flex flex-col-reverse items-center" style={{ height: H, gap: GAP }}>
+              {rows.map((k, r) => (
+                <div key={r} className="flex" style={{ gap: GAP }}>
+                  {Array.from({ length: k }, (_, j) => <Face key={j} ls={ls} />)}
+                </div>
+              ))}
+              {g > 0 && <div className="absolute inset-x-0 bottom-0 border-[1.5px] border-b-0 border-dashed border-stone-600" style={{ height: g * pitch }} />}
+            </div>
+          );
+        })}
+        <div className="absolute top-0 bottom-0 border-l-2 border-stone-900" style={{ left: x(stats.avg) }} />
+        <span className="paper-cap absolute top-0 text-[9.5px]" style={{ left: `calc(${x(stats.avg)} + 4px)` }}>average</span>
+        <div className="absolute top-0 bottom-0 border-l-2 border-dotted border-[#b45309]" style={{ left: x(stats.min) }} />
+        <span className="paper-cap absolute top-[12px] text-[9.5px] text-[#b45309]" style={{ left: `calc(${x(stats.min)} + 4px)` }}>worst-off</span>
+      </div>
+      <div className="grid grid-cols-11 gap-[2px] text-[10.5px] font-bold text-stone-700 text-center" style={{ fontFamily: 'var(--font-geist-sans), Arial, sans-serif' }}>
+        {counts.map((_, i) => <span key={i}>{i}</span>)}
+      </div>
+      <span className="text-center text-[11px] font-bold text-stone-700" style={{ fontFamily: 'var(--font-geist-sans), Arial, sans-serif' }}>Life satisfaction (0–10)</span>
+    </div>
+  );
+}
