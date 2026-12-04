@@ -4,6 +4,20 @@ Every change to the pre-/post-test, by version. The version each participant
 saw is saved with their answers (`questionnaire_version` in the export), so
 answers can always be matched to the wording below.
 
+## q-0.91 (4 Dec 2026, main study draft) – experience measures (supervisor meeting 4 Dec)
+
+Learning and views items are unchanged; the answer key stays key-0.4.
+
+- **miniPXI (`pxi`, 11 items, game arm only): dropped.** It can't compare the arms (RQ2), and RQ3 uses telemetry.
+- **IMI (`imi` grid): perceived competence and perceived choice added back** (both arms, 1–7, rows shuffled with interest/enjoyment), for RQ2b: is the game's learning advantage explained in part by engagement and intrinsic motivation (self-determination theory: choice and competence → interest → learning)?
+  - `pc1`–`pc3`: the q-0.8 wording (competence with the *ideas*, not at winning the game, so it means the same in both arms). `pc3` reversed.
+  - `ch1`–`ch3`, new: perceived choice adapted to freedom *within* the activity. The IMI's own items ("I believe I had some choice about doing this activity") would measure choosing to take part, and every participant was assigned their activity. `ch3` reversed.
+    - `ch1` "I felt free to play the game / read the guide in my own way."
+    - `ch2` "I felt like I was doing what I wanted to do while I was playing the game / reading the guide."
+    - `ch3` "I felt I had to do things the way the game / guide wanted."
+- **Scoring:** `imi_ch` added in `scales.mjs`.
+- **Post-test size:** 56 answers in both arms (was 61 game / 50 wiki).
+
 ## q-0.9 (3 Dec 2026, main study draft) – after pilots P01–P05
 
 Main-study rebuild, on the `redesign` branch only. Changed items get **new ids**, so pilot and main-study answers never share a column with different meanings. The pilots are still scored with their own key (`answer-key-q0.8.json`, picked automatically by `questionnaire_version`); q-0.9 uses `answer-key.json` (key-0.4).

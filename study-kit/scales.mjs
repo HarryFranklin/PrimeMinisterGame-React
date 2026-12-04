@@ -6,10 +6,10 @@
 // blank unless every item in it was answered.
 //
 //   UES-SF (O'Brien, Cairns & Hall 2018), 1–5:  ues_fa, ues_pu, ues_ae, ues_rw, ues_total
-//   IMI subsets, 1–7:                            imi_ie, imi_pc, imi_vu
+//   IMI subsets, 1–7:                            imi_ie, imi_pc, imi_ch (q-0.91+), imi_vu (q-0.6–0.8)
 //   Self-rated understanding (pre + post): conf_mean, 1–5 (q-0.5–0.8, item `conf`);
 //                                        conf7_mean, 1–7 (q-0.9+, item `conf7`) (+ conf_change_* in the export)
-//   Paas effort (`effort`) and miniPXI (`pxi_*`, single items) need no scoring.
+//   Paas effort (`effort`) and miniPXI (`pxi_*`, single items, q-0.6–0.9 game arm only) need no scoring.
 
 export const SCALES = {
   ues: {
@@ -20,8 +20,8 @@ export const SCALES = {
   },
   imi: {
     min: 1, max: 7,
-    reverse: ['ie3', 'pc3'],
-    subscales: { ie: ['ie1', 'ie2', 'ie3', 'ie4'], pc: ['pc1', 'pc2', 'pc3'], vu: ['vu1', 'vu2', 'vu3'] },
+    reverse: ['ie3', 'pc3', 'ch3'],
+    subscales: { ie: ['ie1', 'ie2', 'ie3', 'ie4'], pc: ['pc1', 'pc2', 'pc3'], ch: ['ch1', 'ch2', 'ch3'], vu: ['vu1', 'vu2', 'vu3'] },
   },
   conf: {
     min: 1, max: 5,

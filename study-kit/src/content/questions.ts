@@ -17,7 +17,7 @@
 import charts from './charts.json';
 
 // Every change between versions is listed in /study-kit/QUESTIONNAIRE-CHANGES.md.
-export const QUESTIONNAIRE_VERSION = 'q-0.9 (3 Dec 2026, main study draft)';
+export const QUESTIONNAIRE_VERSION = 'q-0.91 (4 Dec 2026, main study draft)';
 
 export type Condition = 'game' | 'wiki';
 export type Phase = 'pre' | 'post';
@@ -162,7 +162,7 @@ const CONFIDENCE_PAGE: Page = {
   ],
 };
 
-/** Parts A–C (+ E in the game arm): asked AFTER the knowledge and views questions (q-0.9), so
+/** Parts A–C: asked AFTER the knowledge and views questions (q-0.9), so
  * tiredness or annoyance with the test can't affect the learning scores. */
 const EXPERIENCE_PAGES: Page[] = [
   {
@@ -196,9 +196,14 @@ const EXPERIENCE_PAGES: Page[] = [
     ],
   },
   {
-    // Part B – Intrinsic Motivation Inventory, interest/enjoyment subscale only (q-0.9; perceived
-    // competence and value/usefulness dropped – covered by the LO confidence items and UES reward).
-    // ie3 reversed.
+    // Part B – Intrinsic Motivation Inventory (q-0.91): interest/enjoyment (ie) plus the two
+    // self-determination-theory needs, perceived competence (pc) and perceived choice (ch), so the
+    // chain game → need satisfaction → interest → learning can be tested (RQ2b). Both arms.
+    // pc: the q-0.8 items (competence with the IDEAS, not at winning, so both arms mean the same).
+    // ch: adapted to autonomy WITHIN the activity – the IMI's own items ("I had some choice about
+    // doing this activity") would measure choosing to take part, and every participant was assigned.
+    // ie3, pc3, ch3 reversed. value/usefulness (vu) stays dropped.
+    // (miniPXI, game arm only, dropped in q-0.91: it can't compare the arms.)
     // Part C – Paas (1992) mental effort.
     id: 'motivation',
     title: 'Your experience',
@@ -215,6 +220,12 @@ const EXPERIENCE_PAGES: Page[] = [
           { value: 'ie2', label: arm('Playing the game was fun to do.', 'Reading the guide was fun to do.') },
           { value: 'ie3', label: arm('I thought the game was boring.', 'I thought the guide was boring.') },
           { value: 'ie4', label: arm('I would describe the game as very interesting.', 'I would describe the guide as very interesting.') },
+          { value: 'pc1', label: arm('After working through the game for a while, I felt pretty competent with its ideas.', 'After working through the guide for a while, I felt pretty competent with its ideas.') },
+          { value: 'pc2', label: arm('I am satisfied with how well I understood the ideas in the game.', 'I am satisfied with how well I understood the ideas in the guide.') },
+          { value: 'pc3', label: arm('I couldn’t follow the ideas in the game very well.', 'I couldn’t follow the ideas in the guide very well.') },
+          { value: 'ch1', label: arm('I felt free to play the game in my own way.', 'I felt free to read the guide in my own way.') },
+          { value: 'ch2', label: arm('I felt like I was doing what I wanted to do while I was playing the game.', 'I felt like I was doing what I wanted to do while I was reading the guide.') },
+          { value: 'ch3', label: arm('I felt I had to do things the way the game wanted.', 'I felt I had to do things the way the guide wanted.') },
         ],
       },
       {
@@ -225,36 +236,6 @@ const EXPERIENCE_PAGES: Page[] = [
         lowLabel: 'Very, very low mental effort',
         highLabel: 'Very, very high mental effort',
         prompt: arm('How much mental effort did you invest in the game?', 'How much mental effort did you invest in the guide?'),
-      },
-    ],
-  },
-  {
-    // Part E – miniPXI (Haider et al. 2022), one item per construct (game arm only).
-    id: 'about_game',
-    title: 'About the game',
-    onlyFor: 'game',
-    content: [
-      {
-        id: 'pxi',
-        type: 'grid',
-        unnumbered: true, // game arm only: unnumbered so shared questions keep the same numbers in both arms
-        layout: 'matrix',
-        shuffleRows: true,
-        prompt: 'How much do you agree with each statement about the game?',
-        options: PXI7,
-        rows: [
-          { value: 'aa', label: 'I liked the look and feel of the game.' },
-          { value: 'ch', label: 'The game was not too easy and not too hard to play.' },
-          { value: 'ec', label: 'It was easy to know how to perform actions in the game.' },
-          { value: 'gr', label: 'The goals of the game were clear to me.' },
-          { value: 'pf', label: 'The game gave clear feedback on my progress towards the goals.' },
-          { value: 'aut', label: 'I felt free to play the game in my own way.' },
-          { value: 'cur', label: 'I wanted to explore how the game evolved.' },
-          { value: 'imm', label: 'I was fully focused on the game.' },
-          { value: 'mas', label: 'I felt I was good at playing this game.' },
-          { value: 'mea', label: 'Playing the game was meaningful to me.' },
-          { value: 'enj', label: 'I had a good time playing this game.' },
-        ],
       },
     ],
   },
