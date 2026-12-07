@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { motion } from 'framer-motion';
 import { ElectionCycle, type CompletedRun, type TurnHistory } from '../../utils/types';
 import { FRAMEWORK_RULES } from '../../utils/frameworkRules';
@@ -97,6 +97,10 @@ export default function BriefingModal({ currentCycle, onAcknowledge }: BriefingM
   const dwell = useDwellTimer();
   const { displayedText, isTyping, isComplete, skip } = useTypewriter(briefingText, TYPE_SPEED, open);
 
+  // Long briefings scroll inside the memo; keep the line being typed in view.
+  const textRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { const el = textRef.current; if (el && isTyping) el.scrollTop = el.scrollHeight; }, [displayedText, isTyping]);
+
   const viewW = useSyncExternalStore(subscribeResize, getViewW, () => STAGE_W);
   const viewH = useSyncExternalStore(subscribeResize, getViewH, () => STAGE_H);
   const scale = Math.min(viewW / STAGE_W, viewH / STAGE_H);
@@ -187,7 +191,7 @@ export default function BriefingModal({ currentCycle, onAcknowledge }: BriefingM
               exit={{ x: 760, y: 160, rotate: 14, opacity: 0, transition: { duration: 0.7, ease: [0.5, 0, 0.7, 0.4] } }}
               transition={{ duration: 0.75, ease: [0.2, 0.8, 0.25, 1] }}
               className="paper-page cursor-pointer"
-              style={{ left: 470, top: 120, width: 500, height: 'auto', minHeight: 560, padding: '26px 34px 22px', gap: 12, boxShadow: '0 30px 60px rgba(0,0,0,.55)' }}
+              style={{ left: 470, top: 60, width: 500, height: 'auto', minHeight: 560, maxHeight: STAGE_H - 90, padding: '26px 34px 22px', gap: 12, boxShadow: '0 30px 60px rgba(0,0,0,.55)' }}
               aria-label={!open || isTyping ? 'Finish reading' : 'Put the briefing aside'}
             >
               {/* Letterhead: who it's from */}
@@ -226,7 +230,7 @@ export default function BriefingModal({ currentCycle, onAcknowledge }: BriefingM
                 )}
               </div>
 
-              <p className="m-0 text-[18px] leading-relaxed whitespace-pre-wrap min-h-[300px]">{displayedText}</p>
+              <p ref={textRef} className="m-0 text-[18px] leading-relaxed whitespace-pre-wrap flex-1 min-h-[160px] overflow-y-auto pr-2">{displayedText}</p>
 
               <div className="mt-auto flex items-end justify-between gap-3">
                 {isRetryingTerm ? (
