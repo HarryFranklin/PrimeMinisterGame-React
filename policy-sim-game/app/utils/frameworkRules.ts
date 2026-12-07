@@ -21,7 +21,7 @@ export interface FrameworkRule {
 
 export const FRAMEWORK_RULES: Record<ElectionCycle, FrameworkRule> = {
   [ElectionCycle.Benthamite]: {
-    frameworkTitle: "Benthamite Framework",
+    frameworkTitle: "NALS",
     graphTitle: "Life Satisfaction Distribution",
     targetMetricName: "National Average Life Satisfaction",
     targetMetricAbbreviation: "NALS",
@@ -34,7 +34,7 @@ export const FRAMEWORK_RULES: Record<ElectionCycle, FrameworkRule> = {
     briefingText: "Your goal is to increase the total amount of happiness in the country. You must enact policies that raise the national average, even if it leaves a minority of people behind.",
   },
   [ElectionCycle.Rawlsian]: {
-    frameworkTitle: "Rawlsian Framework",
+    frameworkTitle: "MWB",
     graphTitle: "Life Satisfaction Distribution",
     targetMetricName: "Minimum Wellbeing Baseline",
     targetMetricAbbreviation: "MWB",
@@ -47,7 +47,7 @@ export const FRAMEWORK_RULES: Record<ElectionCycle, FrameworkRule> = {
     briefingText: "Your goal is to protect the most vulnerable people in society. You must enact policies that improve the lives of the absolute worst-off, even if it brings down the national average.",
   },
   [ElectionCycle.PersonalUtility]: {
-    frameworkTitle: "Personal Utility Framework",
+    frameworkTitle: "NPS",
     graphTitle: "Personal Utility Distribution",
     targetMetricName: "National Personal Satisfaction",
     targetMetricAbbreviation: "NPS",
@@ -57,10 +57,10 @@ export const FRAMEWORK_RULES: Record<ElectionCycle, FrameworkRule> = {
     yAxisType: AxisVariable.PersonalUtility,
     graphColor: CYCLE_COLORS[ElectionCycle.PersonalUtility],
     winThresholdScalar: 0.92,
-    briefingText: "In Level 3 you were judged by how people value other people's lives. Now each citizen judges by how they value their own. People are less cautious with their own lives than with others', so helping the worst-off still counts for more, but by less than before. Personal utility respects the choices people make for their own lives.",
+    briefingText: "In Level 3 you were judged by how people value other people's lives. Now each citizen judges by how they value their own. People are less cautious with their own lives than with others', so helping the worst-off still counts for more, but by less than before. Personal utility respects the choices people make for their own lives. Its values come from the risks people chose to take in their own lives, like the treatment choice you just made, not from how many people are at each score.",
   },
   [ElectionCycle.SocietalUtility]: {
-    frameworkTitle: "Societal Utility Framework",
+    frameworkTitle: "NFI",
     graphTitle: "Societal Utility Distribution",
     targetMetricName: "National Fairness Index",
     targetMetricAbbreviation: "NFI",
@@ -70,6 +70,6 @@ export const FRAMEWORK_RULES: Record<ElectionCycle, FrameworkRule> = {
     yAxisType: AxisVariable.SocietalFairness,
     graphColor: CYCLE_COLORS[ElectionCycle.SocietalUtility],
     winThresholdScalar: 0.9775,
-    briefingText: "Your citizens have told us how they would judge outcomes when deciding for others. Social utility measures this. Each of them now judges the whole country that way. Lifting the worst-off counts for more, but helping those already doing well counts for something too.",
+    briefingText: "Your citizens have told us how they would judge outcomes when deciding for others. Social utility measures this. Each of them now judges the whole country that way. Lifting the worst-off counts for more, but helping those already doing well counts for something too. These values come from the choices your citizens made between a sure outcome and a gamble, like the one you just made, not from how many people are at each score.",
   },
 };

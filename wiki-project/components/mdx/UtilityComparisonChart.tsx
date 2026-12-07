@@ -35,14 +35,14 @@ export default function UtilityComparisonChart() {
     <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 my-8 shadow-xl flex flex-col">
       <div className="mb-2 flex items-center justify-between flex-wrap gap-2">
         <span className="text-xs font-bold uppercase tracking-widest text-pink-500">
-          Personal Utility vs Societal Utility
+          Personal utility (NPS) vs social utility (NFI)
         </span>
         <div className="flex items-center gap-4 text-xs font-semibold">
           <span className="flex items-center gap-1.5 text-violet-400">
-            <span className="w-2.5 h-2.5 rounded-full bg-violet-400 inline-block" /> Personal
+            <span className="w-2.5 h-2.5 rounded-full bg-violet-400 inline-block" /> Personal (NPS)
           </span>
           <span className="flex items-center gap-1.5 text-pink-400">
-            <span className="w-2.5 h-2.5 rounded-full bg-pink-400 inline-block" /> Societal
+            <span className="w-2.5 h-2.5 rounded-full bg-pink-400 inline-block" /> Social (NFI)
           </span>
         </div>
       </div>
@@ -94,8 +94,8 @@ export default function UtilityComparisonChart() {
       </svg>
 
       <p className="mt-3 text-sm text-zinc-400 leading-relaxed shrink-0">
-        Both curves start at 0 and end at 1, but the Societal Utility line (pink) sits above
-        Personal Utility (purple) at every score in between — it credits low Life
+        Both curves start at 0 and end at 1, but the social utility line (pink) sits above
+        personal utility (purple) at every score in between — it credits low Life
         Satisfaction scores with more utility, sooner. The two lines converge again near the
         top: further gains for people who are already comfortable are valued almost the same
         either way.

@@ -379,17 +379,17 @@ export function SWFWeightingComparison() {
         Weight Given to a +1 Gain
       </h4>
       <p className="text-sm text-zinc-400 mb-4">
-        How much each approach counts the same +1 Life Satisfaction gain, depending on where the person starts.
+        How much each measure counts the same +1 life satisfaction gain, depending on where the person starts.
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
             <tr>
               <th className={th}>Person starts at</th>
-              <th className={`${th} text-center`}>Benthamite</th>
-              <th className={`${th} text-center`}>Rawlsian</th>
-              <th className={`${th} text-center`}>Societal Utility</th>
-              <th className={`${th} text-center`}>Personal Utility</th>
+              <th className={`${th} text-center`}>NALS</th>
+              <th className={`${th} text-center`}>MWB</th>
+              <th className={`${th} text-center`}>NFI</th>
+              <th className={`${th} text-center`}>NPS</th>
             </tr>
           </thead>
           <tbody>
@@ -414,7 +414,7 @@ export function SWFWeightingComparison() {
         <span>Counts fully</span>
       </div>
       <p className="mt-3 text-xs text-zinc-500 leading-snug">
-        Weights are scaled so that a +1 gain for someone starting at 2 counts as 1.00. The Rawlsian column assumes the lowest score in society is 2. A gain counts only if it raises that lowest score, so a gain for anyone else counts as 0.
+        Weights are scaled so that a +1 gain for someone starting at 2 counts as 1.00. The MWB column assumes the lowest score in society is 2. A gain counts only if it raises that lowest score, so a gain for anyone else counts as 0.
       </p>
     </div>
   );

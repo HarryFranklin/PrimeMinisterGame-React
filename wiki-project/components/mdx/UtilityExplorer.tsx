@@ -21,7 +21,7 @@ function marginalColor(t: number) {
  * one after the other, instead of behind a Table/Chart toggle. */
 export default function UtilityExplorer({ variant }: UtilityExplorerProps) {
   const table = variant === 'personal' ? PERSONAL_UTILITY_TABLE : SOCIETAL_UTILITY_TABLE;
-  const columnLabel = variant === 'personal' ? 'Personal Utility' : 'Societal Utility';
+  const columnLabel = variant === 'personal' ? 'Personal utility (NPS)' : 'Social utility (NFI)';
   const color = variant === 'personal' ? '#8b5cf6' : '#ec4899';
 
   const entries = Object.entries(table).map(([ls, utility]) => ({ ls: Number(ls), utility }));

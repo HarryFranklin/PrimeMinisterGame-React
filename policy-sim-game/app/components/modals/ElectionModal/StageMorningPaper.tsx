@@ -15,6 +15,8 @@ import { setPendingStart } from '../../../utils/pendingStart';
 import { buildTermTimeline } from './StageTermSummary';
 import { computeCohortBreakdown } from './StagePopulationChange';
 import { getLifeSituationLabel } from '../../../utils/lifeSituationLabels';
+import { MEASURES } from '@study';
+import { MEASURE_OF } from '../../../utils/measureIds';
 import type { PressSummary } from './StagePressConference';
 import { formatPoints, pointsBreakdown, termPoints } from '../../../utils/points';
 
@@ -512,9 +514,12 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
                   </div>
                 </div>
               )}
-              <div className="mt-auto grid grid-cols-[auto_minmax(0,1fr)] gap-3 items-center border-t-4 border-double border-stone-900 pt-2">
-                <span className="paper-cap text-white px-2 py-1" style={{ background: tone.dark }}>Summary</span>
-                <span className="font-display font-black text-[18px] leading-tight">{copy.summary}</span>
+              {/* The approach's pros and cons (shared wording with the wiki) */}
+              <div className="mt-auto grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 items-center border-t-4 border-double border-stone-900 pt-2">
+                <span className="paper-cap text-white px-2 py-1 text-center bg-[#15803d]">For</span>
+                <span className="font-display font-black text-[16px] leading-tight">{MEASURES[MEASURE_OF[currentCycle]].pro}</span>
+                <span className="paper-cap text-white px-2 py-1 text-center bg-[#b91c1c]">Against</span>
+                <span className="font-display font-black text-[16px] leading-tight">{MEASURES[MEASURE_OF[currentCycle]].con}</span>
               </div>
               <div className="paper-dim" style={{ opacity: p.dim }} />
             </div>
@@ -587,11 +592,10 @@ const group = (d: PieceData, name: string) => d.groups.find((g) => g.name === na
 /** The group (with anyone in it) that did worst this term. */
 const worstGroup = (d: PieceData) => d.groups.filter((g) => g.n > 0).reduce((a, b) => (b.d < a.d ? b : a));
 
-/** p3, per measure: what it is, the economist's trade-off piece (from this term's numbers), and the summary line. */
-const PAPER_COPY: Record<ElectionCycle, { what: string; summary: string; piece: (d: PieceData) => Piece }> = {
+/** p3, per measure: what it is and the economist's trade-off piece (from this term's numbers). The For / Against lines come from the shared wording (MEASURES). */
+const PAPER_COPY: Record<ElectionCycle, { what: string; piece: (d: PieceData) => Piece }> = {
   [ElectionCycle.Benthamite]: {
     what: 'everyone’s life satisfaction added up and divided by the number of people.',
-    summary: 'Under NALS a point is a point: a rise from 9 to 10 counts exactly as much as a rise from 1 to 2.',
     piece: (d) => {
       const w = worstGroup(d);
       return {
@@ -605,7 +609,6 @@ const PAPER_COPY: Record<ElectionCycle, { what: string; summary: string; piece: 
   },
   [ElectionCycle.Rawlsian]: {
     what: 'the single lowest life satisfaction anyone in the country has.',
-    summary: 'Under MWB only the worst-off counts: lift the person at the very bottom, or nothing changes.',
     piece: (d) => ({
       head: d.after - d.before > 0.05 ? 'The floor rose; nothing else counted' : d.before - d.after > 0.05 ? 'The floor fell' : 'The floor didn’t move, so nothing else counted',
       gainBig: `LS ${d.before.toFixed(1)} → ${d.after.toFixed(1)}`,
@@ -616,7 +619,6 @@ const PAPER_COPY: Record<ElectionCycle, { what: string; summary: string; piece: 
   },
   [ElectionCycle.SocietalUtility]: {
     what: 'the average of how citizens judge the country’s spread of life satisfaction when deciding for others.',
-    summary: 'Under NFI, judged as if deciding for others, gains at the bottom count for far more than gains at the top.',
     piece: (d) => {
       const low = group(d, 'Struggling'), top = group(d, 'Thriving');
       return {
@@ -630,7 +632,6 @@ const PAPER_COPY: Record<ElectionCycle, { what: string; summary: string; piece: 
   },
   [ElectionCycle.PersonalUtility]: {
     what: 'the average of how much each citizen values their own life satisfaction, from the risks they would take in their own lives.',
-    summary: 'Under NPS a few people left at the bottom can be traded for many people gaining further up.',
     piece: (d) => ({
       head: d.after < d.before ? 'Not enough gained to count' : d.endBottom > d.startBottom ? 'Many gained; a few were left behind' : 'Gains spread widely',
       gainBig: `${d.improved} better off`,

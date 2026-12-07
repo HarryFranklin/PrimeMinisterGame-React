@@ -1,4 +1,6 @@
 import { ElectionCycle } from './types';
+import { MEASURES } from '@study';
+import { MEASURE_OF } from './measureIds';
 
 export interface PressPerson {
   name: string;
@@ -54,12 +56,10 @@ interface MetricQuestionOption {
  * FRAMEWORK_RULES[cycle].targetMetricName or targetMetricDescription word
  * for word.
  */
-const METRIC_REPHRASINGS: Record<ElectionCycle, string> = {
-  [ElectionCycle.Benthamite]: "The average happiness score across the whole population, with every citizen's situation considered equally.",
-  [ElectionCycle.Rawlsian]: "The wellbeing of whichever single citizen is currently faring the worst in the country.",
-  [ElectionCycle.SocietalUtility]: "How citizens would judge the whole country if they were choosing on behalf of everyone else, with extra weight on the worst-off.",
-  [ElectionCycle.PersonalUtility]: "How each citizen values changes to their own life, based on the risks they would be willing to take for themselves.",
-};
+// The wording lives in the shared study kit, so the wiki's quick checks use the same options.
+const METRIC_REPHRASINGS = Object.fromEntries(
+  Object.values(ElectionCycle).filter((c): c is ElectionCycle => typeof c === 'number').map((c) => [c, MEASURES[MEASURE_OF[c]].rephrasing])
+) as Record<ElectionCycle, string>;
 
 /**
  * Hand-picked wrong options per cycle, rather than derived automatically.
