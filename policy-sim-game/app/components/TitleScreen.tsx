@@ -154,7 +154,7 @@ export default function TitleScreen({ onStart }: { onStart?: () => void }) {
             <span className="font-display font-black italic text-[52px] leading-none tracking-tight whitespace-nowrap">The Daily Ledger</span>
           </div>
           <h1 className="m-0 font-display font-black text-[76px] leading-[.9] text-center uppercase">{TEXT.title}<br />{TEXT.subtitle}</h1>
-          <p className="m-0 font-display italic font-bold text-[18px] text-center text-stone-700">Four candidates. Four ways to judge a country. You will govern as each of them.</p>
+          <p className="m-0 font-display italic font-bold text-[18px] text-center text-stone-700">Four candidates. Four ways to judge a country.</p>
 
           {/* The four candidates */}
           <div className="grid grid-cols-4 gap-3 border-t border-stone-900 pt-3">
