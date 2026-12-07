@@ -25,7 +25,6 @@ const playfair = Playfair_Display({
 const sourceSerif = Source_Serif_4({
   variable: "--font-source-serif",
   subsets: ["latin"],
-  weight: ["400", "600", "700", "900"],
   style: ["normal", "italic"],
 });
 
