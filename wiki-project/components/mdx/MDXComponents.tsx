@@ -19,7 +19,7 @@ import UtilityExplorer from './UtilityExplorer';
 import UtilityInterventionWidget from './UtilityInterventionWidget';
 
 import { MethodComparisonChart, MethodStepTable, MethodPolicyExample } from './MethodComparison';
-import { MeasureCard, StartCountry, BillCase, TradeOff, OtherVerdicts, FourSocieties, FourVerdicts } from './CaseStudy';
+import { MeasureCard, MeasureScale, StartCountry, BillCase, TradeOff, OtherVerdicts, FourSocieties, FourVerdicts } from './CaseStudy';
 
 function isInternalLink(href: string) {
   return href.startsWith('/') || href.startsWith('#');
@@ -110,6 +110,7 @@ export const mdxComponents: MDXComponents = {
   MethodStepTable,
   MethodPolicyExample,
   MeasureCard,
+  MeasureScale,
   StartCountry,
   BillCase,
   TradeOff,

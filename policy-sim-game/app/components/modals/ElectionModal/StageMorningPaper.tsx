@@ -452,7 +452,7 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
               <div className="flex justify-between border-b-2 border-stone-900 pb-1"><span className="paper-cap">Analysis</span><span className="paper-cap">p3</span></div>
               <span className="paper-cap" style={{ color: tone.dark }}>{JUDGED[currentCycle].approach}</span>
               <span className="font-display font-black text-[38px] leading-[.95] -mt-1">How {surname} was judged</span>
-              <p className="m-0 text-[15.5px] leading-snug">{surname}’s score was the <strong>{rule.targetMetricName} ({rule.targetMetricAbbreviation})</strong>: {copy.what}</p>
+              <p className="m-0 text-[15.5px] leading-snug">{surname}’s score was the <strong>{rule.targetMetricName}</strong>: {copy.what}</p>
               <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 items-center border-[3px] border-stone-900 px-3.5 py-2">
                 <div className="flex flex-col gap-0.5">
                   <span className="paper-cap">{rule.targetMetricAbbreviation} this term</span>
@@ -603,7 +603,7 @@ const PAPER_COPY: Record<ElectionCycle, { what: string; piece: (d: PieceData) =>
         gainBig: `${signed(d.after - d.before)} average`,
         gainText: `${d.improved} of citizens ended the term better off. Every point gained counted the same, whoever gained it.`,
         lossBig: `${d.declined} worse off`,
-        lossText: `${w.d < -0.05 ? `The ${w.name.toLowerCase()} lost ${Math.abs(w.d).toFixed(1)} LS on average.` : `The ${w.name.toLowerCase()} gained least (${signed(w.d, 1)} LS).`} NALS counts a point lost at the bottom no more than a point gained at the top.`,
+        lossText: `${w.d < -0.05 ? `The ${w.name.toLowerCase()} lost ${Math.abs(w.d).toFixed(1)} LS on average.` : `The ${w.name.toLowerCase()} gained least (${signed(w.d, 1)} LS).`} Maximise counts a point lost at the bottom no more than a point gained at the top.`,
       };
     },
   },
@@ -626,7 +626,7 @@ const PAPER_COPY: Record<ElectionCycle, { what: string; piece: (d: PieceData) =>
         gainBig: low && low.n > 0 ? `${signed(low.d, 1)} LS, the struggling` : `${pct(d.endBottom)} at LS 0–2`,
         gainText: 'Deciding for others, citizens weigh a gain at the bottom far more heavily than a gain at the top.',
         lossBig: top && top.n > 0 ? `${signed(top.d, 1)} LS, the thriving` : `${d.improved} better off`,
-        lossText: 'Gains near the top count for little under NFI, however many people get them.',
+        lossText: 'Gains near the top count for little under 39% Safety Net, however many people get them.',
       };
     },
   },
@@ -637,7 +637,7 @@ const PAPER_COPY: Record<ElectionCycle, { what: string; piece: (d: PieceData) =>
       gainBig: `${d.improved} better off`,
       gainText: 'Each person values a point more the lower they start, but many gains further up still add up.',
       lossBig: `${pct(d.endBottom)} at LS 0–2`,
-      lossText: `${d.endBottom > d.startBottom ? 'More citizens now sit at the bottom.' : 'Some citizens still sit at the bottom.'} Under NPS, enough gains elsewhere can outweigh them.`,
+      lossText: `${d.endBottom > d.startBottom ? 'More citizens now sit at the bottom.' : 'Some citizens still sit at the bottom.'} Under 28% Safety Net, enough gains elsewhere can outweigh them.`,
     }),
   },
 };

@@ -80,7 +80,7 @@ export default function DPMCard({ currentCycle, currentTurn, isParliamentDissolv
         <div className="bg-zinc-50 border border-zinc-200 p-3 rounded-xl shadow-sm flex-1 flex flex-col min-h-0">
           <div className="mb-2 shrink-0 pb-2 border-b border-zinc-200">
             <span className="text-base font-bold text-zinc-900 block">
-              Aim: Increase {rule.targetMetricName} <span className="text-zinc-500 font-black ml-1">({rule.targetMetricAbbreviation})</span>
+              Aim: raise the <span className="font-black">{rule.targetMetricName}</span> score
             </span>
           </div>
 

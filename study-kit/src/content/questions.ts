@@ -17,7 +17,7 @@
 import charts from './charts.json';
 
 // Every change between versions is listed in /study-kit/QUESTIONNAIRE-CHANGES.md.
-export const QUESTIONNAIRE_VERSION = 'q-0.91 (4 Dec 2026, main study draft)';
+export const QUESTIONNAIRE_VERSION = 'q-0.92 (7 Dec 2026, main study draft)';
 
 export type Condition = 'game' | 'wiki';
 export type Phase = 'pre' | 'post';
@@ -505,7 +505,7 @@ export const POSTTEST: Page[] = [
       {
         id: 'lo2_nals',
         type: 'single',
-        prompt: 'Which statement best describes **National Average Life Satisfaction (NALS)**?',
+        prompt: 'Which statement best describes **Maximise**?',
         options: opts(
           'It judges a society by how its worst-off person is doing',
           'It adds up everyone’s life satisfaction, so a 1-point gain counts the same whoever gets it',
@@ -515,7 +515,7 @@ export const POSTTEST: Page[] = [
       {
         id: 'lo2_mwb',
         type: 'single',
-        prompt: 'Which statement best describes the **Minimum Wellbeing Baseline (MWB)**?',
+        prompt: 'Which statement best describes **Safety Net**?',
         options: opts(
           'It adds up everyone’s life satisfaction, so a 1-point gain counts the same whoever gets it',
           'It gives a gain more weight the lower the person starts',
@@ -528,8 +528,8 @@ export const POSTTEST: Page[] = [
         type: 'grid',
         prompt: 'Which of these 3 societies would each measure rate as the best?',
         rows: [
-          { value: 'benthamite', label: 'National Average Life Satisfaction (NALS)' },
-          { value: 'rawlsian', label: 'Minimum Wellbeing Baseline (MWB)' },
+          { value: 'benthamite', label: 'Maximise' },
+          { value: 'rawlsian', label: 'Safety Net' },
         ],
         options: SOCIETIES_ABC,
       },
@@ -538,8 +538,8 @@ export const POSTTEST: Page[] = [
         type: 'grid',
         prompt: 'A policy moves most people from 7 to 9, but moves one person from 3 to 2. That person was already the worst-off. What would each measure say about this policy?',
         rows: [
-          { value: 'nals', label: 'National Average Life Satisfaction (NALS)' },
-          { value: 'mwb', label: 'Minimum Wellbeing Baseline (MWB)' },
+          { value: 'nals', label: 'Maximise' },
+          { value: 'mwb', label: 'Safety Net' },
         ],
         options: [
           { value: 'better', label: 'Better' },
@@ -573,9 +573,9 @@ export const POSTTEST: Page[] = [
         type: 'grid',
         prompt: 'Which method does each measure use?',
         rows: [
-          { value: 'benthamite', label: 'National Average Life Satisfaction (NALS)' },
-          { value: 'rawlsian', label: 'Minimum Wellbeing Baseline (MWB)' },
-          { value: 'between', label: 'National Fairness Index (NFI) and National Personal Satisfaction (NPS)' },
+          { value: 'benthamite', label: 'Maximise' },
+          { value: 'rawlsian', label: 'Safety Net' },
+          { value: 'between', label: '61% Maximise / 39% Safety Net and 72% Maximise / 28% Safety Net' },
         ],
         options: [
           { value: 'X', label: 'Method X' },
@@ -612,8 +612,8 @@ export const POSTTEST: Page[] = [
         type: 'grid',
         prompt: 'Where do the values for each measure come from?',
         rows: [
-          { value: 'personal', label: 'National Personal Satisfaction (NPS)' },
-          { value: 'social', label: 'National Fairness Index (NFI)' },
+          { value: 'personal', label: '72% Maximise / 28% Safety Net' },
+          { value: 'social', label: '61% Maximise / 39% Safety Net' },
         ],
         options: [
           { value: 'own', label: 'Choices people make about risks in their own life' },
@@ -635,16 +635,16 @@ export const POSTTEST: Page[] = [
         id: 'lo4_tradeoff',
         type: 'single',
         prompt: 'Which measure is more willing to leave one person at very low life satisfaction, in exchange for raising many other people higher?',
-        options: opts('National Fairness Index (NFI)', 'National Personal Satisfaction (NPS)', 'They are equally willing'),
+        options: opts('61% Maximise / 39% Safety Net', '72% Maximise / 28% Safety Net', 'They are equally willing'),
       },
       {
         id: 'lo4_why',
         type: 'single',
-        prompt: 'Why can NPS and NFI prefer different policies?',
+        prompt: 'Why can 28% Safety Net and 39% Safety Net prefer different policies?',
         options: opts(
-          'Because NFI counts more people than NPS, so it gives a bigger total for the same policy',
-          'Because NPS ignores people at the bottom completely and only counts people doing well',
-          'Because people are more cautious when deciding for others, so NFI weights very low scores more heavily'
+          'Because 39% Safety Net counts more people than 28% Safety Net, so it gives a bigger total for the same policy',
+          'Because 28% Safety Net ignores people at the bottom completely and only counts people doing well',
+          'Because people are more cautious when deciding for others, so 39% Safety Net weights very low scores more heavily'
         ),
       },
     ],
@@ -660,10 +660,10 @@ export const POSTTEST: Page[] = [
         type: 'single',
         prompt: 'Which measure do you think government should use to judge policies?',
         options: [
-          { value: 'a', label: 'National Personal Satisfaction (NPS): some extra weight on the worse-off, based on the risks people would take in their own lives' },
-          { value: 'b', label: 'National Fairness Index (NFI): even more weight on the worse-off, based on the choices people make when deciding for others' },
-          { value: 'c', label: 'Something in between NPS and NFI' },
-          { value: 'd', label: 'Another measure (e.g. National Average Life Satisfaction, or the Minimum Wellbeing Baseline)' },
+          { value: 'a', label: '72% Maximise / 28% Safety Net: some extra weight on the worse-off, based on the risks people would take in their own lives' },
+          { value: 'b', label: '61% Maximise / 39% Safety Net: even more weight on the worse-off, based on the choices people make when deciding for others' },
+          { value: 'c', label: 'Something in between 28% and 39% Safety Net' },
+          { value: 'd', label: 'Another point on the scale (e.g. Maximise, Safety Net, or somewhere else)' },
           { value: 'e', label: 'Not sure' },
         ],
       },

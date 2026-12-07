@@ -4,6 +4,21 @@ Every change to the pre-/post-test, by version. The version each participant
 saw is saved with their answers (`questionnaire_version` in the export), so
 answers can always be matched to the wording below.
 
+## q-0.92 (7 Dec 2026, main study draft) – measures renamed as points on one scale (supervisor, 7 Dec)
+
+Every measure is now named by where it sits on one scale: *how strongly does it lean towards worse-off people?* 0% = not at all, 100% = only the lowest score counts. The middle two use their real λ′ = (1−λ)/(1+λ).
+
+| Was | Now | Scale |
+|---|---|---|
+| National Average Life Satisfaction (NALS) | Maximise | 0% |
+| Minimum Wellbeing Baseline (MWB) | Safety Net | 100% |
+| National Fairness Index (NFI) | 61% Maximise / 39% Safety Net (short: 39% Safety Net) | 39% |
+| National Personal Satisfaction (NPS) | 72% Maximise / 28% Safety Net (short: 28% Safety Net) | 28% |
+
+- **Wording only.** Item ids, option values and correct answers are unchanged (q-0.91 was never given to participants), so the answer key stays key-0.4; only the names in its explanations changed.
+- Items affected: `lo2_nals`, `lo2_mwb`, `lo2_3`, `lo2_4`, `lo3_methods`, `lo4_src`, `lo4_tradeoff`, `lo4_why`, and the views item listing the measures (its option d now reads "Another point on the scale").
+- **Open question:** with the new names, `lo4_tradeoff` can be answered from the labels alone (28% leans less than 39%). Decide whether to keep, reword or drop it before the main study.
+
 ## q-0.91 (4 Dec 2026, main study draft) – experience measures (supervisor meeting 4 Dec)
 
 Learning and views items are unchanged; the answer key stays key-0.4.

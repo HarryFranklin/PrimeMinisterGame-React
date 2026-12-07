@@ -245,7 +245,7 @@ export default function FinalDebriefModal() {
                 style={{ borderColor: `${shownRule.graphColor}55`, backgroundColor: `${shownRule.graphColor}0d` }}>
                 <div className="flex flex-col">
                   <span className="text-[11px] font-bold" style={{ color: shownRule.graphColor }}>
-                    {shownRule.targetMetricName} ({shownRule.targetMetricAbbreviation})
+                    {shownRule.targetMetricName}
                   </span>
                   <span className="text-lg font-black text-zinc-900 tabular-nums">
                     {fmt(shownStart)} <span className="text-zinc-400 font-bold">→</span> {fmt(shownEnd)}

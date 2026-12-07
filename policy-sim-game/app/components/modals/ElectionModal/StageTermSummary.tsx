@@ -24,13 +24,13 @@ export const MARKER_LABELS: Record<ElectionCycle, string> = {
 
 export const ANALYSIS_MESSAGES: Record<ElectionCycle, (start: number, end: number, diff: number) => string> = {
   [ElectionCycle.Benthamite]: (s, e, d) =>
-    `The National Average Life Satisfaction has ${d >= 0 ? 'increased' : 'decreased'} from ${s.toFixed(2)} to ${e.toFixed(2)}, a net ${d >= 0 ? 'gain' : 'loss'} of ${Math.abs(d).toFixed(2)} points.`,
+    `The Maximise score (the national average) has ${d >= 0 ? 'increased' : 'decreased'} from ${s.toFixed(2)} to ${e.toFixed(2)}, a net ${d >= 0 ? 'gain' : 'loss'} of ${Math.abs(d).toFixed(2)} points.`,
   [ElectionCycle.Rawlsian]: (s, e, d) =>
-    `The Minimum Wellbeing Baseline for the poorest citizens has ${d >= 0 ? 'increased' : 'decreased'} from ${s.toFixed(2)} to ${e.toFixed(2)}.`,
+    `The Safety Net score (the lowest score in the country) has ${d >= 0 ? 'increased' : 'decreased'} from ${s.toFixed(2)} to ${e.toFixed(2)}.`,
   [ElectionCycle.PersonalUtility]: (s, e, d) =>
-    `The National Personal Satisfaction has ${d >= 0 ? 'increased' : 'decreased'} from ${s.toFixed(2)} to ${e.toFixed(2)}.`,
+    `The 28% Safety Net score has ${d >= 0 ? 'increased' : 'decreased'} from ${s.toFixed(2)} to ${e.toFixed(2)}.`,
   [ElectionCycle.SocietalUtility]: (s, e, d) =>
-    `The National Fairness Index has ${d >= 0 ? 'increased' : 'decreased'} from ${s.toFixed(2)} to ${e.toFixed(2)}, reflecting shifting views on equality.`,
+    `The 39% Safety Net score has ${d >= 0 ? 'increased' : 'decreased'} from ${s.toFixed(2)} to ${e.toFixed(2)}, reflecting shifting views on equality.`,
 };
 
 export interface TermTimelineEntry {

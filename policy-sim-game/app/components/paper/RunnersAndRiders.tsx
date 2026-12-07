@@ -16,7 +16,7 @@ export type RunnerStatus = 'won' | 'lost' | 'next' | 'retry' | 'locked';
 export interface RunnerEntry {
   cycle: ElectionCycle;
   status: RunnerStatus;
-  /** One line for a played term, e.g. "Re-elected · NALS 7.45 vs target 7.68". */
+  /** One line for a played term, e.g. "Re-elected · Maximise 7.45 vs target 7.68". */
   result?: string;
   /** Final population of a played term, for its life satisfaction chart. */
   population?: Respondent[];
@@ -33,10 +33,10 @@ export interface RunnerEntry {
 /** What each measure means, in a sentence or two, and the name of the approach it belongs to
  * (the same names the wiki and the post-test use). */
 export const JUDGED: Record<ElectionCycle, { on: string; approach: string; approachLine: string; blurb: string }> = {
-  [ElectionCycle.Benthamite]: { on: 'the national average', approach: 'National Average Life Satisfaction (NALS)', approachLine: 'NALS: every point of life satisfaction counts the same, whoever gains it.', blurb: 'Adds up everyone’s life satisfaction and divides by the number of people. A point for someone thriving counts the same as a point for someone struggling.' },
-  [ElectionCycle.Rawlsian]: { on: 'the single worst-off person', approach: 'Minimum Wellbeing Baseline (MWB)', approachLine: 'MWB: a country is only as good as its worst-off person.', blurb: 'Only the lowest score in the country counts. Make everyone else happier and, if the bottom doesn’t move, her number won’t either.' },
-  [ElectionCycle.SocietalUtility]: { on: 'social utility (fairness for others)', approach: 'National Fairness Index (NFI)', approachLine: 'NFI is built on social utility: what a gain is worth, judged the way citizens judge it when deciding for others.', blurb: 'Scores the country on how citizens judge its whole spread of life satisfaction when deciding for others.' },
-  [ElectionCycle.PersonalUtility]: { on: 'personal utility (own lives)', approach: 'National Personal Satisfaction (NPS)', approachLine: 'NPS is built on personal utility: what a gain is worth to the person who gets it, judged by their own standards.', blurb: 'Each citizen values their own life by their own standards. What one person prizes, another may not care about.' },
+  [ElectionCycle.Benthamite]: { on: 'the national average', approach: 'Maximise (0% on the scale)', approachLine: 'Maximise: every point of life satisfaction counts the same, whoever gains it.', blurb: 'Adds up everyone’s life satisfaction and divides by the number of people. A point for someone thriving counts the same as a point for someone struggling.' },
+  [ElectionCycle.Rawlsian]: { on: 'the single worst-off person', approach: 'Safety Net (100% on the scale)', approachLine: 'Safety Net: a country is only as good as its worst-off person.', blurb: 'Only the lowest score in the country counts. Make everyone else happier and, if the bottom doesn’t move, her number won’t either.' },
+  [ElectionCycle.SocietalUtility]: { on: 'social utility (fairness for others)', approach: '61% Maximise / 39% Safety Net', approachLine: '39% Safety Net is built on social utility: what a gain is worth, judged the way citizens judge it when deciding for others.', blurb: 'Scores the country on how citizens judge its whole spread of life satisfaction when deciding for others.' },
+  [ElectionCycle.PersonalUtility]: { on: 'personal utility (own lives)', approach: '72% Maximise / 28% Safety Net', approachLine: '28% Safety Net is built on personal utility: what a gain is worth to the person who gets it, judged by their own standards.', blurb: 'Each citizen values their own life by their own standards. What one person prizes, another may not care about.' },
 };
 
 const lsCounts = (pop: Respondent[]) => Array.from({ length: 11 }, (_, i) => pop.filter((r) => Math.round(r.currentLS) === i).length);

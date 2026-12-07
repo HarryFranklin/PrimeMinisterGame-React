@@ -254,7 +254,7 @@ export default function DeskTopBar({
               <p className="m-0 font-display font-black text-[24px] leading-tight">Be re-elected: {WIN_THRESHOLD}% or more on polling day.</p>
               <div className="flex flex-col gap-1">
                 <span className="paper-cap" style={{ color: tone.dark }}>You are judged on · {judged.approach}</span>
-                <span className="font-display font-bold text-[19px]">{rule.targetMetricName} ({abbr})</span>
+                <span className="font-display font-bold text-[19px]">{rule.targetMetricName}</span>
                 <span className="text-[15px] leading-snug">{judged.blurb}</span>
               </div>
               <div className="flex flex-col gap-1 border-t border-stone-400 pt-2">

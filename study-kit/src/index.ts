@@ -7,4 +7,4 @@ export {
   type StudySession, type Stage,
 } from './session';
 export { WORKER_URL, PROLIFIC, CONTACT } from './config';
-export { MEASURES, MEASURE_ORDER, UTILITY_COPY, MEASURE_CHECK_PROMPT, MEASURE_CHECK_WRONG, type MeasureId, type MeasureCopy } from './content/measures';
+export { MEASURES, MEASURE_ORDER, UTILITY_COPY, SCALE_COPY, MEASURE_CHECK_PROMPT, MEASURE_CHECK_WRONG, type MeasureId, type MeasureCopy } from './content/measures';

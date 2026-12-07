@@ -35,14 +35,14 @@ export default function UtilityComparisonChart() {
     <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 my-8 shadow-xl flex flex-col">
       <div className="mb-2 flex items-center justify-between flex-wrap gap-2">
         <span className="text-xs font-bold uppercase tracking-widest text-pink-500">
-          Personal utility (NPS) vs social utility (NFI)
+          Personal utility (28% Safety Net) vs social utility (39% Safety Net)
         </span>
         <div className="flex items-center gap-4 text-xs font-semibold">
           <span className="flex items-center gap-1.5 text-violet-400">
-            <span className="w-2.5 h-2.5 rounded-full bg-violet-400 inline-block" /> Personal (NPS)
+            <span className="w-2.5 h-2.5 rounded-full bg-violet-400 inline-block" /> Personal (28% Safety Net)
           </span>
           <span className="flex items-center gap-1.5 text-pink-400">
-            <span className="w-2.5 h-2.5 rounded-full bg-pink-400 inline-block" /> Social (NFI)
+            <span className="w-2.5 h-2.5 rounded-full bg-pink-400 inline-block" /> Social (39% Safety Net)
           </span>
         </div>
       </div>

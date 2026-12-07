@@ -157,12 +157,12 @@ export const REVEAL_TEXT = {
   },
   socialBridge: {
     title: 'What this means for Level 3:',
-    body: 'Level 3 judges you by social utility (NFI), worked out from the answers your citizens gave to this same briefing. Because most people are cautious when deciding for others, a rise near the bottom of the scale counts for much more than the same rise near the top.',
+    body: 'Level 3 judges you by social utility (61% Maximise / 39% Safety Net), worked out from the answers your citizens gave to this same briefing. Because most people are cautious when deciding for others, a rise near the bottom of the scale counts for much more than the same rise near the top.',
     button: 'Begin Level 3',
   },
   personalBridge: {
     title: 'What this means for Level 4:',
-    body: 'Level 3 judged you by how cautious people are with other people’s lives. Level 4 judges you by how people value their own lives: personal utility (NPS). People take more risk for themselves, so the worst-off get less extra weight than in Level 3. You’ll be offered the same set of bills, judged through a different lens.',
+    body: 'Level 3 judged you by how cautious people are with other people’s lives. Level 4 judges you by how people value their own lives: personal utility (72% Maximise / 28% Safety Net). People take more risk for themselves, so the worst-off get less extra weight than in Level 3. You’ll be offered the same set of bills, judged through a different lens.',
     button: 'Begin Level 4',
   },
 };

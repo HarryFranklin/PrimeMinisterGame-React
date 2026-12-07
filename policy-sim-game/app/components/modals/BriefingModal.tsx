@@ -5,6 +5,7 @@ import { FRAMEWORK_RULES } from '../../utils/frameworkRules';
 import { getPMProfile, PM_PROFILES } from '../../utils/pmProfiles';
 import { PM_TONES } from '../desk/deskTheme';
 import { JUDGED } from '../paper/RunnersAndRiders';
+import MeasureScale from '../paper/MeasureScale';
 import PMFigure from './ElectionModal/PMFigure';
 import { useGame } from '../../context/GameStateContext';
 import { useTypewriter } from '../../hooks/useTypewriter';
@@ -217,9 +218,10 @@ export default function BriefingModal({ currentCycle, onAcknowledge }: BriefingM
                   </button>
                 </div>
                 <span className="text-[14px] leading-snug text-stone-700">{judged.approachLine}</span>
+                <div className="mt-2"><MeasureScale current={currentCycle} /></div>
                 {showDefinition && (
                   <div className="border-l-4 pl-2.5 py-1 text-[14px] leading-snug bg-white/40" style={{ borderColor: tone.dark }}>
-                    <b>{rule.targetMetricName} ({rule.targetMetricAbbreviation}).</b> {rule.targetMetricDescription}
+                    <b>{rule.targetMetricName}.</b> {rule.targetMetricDescription}
                   </div>
                 )}
               </div>

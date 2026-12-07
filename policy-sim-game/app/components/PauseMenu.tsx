@@ -231,7 +231,7 @@ export default function PauseMenu() {
                       <div className="grid grid-cols-[1fr_auto] gap-4 border-2 px-4 py-3.5" style={{ borderColor: tone.dark }}>
                         <div className="flex flex-col gap-1">
                           <span className="paper-cap" style={{ color: tone.dark }}>{name} is judged on</span>
-                          <span className="font-display font-black text-[26px] leading-[1.05]">{rule.targetMetricName} ({rule.targetMetricAbbreviation})</span>
+                          <span className="font-display font-black text-[26px] leading-[1.05]">{rule.targetMetricName}</span>
                           <span className="text-[15px] leading-snug">{JUDGED[currentCycle].blurb}</span>
                           <span className="text-[15px] leading-snug font-bold">{JUDGED[currentCycle].approachLine}</span>
                         </div>
