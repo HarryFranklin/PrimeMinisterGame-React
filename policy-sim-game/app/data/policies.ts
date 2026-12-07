@@ -1,19 +1,23 @@
 import { Policy } from "../utils/types";
 
+// Redesign (7 Dec 2026): rebalanced so every bill is the best choice under at least one measure
+// and none is best under all of them; at most three rules per bill; five new bills that split
+// the measures (especially NFI vs NPS for Levels 3 and 4). Checked with the audit script:
+// rank agreement NFI–NPS −0.21 (was 0.90), NALS–NPS 0.68 (was 0.92); in simulated decks the
+// best bill differs between L3 and L4 on 53% of turns.
+
 export const availablePolicies: Policy[] = [
   // ==========================================
-  // RAISING THE FLOOR (Focus: Lowest LS)
+  // RAISING THE FLOOR (focus: the lowest LS)
   // ==========================================
   {
     id: "universal-credit-uplift",
     policyName: "Universal Credit Uplift",
-    description: "A financial boost directly targeting the most deprived citizens. Funded by a baseline taxation increase that ripples through the economy.",
+    description: "A financial boost directly targeting the most deprived citizens, with some help for the lower-middle. Funded by higher taxes on those already doing well.",
     specificRules: [
-      { note: "Primary welfare payment increase", maxLS: 4.5, affectEveryone: false, proportion: 1.0, impact: 1.5 },
-      { note: "Secondary boost to lower-middle", minLS: 4.5, maxLS: 6.0, affectEveryone: false, proportion: 0.40, impact: 0.5 },
-      { note: "Taxation burden on high earners", minLS: 7.5, affectEveryone: false, proportion: 0.70, impact: -0.4 },
-      { note: "Taxation burden on middle earners", minLS: 5.5, maxLS: 7.5, affectEveryone: false, proportion: 0.50, impact: -0.2 },
-      { note: "Minor inflationary drag on lower-middle", minLS: 3.0, maxLS: 5.5, affectEveryone: false, proportion: 0.10, impact: -0.1 }
+      { note: "Primary welfare payment increase", maxLS: 4.5, affectEveryone: false, proportion: 1.00, impact: 1.6 },
+      { note: "Secondary boost to the lower-middle", minLS: 4.5, maxLS: 6.0, affectEveryone: false, proportion: 0.40, impact: 0.5 },
+      { note: "Tax rise on the better-off", minLS: 7.0, affectEveryone: false, proportion: 0.85, impact: -0.5 }
     ]
   },
   {
@@ -21,169 +25,176 @@ export const availablePolicies: Policy[] = [
     policyName: "Aggressive Wealth Tax",
     description: "A progressive tax that takes proportionally more from the wealthy, redistributing the revenue to fund services for those struggling.",
     specificRules: [
-      { note: "Heavy tax burden on wealthy", minLS: 7.5, affectEveryone: false, proportion: 0.50, impact: -2.0 },
-      { note: "Moderate tax burden on middle", minLS: 5.0, maxLS: 7.5, affectEveryone: false, proportion: 0.30, impact: -1.0 },
-      { note: "Minor tax burden on lower-middle", minLS: 3.0, maxLS: 5.0, affectEveryone: false, proportion: 0.20, impact: -0.5 },
-      { note: "Minimal economic drag on lowest earners", maxLS: 3.0, affectEveryone: false, proportion: 0.10, impact: -0.5 },
-      { note: "Service funding for lower earners", maxLS: 4.5, affectEveryone: false, proportion: 0.85, impact: 1.5 }
+      { note: "Heavy tax burden on the wealthy", minLS: 7.5, affectEveryone: false, proportion: 0.60, impact: -0.95 },
+      { note: "Moderate tax burden on the middle", minLS: 5.0, maxLS: 7.5, affectEveryone: false, proportion: 0.40, impact: -0.35 },
+      { note: "Service funding for the lowest earners", maxLS: 4.5, affectEveryone: false, proportion: 0.90, impact: 1.95 }
     ]
   },
   {
     id: "minimum-wage-surge",
     policyName: "Statutory Minimum Wage Hike",
-    description: "Forces businesses to raise baseline pay. Greatly improves the lower distribution, but squeezes corporate margins and passes some costs to consumers.",
+    description: "Forces businesses to raise baseline pay. Lifts the lowest-paid and gives a little to the lower-middle, while squeezing the profits of the better-off.",
     specificRules: [
-      { note: "Income boost for lower earners", minLS: 2.0, maxLS: 4.5, affectEveryone: false, proportion: 0.70, impact: 1.2 },
-      { note: "Wage compression boost to middle", minLS: 4.5, maxLS: 6.5, affectEveryone: false, proportion: 0.40, impact: 0.5 },
-      { note: "Corporate profit squeeze", minLS: 8.0, affectEveryone: false, proportion: 0.85, impact: -0.6 },
-      { note: "Consumer price pass-through", minLS: 5.0, maxLS: 8.0, affectEveryone: false, proportion: 0.40, impact: -0.3 },
-      { note: "Reduced hours / job losses", maxLS: 4.5, affectEveryone: false, proportion: 0.15, impact: -0.8 }
+      { note: "Pay rise for the lowest earners", minLS: 2.0, maxLS: 4.5, affectEveryone: false, proportion: 1.00, impact: 1.3 },
+      { note: "Wage compression boost to the lower-middle", minLS: 4.5, maxLS: 6.5, affectEveryone: false, proportion: 0.50, impact: 0.4 },
+      { note: "Profit squeeze on the better-off", minLS: 7.5, affectEveryone: false, proportion: 0.85, impact: -0.6 }
     ]
   },
   {
     id: "social-housing-blitz",
     policyName: "Social Housing Expansion",
-    description: "A state-funded building programme for affordable housing units. Provides immense stability to the societal floor, funded by broad economic friction.",
+    description: "A state-funded building programme for affordable homes. Gives real stability to those at the very bottom, paid for by modest taxes on everyone else.",
     specificRules: [
-      { note: "Priority housing for the most deprived", maxLS: 3.0, affectEveryone: false, proportion: 1.0, impact: 1.2 },
-      { note: "Housing security for low earners", minLS: 3.0, maxLS: 4.0, affectEveryone: false, proportion: 0.40, impact: 1.9 },
-      { note: "Reduced rent pressure on lower-middle", minLS: 4.0, maxLS: 6.0, affectEveryone: false, proportion: 0.20, impact: 0.8 },
-      { note: "Tax and interest drag on upper earners", minLS: 8.0, affectEveryone: false, proportion: 0.80, impact: -0.3 },
-      { note: "Tax and interest drag on middle earners", minLS: 5.0, maxLS: 8.0, affectEveryone: false, proportion: 0.60, impact: -0.15 }
-    ]
-  },
-
-  // ==========================================
-  // MAXIMISING THE AVERAGE (Focus: Broad / Middle LS)
-  // ==========================================
-  {
-    id: "middle-income-tax-cut",
-    policyName: "Broad Tax Cut",
-    description: "Reduces the basic tax rate for the majority of the distribution, boosting average aggregate scores at the severe expense of frozen social budgets.",
-    specificRules: [
-      { note: "Tax reduction for middle earners", minLS: 5.0, maxLS: 8.5, affectEveryone: false, proportion: 0.95, impact: 0.8 },
-      { note: "Tax reduction for highest earners", minLS: 8.5, affectEveryone: false, proportion: 0.95, impact: 0.5 },
-      { note: "Frozen welfare budgets", maxLS: 4.0, affectEveryone: false, proportion: 0.85, impact: -0.7 },
-      { note: "Degraded public services", minLS: 4.0, maxLS: 6.0, affectEveryone: false, proportion: 0.30, impact: -0.3 }
-    ]
-  },
-  {
-    id: "corporate-deregulation",
-    policyName: "Corporate Deregulation",
-    description: "Removes statutory compliance barriers to spur rapid growth. Heavily boosts the top end, mildly boosts the middle, but erodes protections for the worst off.",
-    specificRules: [
-      { note: "Major economic boost to top earners", minLS: 8.0, affectEveryone: false, proportion: 0.85, impact: 1.5 },
-      { note: "Secondary boost from market growth", minLS: 5.5, maxLS: 8.0, affectEveryone: false, proportion: 0.60, impact: 0.5 },
-      { note: "Erosion of low-income protections", maxLS: 4.5, affectEveryone: false, proportion: 0.90, impact: -0.8 },
-      { note: "Localised environmental/workplace degradation", minLS: 4.5, maxLS: 7.0, affectEveryone: false, proportion: 0.40, impact: -0.4 }
-    ]
-  },
-  {
-    id: "infrastructure-bonds",
-    policyName: "Special Enterprise Zones",
-    description: "Launches high-yield regional business zones. Drives aggregate metrics upward but causes localised disruption and gentrification.",
-    specificRules: [
-      { note: "Regional economic gains", minLS: 6.0, maxLS: 9.0, affectEveryone: false, proportion: 0.75, impact: 0.9 },
-      { note: "Employment spillover to lower-middle", minLS: 4.0, maxLS: 6.0, affectEveryone: false, proportion: 0.40, impact: 0.5 },
-      { note: "Bond taxation drag", minLS: 8.5, affectEveryone: false, proportion: 0.50, impact: -0.3 },
-      { note: "Localised disruption and gentrification", maxLS: 4.0, affectEveryone: false, proportion: 0.60, impact: -0.4 }
+      { note: "Priority housing for the most deprived", maxLS: 4.0, affectEveryone: false, proportion: 1.00, impact: 1.3 },
+      { note: "Reduced rent pressure on the lower-middle", minLS: 4.0, maxLS: 6.0, affectEveryone: false, proportion: 0.40, impact: 0.35 },
+      { note: "Tax drag on the middle and above", minLS: 6.0, affectEveryone: false, proportion: 0.60, impact: -0.25 }
     ]
   },
   {
     id: "universal-basic-income",
     policyName: "Universal Basic Income Pilot",
-    description: "A guaranteed monthly baseline income for all. Shifts the entire distribution upwards, funded by a heavy progressive tax hike on the top tier.",
+    description: "A guaranteed monthly income for all. Transformative at the bottom and helpful in the middle, funded by a heavy tax rise on the better-off.",
     specificRules: [
-      { note: "Transformative income for lower earners", maxLS: 4.0, affectEveryone: true, proportion: 1.0, impact: 1.8 },
-      { note: "Supplemental income for middle earners", minLS: 4.0, maxLS: 7.0, affectEveryone: true, proportion: 1.0, impact: 0.7 },
-      { note: "Heavy progressive tax funding", minLS: 8.5, affectEveryone: true, proportion: 1.0, impact: -1.5 },
-      { note: "Moderate tax offset", minLS: 6.5, maxLS: 8.5, affectEveryone: true, proportion: 1.0, impact: -0.6 },
-      { note: "Minor inflationary drag", maxLS: 5.0, affectEveryone: false, proportion: 0.50, impact: -0.4 }
+      { note: "Transformative income for the lowest earners", maxLS: 4.0, affectEveryone: true, proportion: 1.0, impact: 1.55 },
+      { note: "Supplemental income for the middle", minLS: 4.0, maxLS: 7.0, affectEveryone: true, proportion: 1.0, impact: 0.6 },
+      { note: "Heavy tax funding from the better-off", minLS: 7.0, affectEveryone: true, proportion: 1.0, impact: -0.7 }
     ]
   },
-
   // ==========================================
-  // TARGETED INTERVENTIONS (Randomised Proportion Focus)
+  // MAXIMISING THE AVERAGE (focus: broad / middle LS)
+  // ==========================================
+  {
+    id: "middle-income-tax-cut",
+    policyName: "Broad Tax Cut",
+    description: "Cuts the basic tax rate for most people, with the biggest relief at the top, paid for by frozen welfare budgets that hit the worst-off hard.",
+    specificRules: [
+      { note: "Tax cut for middle earners", minLS: 5.0, maxLS: 8.5, affectEveryone: false, proportion: 0.90, impact: 0.6 },
+      { note: "Tax cut for the highest earners", minLS: 8.5, affectEveryone: false, proportion: 0.90, impact: 0.7 },
+      { note: "Frozen welfare budgets", maxLS: 5.0, affectEveryone: false, proportion: 0.95, impact: -1.6 }
+    ]
+  },
+  {
+    id: "corporate-deregulation",
+    policyName: "Corporate Deregulation",
+    description: "Removes compliance barriers to spur rapid growth. Heavily boosts the top end and mildly boosts the middle, but strips protections from the worst-off.",
+    specificRules: [
+      { note: "Major boost to top earners", minLS: 8.0, affectEveryone: false, proportion: 0.85, impact: 1.3 },
+      { note: "Secondary boost from market growth", minLS: 5.5, maxLS: 8.0, affectEveryone: false, proportion: 0.60, impact: 0.4 },
+      { note: "Erosion of low-income protections", maxLS: 5.0, affectEveryone: false, proportion: 0.90, impact: -0.8 }
+    ]
+  },
+  {
+    id: "infrastructure-bonds",
+    policyName: "Special Enterprise Zones",
+    description: "Launches high-yield regional business zones. Raises most people's prospects, but disrupts and displaces the communities at the bottom.",
+    specificRules: [
+      { note: "Regional economic gains", minLS: 6.0, maxLS: 9.0, affectEveryone: false, proportion: 0.75, impact: 0.7 },
+      { note: "Job spillover to the lower-middle", minLS: 4.0, maxLS: 6.0, affectEveryone: false, proportion: 0.40, impact: 0.3 },
+      { note: "Disruption and gentrification at the bottom", maxLS: 4.5, affectEveryone: false, proportion: 0.80, impact: -0.75 }
+    ]
+  },
+  // ==========================================
+  // TARGETED INTERVENTIONS
   // ==========================================
   {
     id: "tuition-fee-abolition",
     policyName: "Abolish Higher Education Fees",
-    description: "Erases state university tuition debt. Highly effective for a specific cross-section of graduates, funded by general taxation.",
+    description: "Wipes out student debt. A large gain for some graduates in the middle and a few at the top, funded by cuts that fall on the lowest earners.",
     specificRules: [
-      { note: "Debt relief for middle-earning graduates", minLS: 4.5, maxLS: 7.5, affectEveryone: false, proportion: 0.25, impact: 1.8 },
-      { note: "Debt relief for higher-earning graduates", minLS: 7.5, affectEveryone: false, proportion: 0.15, impact: 0.8 },
-      { note: "General tax burden (High)", minLS: 8.0, affectEveryone: false, proportion: 0.80, impact: -0.4 },
-      { note: "General tax burden (Medium)", minLS: 4.0, maxLS: 8.0, affectEveryone: false, proportion: 0.60, impact: -0.2 },
-      { note: "Opportunity cost of regressive spending", maxLS: 4.0, affectEveryone: false, proportion: 0.90, impact: -0.3 }
+      { note: "Debt relief for middle-earning graduates", minLS: 4.5, maxLS: 7.5, affectEveryone: false, proportion: 0.30, impact: 1.6 },
+      { note: "Debt relief for higher-earning graduates", minLS: 7.5, affectEveryone: false, proportion: 0.20, impact: 0.55 },
+      { note: "Opportunity cost for the lowest earners", maxLS: 4.5, affectEveryone: false, proportion: 0.90, impact: -0.4 }
     ]
   },
   {
     id: "commuter-rail-subsidies",
     policyName: "Commuter Fare Hard Caps",
-    description: "Imposes strict national rail season ticket price limits. Alleviates stress for a large portion of the middle distribution, but diverts infrastructure funds.",
+    description: "Caps rail season-ticket prices. Eases costs for many in the middle, paid for by diverting local bus funding and a small tax on top earners.",
     specificRules: [
-      { note: "Transit cost reduction", minLS: 5.0, maxLS: 8.0, affectEveryone: false, proportion: 0.60, impact: 0.9 },
-      { note: "General tax infrastructure drag", minLS: 8.0, affectEveryone: false, proportion: 0.70, impact: -0.2 },
-      { note: "Diverted local bus transit funding", maxLS: 4.5, affectEveryone: false, proportion: 0.80, impact: -0.3 }
+      { note: "Commuting cost relief for the middle", minLS: 5.0, maxLS: 8.0, affectEveryone: false, proportion: 0.70, impact: 0.9 },
+      { note: "Infrastructure tax on top earners", minLS: 8.0, affectEveryone: false, proportion: 0.70, impact: -0.2 },
+      { note: "Diverted local bus funding", maxLS: 4.5, affectEveryone: false, proportion: 0.95, impact: -0.6 }
     ]
   },
   {
     id: "healthcare-backlog-blitz",
     policyName: "Elective Surgery Backlog Drive",
-    description: "Surges regional hospital funding to eliminate waiting queues. Provides a massive quality of life increase to a small, randomly distributed segment.",
+    description: "Surges hospital funding to clear waiting lists. A big quality-of-life gain for a scattered few, paid for by taxes at the top and cuts to local services.",
     specificRules: [
-      { note: "Health mobility restored", maxLS: 8.0, affectEveryone: false, proportion: 0.20, impact: 2.2 },
-      { note: "General tax cost (High)", minLS: 8.0, affectEveryone: false, proportion: 0.85, impact: -0.4 },
-      { note: "General tax cost (Medium)", minLS: 5.0, maxLS: 8.0, affectEveryone: false, proportion: 0.60, impact: -0.2 },
-      { note: "General tax cost (Low)", maxLS: 5.0, affectEveryone: false, proportion: 0.30, impact: -0.1 }
-    ]
-  },
-
-  // ==========================================
-  // HYBRID & TRADE-OFF SCENARIOS
-  // ==========================================
-  {
-    id: "green-transition-levy",
-    policyName: "Carbon Emission Fuel Levy",
-    description: "Imposes a direct surcharge on aviation and fossil fuels to fund decarbonisation. Penalises the highly mobile while moderately improving baseline environmental metrics.",
-    specificRules: [
-      { note: "Cleaner local air and home insulation", maxLS: 5.0, affectEveryone: false, proportion: 0.70, impact: 0.5 },
-      { note: "Minor environmental improvements", minLS: 5.0, maxLS: 8.0, affectEveryone: false, proportion: 0.40, impact: 0.2 },
-      { note: "Frequent flyer and capital costs", minLS: 8.0, affectEveryone: false, proportion: 0.85, impact: -0.8 },
-      { note: "Energy transition friction", minLS: 4.0, maxLS: 8.0, affectEveryone: false, proportion: 0.60, impact: -0.4 },
-      { note: "Regressive cost pass-through", maxLS: 4.0, affectEveryone: false, proportion: 0.30, impact: -0.3 }
+      { note: "Health and mobility restored", maxLS: 8.0, affectEveryone: false, proportion: 0.20, impact: 1.85 },
+      { note: "Tax cost on top earners", minLS: 8.0, affectEveryone: false, proportion: 0.85, impact: -0.4 },
+      { note: "Cuts to local services", maxLS: 5.0, affectEveryone: false, proportion: 0.90, impact: -0.4 }
     ]
   },
   {
     id: "community-policing-surge",
     policyName: "Neighbourhood Policing Revival",
-    description: "Deploys foot-patrol officers to high-density areas. Alleviates vulnerability indexes significantly for those at the bottom, but requires general funding.",
+    description: "Puts officers back on the beat in high-crime areas. Makes life safer at the bottom and in the middle, funded by taxes on the better-off.",
     specificRules: [
-      { note: "Increased safety for lowest earners", maxLS: 4.0, affectEveryone: false, proportion: 0.80, impact: 1.2 },
-      { note: "Minor safety boost for middle earners", minLS: 4.0, maxLS: 7.0, affectEveryone: false, proportion: 0.50, impact: 0.5 },
-      { note: "General tax funding", minLS: 7.0, affectEveryone: false, proportion: 0.70, impact: -0.2 },
-      { note: "Friction from over-policing", maxLS: 5.0, affectEveryone: false, proportion: 0.15, impact: -0.4 }
-    ]
-  },
-  {
-    id: "arts-funding-redirection",
-    policyName: "Metropolitan Arts Council Pivot",
-    description: "Defunds central opera houses to allocate micro-grants for community visual art programmes. Shifts wellbeing from the top to the lower-middle.",
-    specificRules: [
-      { note: "Increased grassroots cultural access", maxLS: 5.5, affectEveryone: false, proportion: 0.45, impact: 0.6 },
-      { note: "Reduced elite cultural funding", minLS: 8.0, affectEveryone: false, proportion: 0.65, impact: -0.5 },
-      { note: "Minor tax friction", minLS: 5.0, maxLS: 8.0, affectEveryone: false, proportion: 0.30, impact: -0.1 }
+      { note: "Greater safety for the most vulnerable", maxLS: 4.5, affectEveryone: false, proportion: 1.00, impact: 1.1 },
+      { note: "Safer streets for the middle", minLS: 4.5, maxLS: 7.0, affectEveryone: false, proportion: 0.60, impact: 0.5 },
+      { note: "Tax funding from the better-off", minLS: 7.0, affectEveryone: false, proportion: 0.80, impact: -0.5 }
     ]
   },
   {
     id: "prescription-charge-exemption",
     policyName: "Universal Prescription Fee Exemptions",
-    description: "Eliminates out-of-pocket transaction charges for medication. Provides significant relief across the board, funded by general health budget reallocation.",
+    description: "Scraps prescription charges for everyone. Relief across the lower and middle distribution, funded by reallocating budgets from specialist care.",
     specificRules: [
-      { note: "Medical budget relief for lowest earners", maxLS: 4.5, affectEveryone: true, proportion: 1.0, impact: 0.8 },
-      { note: "Medical budget relief for middle earners", minLS: 4.5, maxLS: 7.0, affectEveryone: true, proportion: 1.0, impact: 0.4 },
-      { note: "Strain on specialist availability", minLS: 7.0, affectEveryone: false, proportion: 0.60, impact: -0.3 },
-      { note: "Localised pharmacy shortages", maxLS: 5.0, affectEveryone: false, proportion: 0.20, impact: -0.2 }
+      { note: "Medicine cost relief for the lowest earners", maxLS: 4.5, affectEveryone: true, proportion: 1.0, impact: 0.95 },
+      { note: "Medicine cost relief for the middle", minLS: 4.5, maxLS: 7.0, affectEveryone: true, proportion: 1.0, impact: 0.45 },
+      { note: "Strain on specialist care", minLS: 7.0, affectEveryone: false, proportion: 0.80, impact: -0.4 }
+    ]
+  },
+  // ==========================================
+  // SPLITTING THE UTILITY MEASURES (redesign, 7 Dec 2026)
+  // A: NFI yes, NPS no. Lift the bottom, paid for by a broad cost on the many above.
+  // B: NPS yes, NFI no. Gains for many in the middle, paid for by cuts at the bottom.
+  // C: NALS yes, NPS no. Big gains near the top, small losses across the middle.
+  // ==========================================
+  {
+    id: "targeted-hardship-fund",
+    policyName: "Targeted Hardship Fund",
+    description: "Emergency support aimed squarely at those in hardship. Lifts the people at the bottom, paid for by a small levy on almost everyone else.",
+    specificRules: [
+      { note: "Emergency support for those in hardship", maxLS: 4.5, affectEveryone: false, proportion: 1.00, impact: 1.3 },
+      { note: "Broad levy on everyone else", minLS: 5.0, affectEveryone: false, proportion: 0.90, impact: -0.25 }
+    ]
+  },
+  {
+    id: "disability-benefit-restoration",
+    policyName: "Disability Benefit Restoration",
+    description: "Restores disability and sickness benefits that had been cut. A real lift for many on low incomes, funded by freezing tax thresholds for the middle.",
+    specificRules: [
+      { note: "Restored disability and sickness benefits", maxLS: 5.5, affectEveryone: false, proportion: 0.80, impact: 1.3 },
+      { note: "Frozen tax thresholds for the middle", minLS: 5.5, maxLS: 8.5, affectEveryone: false, proportion: 0.80, impact: -0.35 }
+    ]
+  },
+  {
+    id: "working-families-tax-credit",
+    policyName: "Working Families Tax Credit Reform",
+    description: "Bigger tax credits for working households, funded by cutting out-of-work benefits. Many in the middle gain; those at the bottom lose out.",
+    specificRules: [
+      { note: "Tax credits for working households", minLS: 5.0, maxLS: 8.5, affectEveryone: false, proportion: 0.95, impact: 0.6 },
+      { note: "Cuts to out-of-work benefits", minLS: 2.0, maxLS: 4.5, affectEveryone: false, proportion: 0.95, impact: -0.8 }
+    ]
+  },
+  {
+    id: "council-tax-rebate",
+    policyName: "Council Tax Rebate",
+    description: "A council tax rebate for most households, funded by cutting the local support services that those at the bottom depend on.",
+    specificRules: [
+      { note: "Council tax rebate for most households", minLS: 5.5, maxLS: 9.0, affectEveryone: false, proportion: 0.85, impact: 0.55 },
+      { note: "Cuts to local support services", maxLS: 5.0, affectEveryone: false, proportion: 0.90, impact: -0.9 }
+    ]
+  },
+  {
+    id: "capital-gains-relief",
+    policyName: "Capital Gains Relief",
+    description: "Cuts tax on investment gains. A large boost for the better-off, paid for by cuts to services used by those on middle incomes.",
+    specificRules: [
+      { note: "Relief on investment gains", minLS: 7.5, maxLS: 9.5, affectEveryone: false, proportion: 0.85, impact: 1.3 },
+      { note: "Service cuts for middle incomes", minLS: 4.0, maxLS: 6.5, affectEveryone: false, proportion: 0.90, impact: -0.6 }
     ]
   }
 ];
