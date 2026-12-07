@@ -4,10 +4,11 @@ description: "Utility, and where its values come from."
 category: "3. What a point is worth"
 order: 1
 ---
-NALS and MWB both use the raw 0–10 score. Neither asks how much a point is really worth to the person who gets it. Under NALS, a rise from 2 to 3 counts the same as a rise from 8 to 9, simply because both are "1 point".
+NALS and MWB both use the raw 0–10 score. Neither asks how much a point is really worth to the person who gets it. Under NALS, a rise from 2 to 3 counts the same as a rise from 8 to 9, simply because both are "1 point". Under MWB, only a point for the person at the very bottom counts at all.
 
 Most people do not value every point equally. Escaping real hardship matters far more than adding a little comfort to a life that is already going well. This is where **utility** comes in. **Utility is how much a 1-point rise in life satisfaction is worth, which depends on where the person starts.**
 
+### Each Extra Point Is Worth Less
 For most people, **each extra point is worth a little less than the one before it**. Utility climbs steeply at low scores and flattens out near the top.
 
 <UtilityCurveDiagram />
@@ -16,10 +17,16 @@ The curve starts at a score of 2, the lowest situation people were asked about, 
 
 Money makes this easier to see. An extra £100 might decide whether someone on a low income can heat their home all winter. Given to someone already comfortable, it disappears into savings. Same amount, very different effect on their life.
 
+The same is true of life satisfaction itself. For someone at 2, a rise to 3 might mean the difference between a life that feels unbearable and one that feels manageable. For someone at 9, a rise to 10 is a welcome improvement to a life that was already going very well.
+
 <UtilityInterventionWidget />
 
+This changes how a government should count gains and losses. If a point at the bottom is worth more than a point at the top, then a bill that moves a few points from the top to the bottom can make the country better off overall, even if the average stays exactly the same. And a bill that adds points at the top while taking them from the bottom can make the country worse off, even if the average goes up.
+
 ### Where the Values Come From
-Nobody can look inside someone's head and read off what a point is worth to them. **The values come from the choices people make between a sure outcome and a gamble, not from how many people are at each score.**
+Saying that a point at the bottom is worth "more" raises an obvious question: how much more? Twice as much? Ten times? The answer changes which bills win, so it matters.
+
+Nobody can look inside someone's head and read off what a point is worth to them. **The values come from the choices people make between a sure outcome and a gamble, not from how many people are at each score.** If you ask people to choose between a certain outcome and a risky one, the risks they will and will not accept show how much each outcome matters to them.
 
 Here is the choice, made for a group of other people:
 
@@ -29,11 +36,19 @@ Here is the choice, made for a group of other people:
 > **Policy B:** some people rise to 6, but others fall to 2. No one can tell beforehand who will benefit.  
 > You belong to this group too, but you don't know whether you would be one of those who rise or one of those who fall. Philosophers call this choosing behind a "veil of ignorance".
 
-At first, 1 in 2 people would fall. If you turn Policy B down, the risk is made smaller, step by step: 1 in 5, 1 in 10, 1 in 100, and so on down to 1 in 1,000,000. **Only the odds change**: the outcomes stay the same. The point where you switch to Policy B shows how much the fall from 4 to 2 matters to you compared with the rise from 4 to 6. If you only accept the gamble when hardly anyone would fall, the fall must count for far more than the rise.
+At first, 1 in 2 people would fall. If you turn Policy B down, the risk is made smaller, step by step: 1 in 5, 1 in 10, 1 in 100, and so on down to 1 in 1,000,000. **Only the odds change**: the outcomes stay the same. Policy A is always "everyone stays at 4", and Policy B is always "some rise to 6, some fall to 2". The only thing that changes from one step to the next is how many people would fall.
+
+The point where you switch to Policy B shows how much the fall from 4 to 2 matters to you compared with the rise from 4 to 6:
+
+- If you would accept Policy B even when 1 in 2 people would fall, a fall of two points matters to you no more than a rise of two points.
+- If you only accept it when 1 in 10 would fall, the fall counts for a lot more than the rise.
+- If you only accept the gamble when hardly anyone would fall, say 1 in 1,000, the fall must count for far more than the rise.
 
 Asked at different starting points, these choices trace out a whole curve. Averaged across people, the choices made **for others** give the curve below. Its "+1 point is worth" column is greenest at the bottom: lifting the worst-off counts for far more than adding to people who are already doing well.
 
 <UtilityExplorer variant="societal" />
+
+Because the values come from people's choices, they are not just one expert's opinion about how much the worst-off matter. They reflect how cautious ordinary people are when other people's lives are at stake.
 
 The next case study is a headline measure built on exactly these values.
 

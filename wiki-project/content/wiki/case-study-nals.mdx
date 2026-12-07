@@ -8,22 +8,41 @@ The simplest headline measure works like GDP per person: take the average. A gov
 
 <MeasureCard id="nals" />
 
+NALS is easy to explain and easy to calculate, and it uses everyone's score. Every citizen counts the same: nobody's life satisfaction is given more weight than anyone else's. Many people find that fair. If a policy makes the country happier on average, NALS says it is a good policy.
+
 ### A Term Judged by NALS
-Here is the starting country, and two bills a government could pass. Look at what each one does to the average, the worst-off score and the spread, and at who gains and who loses.
+Here is the starting country. Most of the 261 citizens are comfortable or thriving, with an average of 7.19. A small group are struggling, and the worst-off person scores just 2.1.
 
-<BillCase measure="nals" bills="middle-income-tax-cut, universal-credit-uplift" />
+<StartCountry />
 
-The **Broad Tax Cut** lifts most people in the middle and at the top, so the average rises and NALS goes up, even though people who were already struggling lose out. The **Universal Credit Uplift** gives a big lift to the people at the bottom, but it is paid for by smaller losses for many more people higher up, so the average falls and NALS goes down.
+Now here are two bills a government could pass. For each, look at what it does to the average, the worst-off score and the spread, and at who gains and who loses.
 
+<BillCase measure="nals" bill="middle-income-tax-cut" />
+
+The **Broad Tax Cut** lifts most people in the middle and at the top: about three in four citizens are better off, and the comfortable and thriving groups each gain about half a point. The average rises from 7.19 to 7.49, so NALS goes up by 0.30. But the people who were already struggling lose out. They lose more than a point each on average, and the worst-off person falls from 2.1 to just 0.3.
+
+<BillCase measure="nals" bill="universal-credit-uplift" />
+
+The **Universal Credit Uplift** does the reverse. It gives a big lift to the people at the bottom, about one and a half points each for those struggling or just getting by, and nobody is left at 0 to 2 any more. But it is paid for by smaller losses for many more people higher up: about four in ten citizens are worse off. Small losses spread across many people add up to more than big gains for a few, so the average falls slightly and NALS goes down by 0.08.
+
+### Why NALS Prefers the Tax Cut
 Under NALS, a point is a point. A rise from 8 to 9 counts exactly as much as a rise from 2 to 3, and a point lost by someone struggling counts no more than a point gained by someone thriving. So NALS prefers whichever bill adds up to the most points in total, whoever gets them.
+
+That is why the Broad Tax Cut wins under NALS, even though it pushes the worst-off person almost to the bottom of the scale. The gains for the many comfortable and thriving citizens add up to more points than the losses for the few who are struggling. NALS does not ask who those few are or how far they fall.
 
 <TradeOff id="nals" />
 
 ### The Same Bills, Judged Another Way
-A different measure can reach the opposite verdict on exactly the same bills. The next case study, MWB, does exactly that.
+A different measure can reach the opposite verdict on exactly the same bills. The table below shows how all four measures would judge them. The NALS column is highlighted.
 
 <OtherVerdicts measure="nals" bills="middle-income-tax-cut, universal-credit-uplift" />
 
-<QuickCheck id="nals" bills="middle-income-tax-cut, universal-credit-uplift" />
+MWB, which looks only at the worst-off person, judges the two bills the opposite way round from NALS. NFI also prefers the Universal Credit Uplift. NPS rates both bills as small improvements, with the Uplift slightly ahead. Only NALS clearly prefers the tax cut.
+
+### In Short
+- NALS is the average life satisfaction of everyone in the country.
+- Every point counts the same, whoever gets it and wherever they start.
+- It favours bills that add up to the most points in total, such as gains for the many people in the middle and at the top.
+- It does not look at who pays. A bill can push the worst-off person lower and still raise NALS.
 
 Next: [Case Study: MWB](/wiki/case-study-mwb)

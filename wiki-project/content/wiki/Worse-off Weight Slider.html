@@ -1,0 +1,389 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Worse-off Weight Slider</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=Geist:wght@500;600;700;800&display=swap">
+<style>
+/* Layout: one sheet of the game's desk paper on the wood desk; slider on top, the bars it moves underneath.
+   Deliberately single-theme (the game's own look), so every colour is set explicitly. */
+:root {
+  --wood: #3a2614;
+  --wood-2: #4a3119;
+  --paper: #faf6ec;
+  --paper-edge: #e9dfc8;
+  --ink: #2a1f0e;
+  --ink-soft: #5b4a32;
+  --rule: #cbbd9c;
+  --margin-line: rgba(190, 24, 93, .18);
+  --nals: #db2777;
+  --mwb: #2563eb;
+  --nfi: #059669;
+  --nps: #7c3aed;
+  --display: 'Playfair Display', Georgia, serif;
+  --body: 'Source Serif 4', Georgia, serif;
+  --label: 'Geist', 'Helvetica Neue', Arial, sans-serif;
+  color-scheme: light;
+}
+html { background: var(--wood); }
+body {
+  background: radial-gradient(120% 80% at 50% 0%, var(--wood-2), var(--wood));
+  color: var(--ink);
+  font-family: var(--body);
+  min-height: 100vh;
+  padding-block: 32px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.sheet {
+  max-width: 900px; margin: 0 auto;
+  background-color: var(--paper);
+  background-image: linear-gradient(90deg, transparent 38px, var(--margin-line) 38px, var(--margin-line) 39px, transparent 39px);
+  box-shadow: 0 24px 50px rgba(0,0,0,.45);
+  border-radius: 3px;
+  padding: 28px 32px 30px 58px;
+  display: flex; flex-direction: column; gap: 22px;
+}
+.eyebrow { font-family: var(--label); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #7c5a1d; }
+h1 { font-family: var(--display); font-weight: 900; font-size: clamp(26px, 4vw, 38px); line-height: 1.05; margin: 4px 0 0; text-wrap: balance; }
+.lede { margin: 8px 0 0; font-size: 16px; line-height: 1.55; color: var(--ink-soft); max-width: 62ch; }
+
+/* ---- slider ---- */
+.slider-block { display: flex; flex-direction: column; gap: 6px; }
+.slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.slider-head .eyebrow { color: var(--ink-soft); }
+.pct { font-family: var(--label); font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
+.track-wrap { position: relative; padding: 0 11px; }
+input[type=range] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 34px; background: transparent; margin: 0; cursor: pointer; display: block;
+}
+input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, #d9ccae, #8a6a3a); }
+input[type=range]::-moz-range-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, #d9ccae, #8a6a3a); }
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 22px; height: 30px; margin-top: -10px; border-radius: 5px;
+  background: var(--ink); border: 3px solid var(--paper); box-shadow: 0 3px 8px rgba(0,0,0,.35);
+}
+input[type=range]::-moz-range-thumb { width: 18px; height: 26px; border-radius: 5px; background: var(--ink); border: 3px solid var(--paper); box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+input[type=range]:focus-visible { outline: 3px solid #d6b25e; outline-offset: 4px; border-radius: 6px; }
+.marks { position: relative; height: 54px; margin: 0 11px; }
+.mark {
+  position: absolute; top: 0; display: flex; flex-direction: column; gap: 1px;
+  background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; text-align: left;
+}
+.mark::before { content: ""; position: absolute; top: -26px; left: 0; width: 2px; height: 14px; background: var(--c); }
+.mark.right { align-items: flex-end; text-align: right; transform: translateX(-100%); }
+.mark.right::before { left: auto; right: 0; }
+.mark.mid { align-items: center; text-align: center; transform: translateX(-50%); }
+.mark.mid::before { left: 50%; margin-left: -1px; }
+.mark .ab { font-family: var(--label); font-weight: 800; font-size: 14px; color: var(--c); letter-spacing: .02em; }
+.mark .at { font-family: var(--label); font-size: 11px; font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mark:hover .ab, .mark:focus-visible .ab { text-decoration: underline; text-underline-offset: 3px; }
+.mark:focus-visible { outline: 2px solid #d6b25e; outline-offset: 3px; border-radius: 3px; }
+.mark.on .ab::after { content: " ●"; font-size: 10px; vertical-align: 2px; }
+
+/* ---- readout ---- */
+.readout { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 20px; align-items: end; border-top: 1.5px solid var(--ink); padding-top: 14px; }
+.readout .name { font-family: var(--display); font-weight: 900; font-size: clamp(20px, 2.6vw, 26px); line-height: 1.1; min-width: 0; }
+.readout .desc { grid-column: 1 / -1; font-size: 15px; line-height: 1.5; color: var(--ink-soft); max-width: 66ch; min-height: 3em; }
+.ratio { text-align: right; }
+.ratio b { display: block; font-family: var(--display); font-size: clamp(24px, 3.4vw, 34px); font-weight: 900; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.ratio span { font-family: var(--label); font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+
+/* ---- chart ---- */
+.chart { display: grid; grid-template-columns: 38px minmax(0, 1fr); grid-template-rows: 260px auto; gap: 0 8px; }
+.yaxis { position: relative; font-family: var(--label); font-size: 11px; font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.yaxis span { position: absolute; right: 0; transform: translateY(50%); }
+.plot { position: relative; border-bottom: 1.5px solid var(--ink); }
+.grid-line { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--rule); }
+.bars { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); gap: 8px; padding: 0 4px; align-items: end; }
+.col { position: relative; height: 100%; }
+.bar {
+  position: absolute; left: 10%; right: 10%; bottom: 0; border-radius: 4px 4px 0 0;
+  background: var(--fill); border: 1px solid rgba(0,0,0,.22); border-bottom: 0;
+  transition: height .22s cubic-bezier(.2,.8,.2,1);
+}
+.ghost {
+  position: absolute; left: 2%; right: 2%; bottom: 0; border: 2px dashed var(--gc, #000); border-bottom: 0; border-radius: 4px 4px 0 0;
+  transition: height .22s cubic-bezier(.2,.8,.2,1), border-color .2s; pointer-events: none; opacity: .75;
+}
+.val { position: absolute; left: 0; right: 0; text-align: center; font-family: var(--label); font-size: 11px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; transition: bottom .22s cubic-bezier(.2,.8,.2,1); }
+.xaxis { grid-column: 2; display: grid; grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); gap: 8px; padding: 6px 4px 0; font-family: var(--label); font-size: 12px; font-weight: 700; text-align: center; color: var(--ink); font-variant-numeric: tabular-nums; }
+.xtitle { grid-column: 2; text-align: center; font-family: var(--label); font-size: 12px; font-weight: 700; color: var(--ink-soft); padding-top: 4px; }
+.ytitle { font-family: var(--label); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
+
+/* ---- controls & notes ---- */
+.mode { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.mode .eyebrow { color: var(--ink-soft); margin-right: 4px; }
+.seg { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 8px; overflow: hidden; }
+.seg button { font-family: var(--label); font-size: 12px; font-weight: 700; padding: 7px 12px; background: var(--paper); color: var(--ink); border: 0; cursor: pointer; }
+.seg button + button { border-left: 1.5px solid var(--ink); }
+.seg button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.seg button:focus-visible { outline: 3px solid #d6b25e; outline-offset: -3px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink-soft); align-items: center; }
+.swatch { display: inline-block; width: 18px; height: 12px; vertical-align: -1px; margin-right: 6px; border-radius: 2px; }
+.notes { border-top: 1px solid var(--rule); padding-top: 14px; display: grid; gap: 8px; font-size: 13.5px; line-height: 1.55; color: var(--ink-soft); max-width: 75ch; }
+.notes b { color: var(--ink); }
+.notes table { border-collapse: collapse; font-family: var(--label); font-size: 12px; font-variant-numeric: tabular-nums; }
+.notes td, .notes th { padding: 3px 10px 3px 0; text-align: left; }
+.notes th { font-weight: 800; color: var(--ink); }
+.tablewrap { overflow-x: auto; }
+
+@media (max-width: 560px) {
+  .sheet { padding: 22px 16px 24px 48px; background-image: linear-gradient(90deg, transparent 30px, var(--margin-line) 30px, var(--margin-line) 31px, transparent 31px); }
+  .chart { grid-template-rows: 210px auto; grid-template-columns: 30px minmax(0, 1fr); }
+  .bars, .xaxis { gap: 4px; }
+  .xaxis { font-size: 10px; }
+  .val { font-size: 9.5px; }
+  /* NALS and NPS sit close together on a phone: drop NPS's label to a second row */
+  .marks { height: 88px; }
+  .mark.low { top: 34px; }
+  .mark.low::before { top: -60px; height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .bar, .ghost, .val { transition: none; } }
+
+/* society chart: wider bars, values in % */
+.society .bar { left: 14%; right: 14%; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.stat { border-top: 1.5px solid var(--ink); padding-top: 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stat b { font-family: var(--display); font-weight: 900; font-size: clamp(22px, 3vw, 30px); line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.stat span { font-family: var(--label); font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+.stat i { font-family: var(--label); font-style: normal; font-size: 12px; font-weight: 700; }
+.small .chart { grid-template-rows: 150px auto; }
+details.small { border-top: 1px solid var(--rule); padding-top: 12px; }
+details.small summary { cursor: pointer; font-family: var(--label); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
+details.small[open] summary { margin-bottom: 12px; }
+.scores td.best { font-weight: 800; color: var(--ink); }
+.scores tr.cur td, .scores tr.cur th { background: rgba(214, 178, 94, .25); }
+</style>
+
+<div class="sheet">
+  <header>
+    <h1>What society does each measure want?</h1>
+  </header>
+
+  <section class="slider-block" aria-label="Weight on the worse-off">
+    <div class="slider-head">
+      <span class="eyebrow">Weight on the worse-off</span>
+      <span class="pct" id="pctOut">28%</span>
+    </div>
+    <div class="track-wrap">
+      <input type="range" id="w" min="0" max="1000" step="1" value="283" aria-label="Weight on the worse-off, from 0% to 100%">
+    </div>
+    <div class="marks" id="marks"></div>
+  </section>
+
+  <section class="readout" aria-live="polite">
+    <div class="name" id="name">National Personal Satisfaction (NPS)</div>
+    <div class="desc" id="desc"></div>
+  </section>
+
+  <section class="society" aria-label="The society this measure rates best">
+    <div class="ytitle" style="margin-bottom:8px">Share of people at each life satisfaction score</div>
+    <div class="chart" style="--n:5">
+      <div class="yaxis" id="syaxis"></div>
+      <div class="plot" id="splot"><div class="bars" id="sbars"></div></div>
+      <div class="xaxis" id="sxaxis"></div>
+      <div class="xtitle">Life satisfaction</div>
+    </div>
+  </section>
+
+  <div class="stats">
+    <div class="stat"><span>Average LS</span><b id="stAvg">7.4</b><i id="stAvgD"></i></div>
+    <div class="stat"><span>Lowest LS (floor)</span><b id="stMin">2</b><i id="stMinD"></i></div>
+    <div class="stat"><span>Share at LS 2</span><b id="stBot">8%</b><i id="stBotD"></i></div>
+  </div>
+
+  <div class="legend">
+    <span><span class="swatch" style="background:linear-gradient(90deg,#d4322c,#fedd8d,#64bc61,#006837)"></span>Bars: the society at the slider’s position (coloured as in the game)</span>
+    <span><span class="swatch" style="border:2px dashed #555"></span>Outline: the nearest measure’s best society</span>
+  </div>
+
+  <details class="small" open>
+    <summary>Why: what a 1-point rise is worth under each measure</summary>
+    <section aria-label="What a 1-point rise is worth from each score">
+      <div class="ytitle" style="margin-bottom:8px">Worth of a 1-point rise · a rise from 2 to 3 = 1</div>
+      <div class="chart" style="--n:8">
+        <div class="yaxis" id="yaxis"></div>
+        <div class="plot" id="plot"><div class="bars" id="bars"></div></div>
+        <div class="xaxis" id="xaxis"></div>
+        <div class="xtitle">Rise in life satisfaction (from → to)</div>
+      </div>
+    </section>
+  </details>
+
+  <section class="notes">
+    <div class="tablewrap"><table class="scores" id="scoreTable"></table></div>
+    <p><b>Where each measure sits.</b> Each measure is a utility curve U over life satisfaction, scaled so U(2) = 0 and U(10) = 1 (NPS and NFI: the game’s reference curves from the personal and social gambles). Take U at LS 2, 4, 6, 8 and 10. For each run of three neighbouring points a, b, c, the ratio of the second 2-point gain to the first is λ = (U<sub>c</sub>−U<sub>b</sub>)/(U<sub>b</sub>−U<sub>a</sub>). A straight line (every point counts the same) gives λ = 1; a curve that only counts the bottom step gives λ = 0. The weight on the worse-off is λ′ = (1−λ)/(1+λ), which runs from 0 at λ = 1 to 1 at λ = 0. A measure’s position is the mean λ′ over its three runs: NALS (linear) sits at 0% and MWB (only the worst-off) at 100% by definition.</p>
+    <div class="tablewrap"><table id="lamTable"></table></div>
+    <p><b>The chart.</b> At each mark, the bars are the test society (people at LS 2/4/6/8/10, from harry-game-sim.ipynb) that scores best on that measure, shown as shares. Between marks, the shares are a linear interpolation between the two neighbouring measures’ societies, weighted by the slider’s distance to each mark. Scores in the table: NALS = mean of (LS−2)/8; MWB = (lowest LS−2)/8; NFI and NPS = mean of U(LS).</p>
+  </section>
+</div>
+
+<script>
+(() => {
+  // Game reference curves (WelfareMetrics.ts), LS 2..10, scaled 0..1
+  const PU = [0, .275568, .551136, .664072, .777007, .841651, .906294, .953147, 1];
+  const SU = [0, .358417, .716835, .795576, .874317, .910711, .947105, .973553, 1];
+  const FILLS = ['#a50026','#d4322c','#f16e43','#fcac63','#fedd8d','#f9f7ae','#d7ee8e','#a4d86e','#64bc61','#22964f','#006837'];
+  const LEVELS = [2, 4, 6, 8, 10];
+  const N = 8;
+
+  const steps = (U) => U.slice(1).map((u, i) => u - U[i]);
+  const norm = (a) => a.map((v) => v / a[0]);
+  function lambdaPrime(U) {
+    const a = [U[0], U[2], U[4], U[6], U[8]];
+    const d = a.slice(1).map((v, i) => v - a[i]);
+    const runs = [0, 1, 2].map((i) => { const lam = d[i + 1] / d[i]; return { lam, lp: (1 - lam) / (1 + lam) }; });
+    return { runs, mean: runs.reduce((s, r) => s + r.lp, 0) / 3 };
+  }
+  const lpNPS = lambdaPrime(PU), lpNFI = lambdaPrime(SU);
+
+  // Supervisor's notebook (harry-game-sim.ipynb): people at LS 2/4/6/8/10
+  const MEASURES = [
+    { id: 'nals', ab: 'NALS', name: 'National Average Life Satisfaction (NALS)', p: 0, color: 'var(--nals)', align: '',
+      society: [1, 0, 0, 0, 5], worth: Array(N).fill(1),
+      desc: 'Values everyone’s wellbeing equally, regardless of how it is distributed. Its best society leaves one person at 2 so that everyone else can reach 10: the highest average of the four.' },
+    { id: 'nps', ab: 'NPS', name: 'National Personal Satisfaction (NPS)', p: lpNPS.mean, color: 'var(--nps)', align: 'right',
+      society: [1, 0, 1, 10, 1], worth: norm(steps(PU)),
+      desc: 'Some extra weight on the worse-off, based on the risks people would take in their own lives. It still accepts one person left at 2, in exchange for most people at 8.' },
+    { id: 'nfi', ab: 'NFI', name: 'National Fairness Index (NFI)', p: lpNFI.mean, color: 'var(--nfi)', align: '',
+      society: [0, 1, 5, 5, 1], worth: norm(steps(SU)),
+      desc: 'Even more weight on the worse-off, based on the choices people make when deciding for others. Its best society leaves nobody at 2, even though more people sit in the middle.' },
+    { id: 'mwb', ab: 'MWB', name: 'Minimum Wellbeing Baseline (MWB)', p: 1, color: 'var(--mwb)', align: 'right',
+      society: [0, 0, 10, 1, 1], worth: [1, 0, 0, 0, 0, 0, 0, 0],
+      desc: 'Only values the wellbeing of the least well-off. Its best society has the highest floor (nobody below 6), though the average is the lowest of the four.' },
+  ];
+  MEASURES.forEach((m) => { const t = m.society.reduce((a, b) => a + b, 0); m.share = m.society.map((c) => c / t); m.people = t; });
+
+  function blend(p, key) {
+    let i = 0;
+    while (i < MEASURES.length - 2 && p > MEASURES[i + 1].p) i++;
+    const A = MEASURES[i], B = MEASURES[i + 1];
+    const t = Math.min(1, Math.max(0, (p - A.p) / (B.p - A.p)));
+    return A[key].map((v, k) => v + (B[key][k] - v) * t);
+  }
+
+  // Scores (as in the notebook)
+  const uAt = (U, ls) => U[ls - 2];
+  const score = {
+    nals: (soc) => soc.reduce((s, c, k) => s + c * (LEVELS[k] - 2) / 8, 0) / soc.reduce((a, b) => a + b, 0),
+    mwb: (soc) => (LEVELS[soc.findIndex((c) => c > 0)] - 2) / 8,
+    nfi: (soc) => soc.reduce((s, c, k) => s + c * uAt(SU, LEVELS[k]), 0) / soc.reduce((a, b) => a + b, 0),
+    nps: (soc) => soc.reduce((s, c, k) => s + c * uAt(PU, LEVELS[k]), 0) / soc.reduce((a, b) => a + b, 0),
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const slider = $('w');
+
+  function makeChart(prefix, n, ymax, ticks, fmt, xlabels, fills) {
+    const plot = $(prefix + 'plot'), bars = $(prefix + 'bars');
+    ticks.forEach((v) => {
+      if (v > 0) { const g = document.createElement('div'); g.className = 'grid-line'; g.style.bottom = (v / ymax * 100) + '%'; plot.insertBefore(g, bars); }
+      const s = document.createElement('span'); s.textContent = fmt(v); s.style.bottom = (v / ymax * 100) + '%'; $(prefix + 'yaxis').appendChild(s);
+    });
+    const cols = [];
+    for (let k = 0; k < n; k++) {
+      const col = document.createElement('div'); col.className = 'col';
+      const ghost = document.createElement('div'); ghost.className = 'ghost';
+      const bar = document.createElement('div'); bar.className = 'bar'; bar.style.setProperty('--fill', fills[k]);
+      const val = document.createElement('div'); val.className = 'val';
+      col.append(bar, ghost, val); bars.appendChild(col); cols.push({ bar, ghost, val });
+      const x = document.createElement('span'); x.textContent = xlabels[k]; $(prefix + 'xaxis').appendChild(x);
+    }
+    return (vals, ghostVals, ghostColor, valFmt) => cols.forEach((c, k) => {
+      const h = Math.max(0, vals[k]);
+      c.bar.style.height = (h / ymax * 100) + '%';
+      c.val.style.bottom = `calc(${h / ymax * 100}% + 3px)`;
+      c.val.textContent = valFmt(h);
+      c.ghost.style.height = (ghostVals[k] / ymax * 100) + '%';
+      c.ghost.style.setProperty('--gc', ghostColor);
+      c.ghost.style.display = ghostVals[k] < 0.005 ? 'none' : '';
+    });
+  }
+  const drawSociety = makeChart('s', 5, 0.9, [0, .2, .4, .6, .8], (v) => Math.round(v * 100) + '%', LEVELS.map(String), LEVELS.map((l) => FILLS[l]));
+  const drawWorth = makeChart('', N, 1.1, [0, .25, .5, .75, 1], (v) => v === 0 ? '0' : v.toFixed(2).replace(/0$/, ''),
+    Array.from({ length: N }, (_, k) => `${k + 2}→${k + 3}`), Array.from({ length: N }, (_, k) => FILLS[k + 2]));
+
+  const markEls = MEASURES.map((m) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mark ' + (m.align || '') + (m.id === 'nps' ? ' low' : '');
+    b.style.left = (m.p * 100) + '%'; b.style.setProperty('--c', m.color);
+    b.innerHTML = `<span class="ab">${m.ab}</span><span class="at">${(m.p * 100).toFixed(0)}%</span>`;
+    b.setAttribute('aria-label', `${m.name}: move the slider to ${(m.p * 100).toFixed(0)}%`);
+    b.addEventListener('click', () => glideTo(m.p));
+    $('marks').appendChild(b);
+    return b;
+  });
+
+  // Tables
+  $('lamTable').innerHTML = '<tr><th></th><th>2→4→6</th><th>4→6→8</th><th>6→8→10</th><th>Mean λ′</th></tr>' +
+    [['NPS', lpNPS], ['NFI', lpNFI]].map(([n, r]) =>
+      `<tr><th>${n}</th>${r.runs.map((x) => `<td>λ ${x.lam.toFixed(2)} · λ′ ${(x.lp * 100).toFixed(0)}%</td>`).join('')}<td><b>${(r.mean * 100).toFixed(1)}%</b></td></tr>`).join('');
+  const cols4 = ['nals', 'mwb', 'nfi', 'nps'];
+  const best = Object.fromEntries(cols4.map((c) => [c, Math.max(...MEASURES.map((m) => score[c](m.society)))]));
+  $('scoreTable').innerHTML = '<tr><th>Best under</th><th>People at 2/4/6/8/10</th><th>NALS</th><th>MWB</th><th>NFI</th><th>NPS</th></tr>' +
+    MEASURES.map((m) => `<tr data-id="${m.id}"><th style="color:${m.color}">${m.ab}</th><td>${m.society.join(' / ')}</td>` +
+      cols4.map((c) => { const v = score[c](m.society); return `<td class="${Math.abs(v - best[c]) < 1e-9 ? 'best' : ''}">${v.toFixed(3)}</td>`; }).join('') + '</tr>').join('');
+  const rows = [...document.querySelectorAll('#scoreTable tr[data-id]')];
+
+  let prev = null;
+  function render() {
+    const p = slider.value / 1000;
+    const share = blend(p, 'share');
+    const worth = blend(p, 'worth');
+    const near = MEASURES.reduce((a, m) => Math.abs(m.p - p) < Math.abs(a.p - p) ? m : a);
+    const at = MEASURES.find((m) => Math.abs(m.p - p) < 0.004);
+    drawSociety(share, near.share, near.color, (h) => h < 0.005 ? '' : Math.round(h * 100) + '%');
+    drawWorth(worth, near.worth, near.color, (h) => h < 0.005 ? '0' : h.toFixed(2));
+
+    const avg = share.reduce((s, v, k) => s + v * LEVELS[k], 0);
+    const min = LEVELS[share.findIndex((v) => v > 0.005)];
+    const bot = share[0];
+    $('stAvg').textContent = avg.toFixed(1);
+    $('stMin').textContent = min;
+    $('stBot').textContent = Math.round(bot * 100) + '%';
+    const nals = MEASURES[0];
+    const nAvg = nals.share.reduce((s, v, k) => s + v * LEVELS[k], 0);
+    $('stAvgD').textContent = p < 0.004 ? 'the highest' : `${(avg - nAvg).toFixed(1).replace('-', '−')} vs NALS’s best`;
+    $('stMinD').textContent = min === 2 ? 'someone left at the bottom' : `nobody below ${min}`;
+    $('stBotD').textContent = bot < 0.005 ? 'nobody' : `about ${Math.round(bot * 20)} in 20 people`;
+
+    $('pctOut').textContent = (p * 100).toFixed(0) + '%';
+    markEls.forEach((el, i) => el.classList.toggle('on', MEASURES[i] === at));
+    rows.forEach((r) => r.classList.toggle('cur', r.dataset.id === near.id));
+    if (at) {
+      $('name').textContent = at.name; $('name').style.color = at.color; $('desc').textContent = at.desc;
+    } else {
+      const lo = [...MEASURES].reverse().find((m) => m.p < p), hi = MEASURES.find((m) => m.p > p);
+      $('name').textContent = `Between ${lo.ab} and ${hi.ab}`; $('name').style.color = 'var(--ink)';
+      $('desc').textContent = `Closest to ${near.name}. The society is part-way from ${lo.ab}’s best to ${hi.ab}’s best.`;
+    }
+  }
+
+  function snap() {
+    const p = slider.value / 1000;
+    const m = MEASURES.find((x) => Math.abs(x.p - p) < 0.025);
+    if (m) glideTo(m.p);
+  }
+  let anim = 0;
+  function glideTo(target) {
+    cancelAnimationFrame(anim);
+    const from = slider.value / 1000, t0 = performance.now(), dur = 420;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const step = (now) => {
+      const t = reduce ? 1 : Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - t, 3);
+      slider.value = Math.round((from + (target - from) * e) * 1000);
+      render();
+      if (t < 1) anim = requestAnimationFrame(step);
+    };
+    anim = requestAnimationFrame(step);
+  }
+  slider.addEventListener('input', () => { cancelAnimationFrame(anim); render(); });
+  slider.addEventListener('change', snap);
+
+  slider.value = Math.round(lpNPS.mean * 1000);
+  render();
+})();
+</script>
+
+</body></html>

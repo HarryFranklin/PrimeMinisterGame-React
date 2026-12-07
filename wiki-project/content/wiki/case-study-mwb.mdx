@@ -8,25 +8,50 @@ The second headline measure sits at the opposite end. Instead of the average, it
 
 <MeasureCard id="mwb" />
 
+MWB comes from a simple idea: a society should be judged by how it treats its most vulnerable members. However well everyone else is doing, a country where someone is left in real hardship has not done well. A government steering by MWB has one job: lift the bottom.
+
+Note that MWB follows whoever is worst-off at the time. If a bill lifts the person at the bottom above someone else, that other person becomes the new worst-off, and MWB now follows them.
+
 ### A Term Judged by MWB
-These are the same two bills as in the NALS case study, judged this time by the worst-off score.
+These are the same two bills as in the NALS case study, with the same starting country, judged this time by the worst-off score. In the starting country, the worst-off person scores 2.1.
 
-<BillCase measure="mwb" bills="universal-credit-uplift, middle-income-tax-cut" />
+<StartCountry />
 
-The **Universal Credit Uplift** lifts the people at the very bottom, so the worst-off score rises and MWB goes up, even though the average falls. The **Broad Tax Cut** raises most people's scores, but it pushes the worst-off person lower, so MWB goes down. Every gain for everyone else counts for nothing.
+<BillCase measure="mwb" bill="universal-credit-uplift" />
 
+The **Universal Credit Uplift** lifts the people at the very bottom. The worst-off score rises from 2.1 to 3.5, so MWB goes up by about 1.5, even though the average falls slightly and more than four in ten citizens are a little worse off. MWB does not count those small losses at all, because none of them happen to the person at the bottom.
+
+<BillCase measure="mwb" bill="middle-income-tax-cut" />
+
+The **Broad Tax Cut** raises most people's scores, but it pushes the worst-off person from 2.1 down to 0.3, so MWB falls by about 1.7. Every gain for the three in four citizens who are better off counts for nothing.
+
+### Opposite Verdicts
 So NALS and MWB give opposite verdicts on the same two bills. NALS asks how much the country gained in total. MWB asks only how the person at the bottom is doing.
+
+Neither answer is a mistake. Each measure is doing exactly what it was built to do. The difference is in the value judgement behind them: NALS treats every point as equal, and MWB treats only the bottom as mattering.
+
+MWB has an unusual feature: it can ignore huge changes. A bill that made everyone above the bottom much happier, or much unhappier, would leave MWB unchanged, as long as the worst-off person stayed where they were. Under MWB, two bills can look exactly the same even when one is far better for almost everyone.
 
 <TradeOff id="mwb" />
 
 <OtherVerdicts measure="mwb" bills="universal-credit-uplift, middle-income-tax-cut" />
 
-### Comparing NALS and MWB
-The two measures can also rank whole societies differently. Here are four societies. Pick the one each measure would rate best: NALS looks for the highest average, MWB for the highest worst-off score.
+### Comparing NALS and MWB: Four Societies
+The two measures can also rank whole societies differently. Here are four small societies, each with a different spread of life satisfaction.
 
-<SocietyChooser measures="nals, mwb" />
+<FourSocieties />
 
-<QuickCheck id="mwb" bills="universal-credit-uplift, middle-income-tax-cut" />
+**NALS rates Society A best.** Five of its six people are at 10, which gives it the highest average, 8.67. It does not matter to NALS that one person is left at 2.
+
+**MWB rates Society D best.** Its worst-off people are at 6, higher than in any other society, even though D has the lowest average of the four (6.5). Societies A and B both have someone at 2, so MWB rates them lowest, however happy everyone else is.
+
+<FourVerdicts measures="nals, mwb" />
+
+### In Short
+- MWB is the lowest life satisfaction score anyone in the country has.
+- Only the worst-off person counts. Lift them, or nothing changes.
+- It favours bills that lift the very bottom, even when most people lose a little.
+- It ignores everyone else. Gains above the bottom count for nothing, however large.
 
 NALS and MWB are the two ends of a scale: one counts every point the same, the other counts only the bottom. The next two case studies sit in between. To understand them, we first need to ask what a point of life satisfaction is actually worth.
 
