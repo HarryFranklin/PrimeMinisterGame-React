@@ -215,18 +215,24 @@ export default function DeskTopBar({
         </span>
       </div>
 
-      <button
+      {/* "Press" glows (a ring that spreads and fades) instead of pulsing its opacity,
+          so it never looks like a switched-off button mid-pulse. */}
+      <motion.button
         type="button"
         onClick={onContinue}
         disabled={!enabled}
         className={`h-[54px] px-[22px] rounded-lg font-black text-[15px] tracking-[.08em] uppercase flex flex-col items-center justify-center gap-px shrink-0 transition-colors ${
           enabled ? 'cursor-pointer' : 'cursor-not-allowed'
-        } ${continueState === 'press' || continueState === 'busy' ? 'animate-pulse' : ''}`}
+        } ${continueState === 'busy' ? 'animate-pulse' : ''}`}
         style={{ backgroundColor: enabled || continueState === 'busy' ? tone.dark : `${tone.dark}66`, color: enabled ? '#ffffff' : 'rgba(255,255,255,.65)' }}
+        animate={continueState === 'press'
+          ? { boxShadow: ['0 0 0 0 rgba(255,236,200,.85)', '0 0 0 10px rgba(255,236,200,0)'] }
+          : { boxShadow: '0 0 0 0 rgba(255,236,200,0)' }}
+        transition={continueState === 'press' ? { duration: 1.6, repeat: Infinity, ease: 'easeOut' } : { duration: 0.2 }}
       >
         <span>{text.label}</span>
         <span className="text-[10px] tracking-normal normal-case font-bold">{text.sub}</span>
-      </button>
+      </motion.button>
 
       {/* The objective card: paper, unfolded from under the nameplate */}
       <AnimatePresence>

@@ -199,7 +199,7 @@ export default function DashboardTab() {
         : "locked";
 
   const onContinue = () => {
-    if (continueState === "press") handleFaceElectorate();
+    if (continueState === "press") handleFaceElectorate("top_bar");
     else if (continueState === "ready") {
       // The bill being read is closed by signing it: log that now, on today's turn,
       // so its reading time counts for this day (not the next one, as "dismissed").
@@ -440,8 +440,22 @@ export default function DashboardTab() {
           {isParliamentDissolved ? (
             <div className="h-full flex flex-col gap-3">
               <span className="text-[10px] font-extrabold tracking-[.14em] uppercase text-[#f5e9d6]">In-tray · empty</span>
-              <div className="flex-1 border-[3px] border-dashed border-[rgba(245,233,214,.35)] rounded-xl flex items-center justify-center text-center px-6 text-[13px] text-[#f5e9d6]">
-                No more bills this term. The country goes to the polls.
+              <div className="flex-1 border-[3px] border-dashed border-[rgba(245,233,214,.35)] rounded-xl flex flex-col items-center justify-center gap-5 text-center px-5 text-[13px] text-[#f5e9d6]">
+                <span>No more bills this term. The country goes to the polls.</span>
+                {/* The way on sits where the player looks for the next bill. It glows rather
+                    than fading, so a glance never catches it looking switched off. */}
+                <motion.button
+                  type="button"
+                  onClick={() => handleFaceElectorate("tray")}
+                  className="w-full rounded-lg px-4 py-4 font-black text-[15px] tracking-[.08em] uppercase text-white cursor-pointer flex flex-col items-center gap-1"
+                  style={{ backgroundColor: tone.dark }}
+                  animate={{ boxShadow: ["0 0 0 0 rgba(255,236,200,.85)", "0 0 0 12px rgba(255,236,200,0)"] }}
+                  transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
+                  whileHover={{ scale: 1.03 }}
+                >
+                  <span>Press conference ▶</span>
+                  <span className="text-[11px] tracking-normal normal-case font-bold opacity-90">Face the press</span>
+                </motion.button>
               </div>
             </div>
           ) : (

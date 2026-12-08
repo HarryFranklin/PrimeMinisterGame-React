@@ -279,6 +279,8 @@ export type TelemetryEvent =
       payload: {
         /** ms between end of turn 5 (score shown) and this click */
         time_after_turn5_ms: number;
+        /** Which button: the one in the empty in-tray, or the top bar's. Absent before c50. */
+        source?: 'tray' | 'top_bar';
       };
     }
 

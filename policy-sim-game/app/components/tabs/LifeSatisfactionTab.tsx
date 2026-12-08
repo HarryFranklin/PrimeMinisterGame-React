@@ -30,7 +30,7 @@ const TEXT = {
   highLabel: 'Completely',
   explainTitle: (ls: number) => `You answered ${ls}. That is your life satisfaction.`,
   policy:
-    'Governments increasingly use this same question to judge whether their policies work. The Office for National Statistics asks it in the UK’s largest household survey, the Treasury’s guidance for appraising new policies draws on it, and almost 90% of OECD governments now ask it.',
+    'Governments, including the UK’s, use this same question to judge whether their policies work.',
   game:
     'In this game, every citizen has an LS score. Each policy you enact moves those scores up or down, and as Prime Minister you will be judged on what happens to them.',
   chartTitle: 'Where you would sit among your citizens',

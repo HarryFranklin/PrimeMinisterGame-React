@@ -432,7 +432,7 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentCycle, population, currentDeck, cycleMAO, winScalars, pressConferenceModifier]);
 
-  const handleFaceElectorate = useCallback(() => {
+  const handleFaceElectorate = useCallback((source: 'tray' | 'top_bar' = 'top_bar') => {
     // This must only ever fire once the 5-turn cycle is genuinely finished.
     // Without this guard, if anything calls it early - a stray click on a
     // dashboard element behind a modal, a stale/delayed call firing at the
@@ -441,7 +441,7 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     // that can't be continued (exactly the "hard locked" symptom).
     if (!isParliamentDissolved) return;
     // 0 if the page was refreshed after the last turn (timer lost).
-    track("hold_press_conference_clicked", { time_after_turn5_ms: stopTimer('after_final_turn') });
+    track("hold_press_conference_clicked", { time_after_turn5_ms: stopTimer('after_final_turn'), source });
     setLastTurnSummary(null);
     setGamePhase(GamePhase.Election);
   }, [isParliamentDissolved]);

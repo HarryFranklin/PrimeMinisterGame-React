@@ -702,12 +702,11 @@ function StatsPanel({ s, prev }: { s: SpreadStats & { bottom: number }; prev?: S
     );
   };
   return (
+    // Dec 2026: cut to three rows (supervisor: page 2 had too much detail).
     <div className="flex flex-col justify-center min-w-0">
       {row('Average', `LS ${s.avg.toFixed(2)}`, prev && s.avg - prev.avg)}
       {row('Worst-off', `LS ${s.min.toFixed(1)}`, prev && s.min - prev.min, { eps: 0.05, fmt: (x) => x.toFixed(1) })}
       {row('Spread', `LS ${s.min.toFixed(1)}–${s.max.toFixed(1)}`)}
-      {row('Middle half', `LS ${s.q1.toFixed(1)}–${s.q3.toFixed(1)}`)}
-      {row('At LS 0–2', pct(s.bottom), prev && s.bottom - prev.bottom, { goodUp: false, fmt: (x) => `${Math.round(x * 100)}%` })}
     </div>
   );
 }
