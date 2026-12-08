@@ -28,6 +28,8 @@ export interface SignedBill {
   policyId: string | null;
   name: string;
   description?: string;
+  /** One-line summary (Policy.summary); falls back to the description. */
+  summary?: string;
   /** Change in the term's measure that day. */
   scoreChange: number;
   directions: Direction[];
@@ -81,31 +83,32 @@ export default function SignedBills({ bills, hoveredId, metricAbbreviation, colo
               finishHover(hoverStart);
               clearTimer.current = setTimeout(() => { clearTimer.current = null; onHover(null, null); }, CLEAR_DELAY_MS);
             }}
-            className="relative flex-1 min-h-0 grid grid-cols-[52px_1fr_auto] gap-3 items-center bg-[#fffdf7] rounded-[3px] px-3 py-2.5 cursor-default border-l-4 shadow-[0_2px_6px_rgba(60,40,10,.15)]"
+            className="relative flex-1 min-h-0 grid grid-cols-[46px_minmax(0,1fr)] gap-3 items-start bg-[#fffdf7] rounded-[3px] px-3 py-2 cursor-default border-l-4 shadow-[0_2px_6px_rgba(60,40,10,.15)] overflow-hidden"
             style={{ borderLeftColor: on ? color : '#e7dcc0' }}
           >
             {/* Little calendar page: the day it was signed */}
-            <div className="rounded-[3px] overflow-hidden bg-white shadow-[0_1px_3px_rgba(0,0,0,.2)] text-center">
+            <div className="rounded-[3px] overflow-hidden bg-white shadow-[0_1px_3px_rgba(0,0,0,.2)] text-center mt-0.5">
               <div className="text-[8px] font-black tracking-[.12em] text-white py-[2px]" style={{ backgroundColor: color }}>TURN</div>
-              <div className="font-display font-black text-[22px] leading-none py-1 text-stone-900">{bill.turn - 1}</div>
+              <div className="font-display font-black text-[20px] leading-none py-1 text-stone-900">{bill.turn - 1}</div>
             </div>
-
             <div className="min-w-0 flex flex-col gap-1">
-              <span className="font-display font-black text-[16px] leading-tight text-[#2a1f0e] truncate">{bill.name}</span>
-              {bill.description && <span className="text-[11.5px] leading-snug text-stone-600 line-clamp-3">{bill.description}</span>}
-              <OverallBar directions={bill.directions} height={8} />
+              {/* Name and the day's change share the top line; the name may take two lines */}
+              <div className="flex items-start justify-between gap-2">
+                <span className="font-display font-black text-[15px] leading-[1.15] text-[#2a1f0e] line-clamp-2">{bill.name}</span>
+                <span className="text-[13px] font-black whitespace-nowrap leading-[1.15]" style={{ color: up ? '#1d4ed8' : '#b45309' }}>
+                  {up ? '+' : '−'}{Math.abs(bill.scoreChange).toFixed(2)} {metricAbbreviation}
+                </span>
+              </div>
+              {(bill.summary ?? bill.description) && (
+                <span className="text-[12px] leading-snug text-stone-600 line-clamp-2">{bill.summary ?? bill.description}</span>
+              )}
+              <div className="flex items-center gap-2">
+                <OverallBar directions={bill.directions} height={8} className="flex-1" />
+                <svg width="54" height="14" viewBox="0 0 280 70" aria-label="Signed" role="img" className="opacity-80 shrink-0">
+                  <path d={SIGNATURE_PATH} fill="none" stroke="#1d4ed8" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
             </div>
-
-            <div className="flex flex-col items-end gap-0.5 shrink-0">
-              <span className="text-[13px] font-black whitespace-nowrap" style={{ color: up ? '#1d4ed8' : '#b45309' }}>
-                {up ? '+' : '−'}{Math.abs(bill.scoreChange).toFixed(2)} {metricAbbreviation}
-              </span>
-              <svg width="78" height="20" viewBox="0 0 280 70" aria-hidden="true" className="opacity-80">
-                <path d={SIGNATURE_PATH} fill="none" stroke="#1d4ed8" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span className="text-[9px] font-extrabold tracking-[.12em] text-stone-400">SIGNED</span>
-            </div>
-
           </motion.div>
         );
       })}

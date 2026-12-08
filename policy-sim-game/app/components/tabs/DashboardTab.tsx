@@ -14,7 +14,7 @@ import InTray from "../desk/InTray";
 import BillPaper, { SIGN_SEQUENCE_MS, BillSheet, BILL_PAPER_CLASS } from "../desk/BillPaper";
 import { useCarriedBill, useHoldToDrag, BillEnter } from "../desk/billDrag";
 import DayCalendar from "../desk/DayCalendar";
-import { PM_TONES, termStatus, directionsFromChange } from "../desk/deskTheme";
+import { PM_TONES, termStatus, directionsFromChange, overallByBin } from "../desk/deskTheme";
 import { track, startTimer, stopTimer } from "../../client/telemetry";
 import { useTooltipTelemetry } from "../../client/hooks";
 
@@ -71,9 +71,12 @@ export default function DashboardTab() {
   }, [lastTurnSummary]);
 
   const dayKey = `${currentCycle}-${cycleAttempts}-${currentTurn}`;
-  const [sign, setSign] = useState<{ day: string; signing: string | null; signed: string | null }>({ day: "", signing: null, signed: null });
+  // `counts`: the preview's final shape, frozen at signing, so the chart stays put
+  // until the bill is enacted (instead of jumping back to today and replaying).
+  const [sign, setSign] = useState<{ day: string; signing: string | null; signed: string | null; counts: { name: number; count: number }[] | null }>({ day: "", signing: null, signed: null, counts: null });
   const signingId = sign.day === dayKey ? sign.signing : null;
   const signedId = sign.day === dayKey ? sign.signed : null;
+  const signedCounts = sign.day === dayKey && (sign.signing || sign.signed) ? sign.counts : null;
   const signTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Set when a signature finishes: the bill is then enacted without a Continue click.
   const enactWhenSigned = useRef(false);
@@ -134,6 +137,7 @@ export default function DashboardTab() {
   const signedBills: SignedBill[] = useMemo(() => {
     if (!isParliamentDissolved) return [];
     return enactedLegislation.map((leg) => {
+      const policy = availablePolicies.find((p) => p.id === leg.enactedPolicyId);
       const prev = history.find((h) => h.turn === leg.turn - 1)?.metricScore ?? leg.metricScore ?? 0;
       const before: number[] = [];
       const after: number[] = [];
@@ -148,8 +152,10 @@ export default function DashboardTab() {
         policyId: leg.enactedPolicyId,
         name: leg.enactedPolicyName ?? "",
         description: leg.description,
+        summary: policy?.summary,
         scoreChange: (leg.metricScore ?? prev) - prev,
-        directions: directionsFromChange(before, after),
+        // From the bill's rules, like the bar on the bill itself (falls back to what happened)
+        directions: policy ? overallByBin(policy) : directionsFromChange(before, after),
       };
     });
   }, [isParliamentDissolved, enactedLegislation, history, population, currentCycle]);
@@ -177,10 +183,10 @@ export default function DashboardTab() {
     if (!selectedPolicy || signingId || signedId) return;
     const id = selectedPolicy.id;
     const day = dayKey;
-    setSign({ day, signing: id, signed: null });
+    setSign({ day, signing: id, signed: null, counts: flowSteps ? flowSteps[flowSteps.length - 1] : null });
     signTimer.current = setTimeout(() => {
       enactWhenSigned.current = true;
-      setSign((s) => (s.day === day ? { day, signing: null, signed: id } : s));
+      setSign((s) => (s.day === day ? { ...s, signing: null, signed: id } : s));
     }, SIGN_SEQUENCE_MS);
   };
 
@@ -341,7 +347,7 @@ export default function DashboardTab() {
                 cycle={currentCycle}
                 rule={rule}
                 title={chartTitle}
-                histogramData={topHistogramData}
+                histogramData={signedCounts && !billOpen ? signedCounts : topHistogramData}
                 ghostHistogramData={ghostHistogramData}
                 markers={activeMarkers}
                 yAxisMax={yAxisMax}

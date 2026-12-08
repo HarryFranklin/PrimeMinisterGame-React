@@ -38,6 +38,8 @@ interface D3ChartProps {
   perBlock?: number;
   /** Blocks only: ring the lowest citizen's block (the Rawlsian floor). */
   highlightFloor?: boolean;
+  /** Blocks only: each column's count ("12m") on top of its tower. */
+  countLabels?: boolean;
   yAxisMax?: number;
   faceCols?: number;
   activePolicyRules?: any[] | null;
@@ -121,7 +123,7 @@ export default function D3Chart({
   plotType, chartData, histogramData, xAxisType, yAxisType, color,
   markers, yAxisMax = 80, visualStyle = 'faces', faceCols = 2,
   activePolicyRules = null, theme = 'light', hoverTrackId, ghostHistogramData = null, bands = true, markerLabels = 'top',
-  perBlock, highlightFloor = false,
+  perBlock, highlightFloor = false, countLabels = false,
 }: D3ChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const binHover = useRef<{ bin: string | number; count: number; at: number } | null>(null);
@@ -508,11 +510,28 @@ export default function D3Chart({
             .attr('width', s + 5).attr('height', s + 5).attr('rx', Math.max(3, s * 0.2))
             .attr('fill', 'none').attr('stroke', '#2563eb').attr('stroke-width', 2.5);
         }
+        // How many people each column holds, on top of its tower. Blocks are rounded
+        // (12m at 5m a block is 2 blocks; 1m is still 1 block), so the number says it
+        // exactly, and a column cut off at the top of the chart shows its full count
+        // here instead of a "+" floating at the top. Columns with a moving-people
+        // label (a bill being previewed) show that instead.
+        const deltaCols = new Set(tops.map((t) => t.col));
+        histogramData.forEach((d) => {
+          const col = Number(d.name);
+          if (!countLabels || !d.count || deltaCols.has(col)) return;
+          const capped = d.count > yAxisMax;
+          anno.append('text')
+            .attr('x', xScale(col)).attr('y', (towerTop.get(col) ?? H) - 5)
+            .attr('text-anchor', 'middle').attr('font-size', capped ? '12px' : '11px').attr('font-weight', capped ? '900' : '700')
+            .attr('stroke', 'white').attr('stroke-width', 3).style('paint-order', 'stroke')
+            .attr('fill', capped ? '#1c1917' : '#57534e')
+            .text(`${d.count}m${capped ? ' ↑' : ''}`);
+        });
         const key = anno.append('g').attr('transform', `translate(${W},${-margin.top + 4})`);
         const ks = 13;
         const keyText = key.append('text').attr('x', 0).attr('y', ks - 2).attr('text-anchor', 'end')
           .attr('font-size', '11px').attr('font-weight', '700').attr('fill', labelFg)
-          .text(`= ${unit} million people`);
+          .text(`≈ ${unit} million people`);
         const kw = (keyText.node() as SVGTextElement | null)?.getComputedTextLength() ?? 70;
         drawBlockFace(key.append('g').attr('transform', `translate(${-kw - ks - 4},0)`), 7, ks);
 
@@ -754,7 +773,7 @@ export default function D3Chart({
         .attr('fill', baseColor)
         .attr('font-weight', '900')
         .attr('font-size', '16px')
-        .text((d: any) => d.count > yAxisMax ? '+' : '');
+        .text((d: any) => d.count > yAxisMax && !(visualStyle === 'blocks' && countLabels) ? '+' : '');
 
       // Ticks are no longer translated so they land precisely in the center of the columns
       chart.select('.axis-x')
@@ -881,7 +900,7 @@ export default function D3Chart({
         .attr('cy', (d: any) => yScale(d.y))
         .attr('r', 5).style('fill', baseColor).style('opacity', 0.7);
     }
-  }, [plotType, chartData, histogramData, xAxisType, yAxisType, color, markersJson, rulesJson, ghostJson, bands, markerLabels, visualStyle, dims, faceCols, theme, perBlock, highlightFloor]);
+  }, [plotType, chartData, histogramData, xAxisType, yAxisType, color, markersJson, rulesJson, ghostJson, bands, markerLabels, visualStyle, dims, faceCols, theme, perBlock, highlightFloor, countLabels]);
 
   return <div ref={containerRef} className="w-full h-full relative"><svg ref={svgRef} /></div>;
 }
