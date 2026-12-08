@@ -17,8 +17,6 @@ import { FRAMEWORK_RULES, TURNS_PER_CYCLE } from '../utils/frameworkRules';
 
 
 const PENDING_DEBRIEF_KEY = 'pending_debrief_v1';
-/** Show the academic debrief between terms. Off since Dec 2026 (see requestAcademicDebrief). */
-const LEVEL_DEBRIEFS = false;
 
 const calculateAverage = (pop: Respondent[]): number => {
   return pop.length > 0 ? pop.reduce((sum, r) => sum + r.currentLS, 0) / pop.length : 0;
@@ -275,16 +273,13 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
   const currentHistogramData = useMemo(() => generateHistogramData(population), [population, generateHistogramData]);
   const previewHistogramData = useMemo(() => generateHistogramData(previewPopulation), [previewPopulation, generateHistogramData]);
 
+  // The chart's scale (and so its block size) is fixed for the whole term: set
+  // from the term's starting country, never grown mid-term (Dec 2026). A column
+  // that outgrows it is drawn to the top and labelled with its real count.
   useEffect(() => {
-    const maxCurrent = Math.max(...currentHistogramData.map(d => d.count), 0);
-    setYAxisMax(prev => {
-      const targetMax = Math.max(100, Math.ceil(maxCurrent / 20) * 20);
-      if (targetMax > prev) {
-        return targetMax;
-      }
-      return prev;
-    });
-  }, [currentHistogramData]);
+    const maxStart = Math.max(...generateHistogramData(initialPopulation).map(d => d.count), 0);
+    setYAxisMax(Math.max(100, Math.ceil(maxStart / 20) * 20));
+  }, [initialPopulation, currentCycle, cycleAttempts, generateHistogramData]);
 
   const initialMetricScore = useMemo(() => MetricsEngine.getMetricScore(initialPopulation, currentCycle), [initialPopulation, currentCycle]);
   const turnMetricScore = useMemo(() => MetricsEngine.getMetricScore(population, currentCycle), [population, currentCycle]);
@@ -642,10 +637,6 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
       handleResetCycle(outcome);
       return;
     }
-    // Dec 2026: the per-term debriefs are gone (the morning paper, the utility intro and
-    // reveals, and press question 3 now teach what they did), so moving on goes straight
-    // to the next term. LEVEL_DEBRIEFS brings them back.
-    if (!LEVEL_DEBRIEFS) { handleCompleteTerm(); return; }
     try { localStorage.setItem(PENDING_DEBRIEF_KEY, JSON.stringify({ type, outcome })); } catch { /* ignore */ }
     setGamePhase(GamePhase.AcademicDebrief);
   }, [handleResetCycle, handleCompleteTerm]);

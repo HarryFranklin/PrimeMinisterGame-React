@@ -114,7 +114,7 @@ export default function UtilityElicitationOverlay() {
       transition={{ duration: 0.8 }}
       className="fixed inset-0 z-[9999]"
     >
-      <DeskStage className="absolute inset-0" dim={block === 'personal'}>
+      <DeskStage className="absolute inset-0">
         <AnimatePresence mode="wait" custom={direction.current}>
           <motion.div
             key={`${block}-${stage}-${point ?? ''}`}

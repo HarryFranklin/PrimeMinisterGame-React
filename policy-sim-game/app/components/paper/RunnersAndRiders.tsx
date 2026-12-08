@@ -52,10 +52,11 @@ export default function RunnersAndRiders({ entries, resultsSoFar, footer, score,
 }) {
   return (
     <>
-      <div className="shrink-0 flex justify-between items-end border-b-4 border-double border-stone-900 pb-1.5">
+      {/* Masthead on one line */}
+      <div className="shrink-0 flex justify-between items-end gap-3 border-b-4 border-double border-stone-900 pb-1.5 whitespace-nowrap">
         <span className="paper-cap">Back page</span>
         <span className="font-display font-black italic text-[30px] leading-none tracking-tight">The Daily Ledger</span>
-        <span className="paper-cap">Results so far: {resultsSoFar} of 4{score !== undefined ? ` · Score ${formatPoints(score)}` : ''}</span>
+        <span className="paper-cap">{resultsSoFar} of 4{score !== undefined ? ` · Score ${formatPoints(score)}` : ''}</span>
       </div>
       <div className="shrink-0 flex flex-col gap-0.5">
         <span className="font-display font-black text-[40px] leading-none">Runners and riders</span>

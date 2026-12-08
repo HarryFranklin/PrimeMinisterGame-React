@@ -40,6 +40,8 @@ interface D3ChartProps {
   highlightFloor?: boolean;
   /** Blocks only: each column's count ("12m") on top of its tower. */
   countLabels?: boolean;
+  /** Show the hover tooltip on columns (hovers are still logged when off). */
+  tooltip?: boolean;
   yAxisMax?: number;
   faceCols?: number;
   activePolicyRules?: any[] | null;
@@ -123,7 +125,7 @@ export default function D3Chart({
   plotType, chartData, histogramData, xAxisType, yAxisType, color,
   markers, yAxisMax = 80, visualStyle = 'faces', faceCols = 2,
   activePolicyRules = null, theme = 'light', hoverTrackId, ghostHistogramData = null, bands = true, markerLabels = 'top',
-  perBlock, highlightFloor = false, countLabels = false,
+  perBlock, highlightFloor = false, countLabels = false, tooltip: showTooltip = true,
 }: D3ChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const binHover = useRef<{ bin: string | number; count: number; at: number } | null>(null);
@@ -307,6 +309,7 @@ export default function D3Chart({
       cols.style('cursor', 'crosshair')
         .on('mouseenter', (event, d: any) => {
             if (hoverTrackId) binHover.current = { bin: d.name, count: d.count, at: Date.now() };
+            if (!showTooltip) return;
             const clampedCount = Math.min(d.count, yAxisMax);
             const rect = svgRef.current?.getBoundingClientRect();
             if (!rect) return;
@@ -900,7 +903,7 @@ export default function D3Chart({
         .attr('cy', (d: any) => yScale(d.y))
         .attr('r', 5).style('fill', baseColor).style('opacity', 0.7);
     }
-  }, [plotType, chartData, histogramData, xAxisType, yAxisType, color, markersJson, rulesJson, ghostJson, bands, markerLabels, visualStyle, dims, faceCols, theme, perBlock, highlightFloor, countLabels]);
+  }, [plotType, chartData, histogramData, xAxisType, yAxisType, color, markersJson, rulesJson, ghostJson, bands, markerLabels, visualStyle, dims, faceCols, theme, perBlock, highlightFloor, countLabels, showTooltip]);
 
   return <div ref={containerRef} className="w-full h-full relative"><svg ref={svgRef} /></div>;
 }

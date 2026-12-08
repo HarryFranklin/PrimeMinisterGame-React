@@ -41,7 +41,7 @@ export interface Policy {
   id: string;
   policyName: string;
   description: string;
-  /** One-line plain summary: who gains and who pays (enacted bills, press questions). */
+  /** Two short sentences: what the bill does, then who gains and who pays (enacted bills, press questions). */
   summary?: string;
   specificRules: PolicyRule[];
 }

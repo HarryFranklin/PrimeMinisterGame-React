@@ -128,7 +128,7 @@ export default function DeskTopBar({
 
       {/* What you're judged on, and how it's going */}
       {/* (room kept on the right for the day's stamp) */}
-      <div className="relative flex flex-col gap-1 min-w-0 pr-[104px]">
+      <div className="relative flex flex-col gap-1 min-w-0 pr-[112px]">
         <span className="text-[10px] font-extrabold tracking-[.14em] uppercase truncate" style={{ color: tone.light }}>Judged on · {abbr}</span>
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="text-[15px] font-extrabold truncate">{rule.targetMetricName}</span>
@@ -160,7 +160,7 @@ export default function DeskTopBar({
               style={{ borderColor: up ? '#93c5fd' : '#fdba74', color: up ? '#bfdbfe' : '#fed7aa', backgroundColor: 'rgba(36,24,15,.92)' }}
             >
               <span className="font-display font-black text-[26px] tabular-nums">{up ? '+' : '−'}{Math.abs(lastChange.delta).toFixed(2)}</span>
-              <span className="text-[9px] font-black tracking-[.16em] uppercase mt-0.5">{abbr} today</span>
+              <span className="text-[9px] font-black tracking-[.16em] uppercase mt-0.5">Today</span>
             </motion.div>
           )}
         </AnimatePresence>

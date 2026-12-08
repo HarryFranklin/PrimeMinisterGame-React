@@ -122,8 +122,8 @@ export function buildMetricQuestion(cycle: ElectionCycle): MetricQuestion {
 
 /** Each town: people at LS 0–10, one block per 1,000 residents. */
 const TOWN_PAIRS: Record<ElectionCycle, [number[], number[]]> = {
-  // Town B is Town A with half the people: the same average.
-  [ElectionCycle.Benthamite]: [[0, 0, 0, 2, 2, 4, 6, 4, 4, 2, 0], [0, 0, 0, 1, 1, 2, 3, 2, 2, 1, 0]],
+  // Same number of people and the same average (6.0), but A is spread from 2 to 10 and B sits at 5–7.
+  [ElectionCycle.Benthamite]: [[0, 0, 2, 1, 1, 1, 2, 0, 2, 2, 1], [0, 0, 0, 0, 0, 3, 6, 3, 0, 0, 0]],
   // A: higher average, one resident at 1. B: lower average, nobody below 4.
   [ElectionCycle.Rawlsian]: [[0, 1, 0, 0, 0, 1, 2, 3, 3, 2, 0], [0, 0, 0, 0, 3, 4, 3, 2, 0, 0, 0]],
   // The same two towns in Terms 3 and 4, on purpose: the two utility measures pick differently.
@@ -145,13 +145,22 @@ export function townScore(counts: number[], cycle: ElectionCycle): number {
 
 /** Why the right answer is right, shown once the answer is marked. */
 const TOWN_WHY: Record<ElectionCycle, string> = {
-  [ElectionCycle.Benthamite]: 'The same. Town B is Town A with half the people, so its average is exactly the same. The average doesn’t depend on how many people there are.',
+  [ElectionCycle.Benthamite]: 'The same. Both towns average 6.0. Town A has people struggling and people thriving, Town B has everyone in the middle, but the average can’t tell them apart.',
   [ElectionCycle.Rawlsian]: 'Town B. Its worst-off resident is at 4. Town A has someone at 1, and that is all this measure looks at, however well everyone else is doing.',
-  [ElectionCycle.SocietalUtility]: 'Town A. Town B has the higher average, but its two residents at 2 count heavily when people judge as they do for others. Nobody in Town A is near the bottom.',
-  [ElectionCycle.PersonalUtility]: 'Town B. With less weight on the bottom than in Term 3, ten residents at 8 outweigh the two at 2. In Term 3, the same two towns went the other way.',
+  [ElectionCycle.SocietalUtility]: 'Town A. Your measure uses how people judge when choosing for others, and they are cautious then: leaving two people at 2 counts for more than lifting ten others to 8.',
+  [ElectionCycle.PersonalUtility]: 'Town B. Your measure uses how people value their own lives, and they take more risks there: ten people at 8 outweigh the two left at 2. In Term 3, the same towns went the other way.',
+};
+
+/** What the journalist asks. Terms 3 and 4 spell the trade-off out, so the question is about how much the measure leans, not about reading the chart. */
+const TOWN_ASK: Record<ElectionCycle, string> = {
+  [ElectionCycle.Benthamite]: 'Two towns, A and B, the same size. By the measure you were judged on this term, which town is doing better?',
+  [ElectionCycle.Rawlsian]: 'Two towns, A and B, the same size. By the measure you were judged on this term, which town is doing better?',
+  [ElectionCycle.SocietalUtility]: 'Two towns, the same size. In Town B most people are doing very well, but two are left at 2. In Town A nobody is near the bottom, but nobody is doing very well either. By the measure you were judged on this term, which town is doing better?',
+  [ElectionCycle.PersonalUtility]: 'Two towns, the same size. In Town B most people are doing very well, but two are left at 2. In Town A nobody is near the bottom, but nobody is doing very well either. By the measure you were judged on this term, which town is doing better?',
 };
 
 export interface TownQuestion {
+  ask: string;
   towns: { label: string; counts: number[] }[];
   options: { text: string; correct: boolean; pick: 'A' | 'B' | 'same' }[];
   correctIndex: number;
@@ -169,6 +178,7 @@ export function buildTownQuestion(cycle: ElectionCycle): TownQuestion {
     { text: 'They’re doing equally well.', pick: 'same' as const },
   ].map((o) => ({ ...o, correct: o.pick === right }));
   return {
+    ask: TOWN_ASK[cycle],
     towns: [{ label: 'Town A', counts: a }, { label: 'Town B', counts: b }],
     options,
     correctIndex: options.findIndex((o) => o.correct),

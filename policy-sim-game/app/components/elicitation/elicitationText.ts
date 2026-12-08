@@ -228,6 +228,12 @@ export const REVEAL_TEXT = {
     publicPattern: (self: string, others: string) =>
       `Most people would take a ${self} risk for themselves, but want it down to ${others} before taking it for others. People are more cautious when deciding for others than when deciding for themselves.`,
     s2Title: 'The same question gives two sets of values',
+    /** The key sentence (lo4_why): shown large. */
+    why: (term3: string, term4: string) =>
+      `People are more cautious when deciding for others, so ${term3} puts more weight on avoiding very low life satisfaction than ${term4} does.`,
+    worthHead: 'A rise from 2 to 3 is worth',
+    worthOthers: 'Choosing for others (Term 3)',
+    worthSelf: 'Choosing for yourself (Term 4)',
     legendOthers: (term3: string) => `For others: Term 3 (${term3})`,
     legendSelf: (term4: string) => `For yourself: Term 4 (${term4})`,
     src: (term3: string, term4: string) =>

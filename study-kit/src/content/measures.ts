@@ -127,7 +127,7 @@ export const UTILITY_COPY = {
   diminishing: 'For most people, each extra point is worth a little less than the one before it.',
   source: 'The values come from the choices people make between a sure outcome and a gamble, not from how many people are at each score.',
   caution: 'Most people are more cautious when deciding for others than when deciding for themselves.',
-  why: 'Because people are more cautious when deciding for others, 39% Safety Net puts more weight on avoiding very low life satisfaction than 28% Safety Net does.',
+  why: 'People are more cautious when deciding for others, so 39% Safety Net puts more weight on avoiding very low life satisfaction than 28% Safety Net does.',
 };
 
 /** The "what does it measure?" check (game press conference Q1; wiki quick check). */

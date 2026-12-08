@@ -124,9 +124,10 @@ const Q2_OPENERS = {
   afterWrong: "That's not how I remember it, Prime Minister. But of everything you enacted this term, which policy do you think was most impactful for ordinary people?",
 };
 
+/** Lead-ins for question 3; the question itself (buildTownQuestion's `ask`) follows. */
 const Q3_OPENERS = {
-  afterCorrect: "One last one, Prime Minister. Two towns, A and B. By the measure you were judged on this term, which town is doing better?",
-  afterWrong: "Let's try another, Prime Minister. Two towns, A and B. By the measure you were judged on this term, which town is doing better?",
+  afterCorrect: 'One last one, Prime Minister.',
+  afterWrong: "Let's try another, Prime Minister.",
 };
 
 /** The closing lines were written for two questions: with three, "2" means all right and "1" some right. */
@@ -243,7 +244,7 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
       : phase === 'q2' && q2 !== null
       ? (q1Selected === q1.correctIndex ? Q2_OPENERS.afterCorrect : Q2_OPENERS.afterWrong)
       : phase === 'q3'
-      ? ((q2 ? q2Selected === q2.correctIndex : q1Selected === q1.correctIndex) ? Q3_OPENERS.afterCorrect : Q3_OPENERS.afterWrong)
+      ? `${(q2 ? q2Selected === q2.correctIndex : q1Selected === q1.correctIndex) ? Q3_OPENERS.afterCorrect : Q3_OPENERS.afterWrong} ${q3.ask}`
       : getClosingLine(finalCorrectCountRef.current, asked, tier);
 
   // Slowed down typing to 35ms per character for readability
@@ -279,7 +280,7 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
         setSaid(null);
         setRevealed(false);
         setPhase(said.next);
-      }, said.correct ? 3000 : 3400); // long enough to watch the polls move (a little longer after a wrong answer)
+      }, (said.correct ? 3000 : 3400) + (said.next === 'summary' ? 2500 : 0)); // long enough to watch the polls move (a little longer after a wrong answer; longer still after question 3, to read why)
     }, 450);
     return () => clearTimeout(t);
   }, [said, pmSpeech.isComplete, revealed, onAnswerQuestion]);
@@ -577,7 +578,7 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.3 }}
-              className="absolute bg-white text-stone-900 rounded-[18px] px-5 pt-3.5 pb-4 shadow-[0_18px_40px_rgba(0,0,0,.55)]"
+              className="absolute z-[20] bg-white text-stone-900 rounded-[18px] px-5 pt-3.5 pb-4 shadow-[0_18px_40px_rgba(0,0,0,.55)]"
               style={{ left: pmBubbleX, bottom: pmBubbleBottom, width: pmBubbleW }}
             >
               <span className="block text-[11px] font-black tracking-[.12em] uppercase mb-1" style={{ color: tone.color }}>{pmName} · Prime Minister</span>
@@ -600,17 +601,18 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
                 animate={{ opacity: 1, y: 0, rotate: askOnLeft ? 1 : -1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.5, ease: [0.2, 0.8, 0.25, 1] }}
-                className="absolute bg-[#faf6ec] text-stone-900 px-5 pt-4 pb-4 shadow-[0_24px_50px_rgba(0,0,0,.6)] flex flex-col gap-2.5"
-                style={{ top: 190, width: cardW, ...(askOnLeft ? { right: margin } : { left: margin }) }}
+                className="absolute z-[5] bg-[#faf6ec] text-stone-900 px-5 pt-3 pb-3.5 shadow-[0_24px_50px_rgba(0,0,0,.6)] flex flex-col gap-2"
+                style={{ top: 150, width: cardW, ...(askOnLeft ? { right: margin } : { left: margin }) }}
               >
                 <div className="flex justify-between border-b-2 border-stone-900 pb-1 text-[12px] font-extrabold tracking-[.14em] uppercase text-[#7c5a1d]">
                   <span>{pressPair.third.outlet}</span><span>Two towns</span>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                {/* One above the other, so the blocks can be big */}
+                <div className="flex flex-col gap-2">
                   {q3.towns.map((t, i) => (
-                    <div key={t.label} className="flex flex-col gap-1 min-w-0" style={{ outline: marked && (q3.options[q3.correctIndex].pick === 'same' || q3.correctIndex === i) ? '3px solid #22c55e' : 'none', outlineOffset: 4, borderRadius: 4 }}>
-                      <span className="font-display font-black text-[20px] leading-none">{t.label}</span>
-                      <BlockHistogram counts={t.counts} unit={1} stats={townStats(t.counts)} block={10} spread={false} rows={rows} lines={marked} />
+                    <div key={t.label} className="grid grid-cols-[64px_minmax(0,1fr)] gap-2 items-end min-w-0" style={{ outline: marked && (q3.options[q3.correctIndex].pick === 'same' || q3.correctIndex === i) ? '3px solid #22c55e' : 'none', outlineOffset: 4, borderRadius: 4 }}>
+                      <span className="font-display font-black text-[20px] leading-tight self-center">{t.label}</span>
+                      <BlockHistogram counts={t.counts} unit={1} stats={townStats(t.counts)} block={16} spread={false} rows={rows} lines={marked} />
                     </div>
                   ))}
                 </div>

@@ -177,6 +177,7 @@ export default function DailyReturn({
           hoverTrackId="population_current"
           visualStyle="blocks"
           countLabels
+          tooltip={false}
           highlightFloor={cycle === ElectionCycle.Rawlsian}
           yAxisMax={yAxisMax}
           bands={false}

@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { UTILITY_COPY } from '@study';
 import { track } from '../../client/telemetry';
 import { WelfareMetrics } from '../../utils/WelfareMetrics';
 import { FRAMEWORK_RULES } from '../../utils/frameworkRules';
@@ -206,15 +205,20 @@ export default function RevealScreen({ block, social, personal, socialEqual, per
     body = (
       <>
         <SlideTitle>{t.personal.s2Title}</SlideTitle>
-        <WorthBars series={[{ values: WORTH_OTHERS, color: '#10b981' }, { values: WORTH_SELF, color: '#8b5cf6' }]} />
-        <div className="flex gap-6 text-[14px] font-bold" style={SANS}>
-          <span style={{ color: INK.others }}>■ {t.personal.legendOthers(term3)}</span>
-          <span style={{ color: INK.self }}>■ {t.personal.legendSelf(term4)}</span>
+        <P size={18}>{t.personal.src(term3, term4)}</P>
+        {/* The one thing to take away, as big as the slide allows */}
+        <div className="rounded-md px-6 py-5 text-[26px] leading-[1.3] font-bold" style={{ border: `3px solid ${INK.self}`, background: '#f5f0ff', fontFamily: 'var(--font-display)' }}>
+          {t.personal.why(term3, term4)}
         </div>
-        <div className="grid grid-cols-2 gap-5">
-          <P size={17}>{t.personal.src(term3, term4)}</P>
-          <P size={17}><b>{UTILITY_COPY.why}</b> {t.personal.tradeoff(term4)}</P>
+        <div className="grid grid-cols-2 gap-4">
+          {[{ label: t.personal.worthOthers, v: WORTH_OTHERS[0], c: INK.others }, { label: t.personal.worthSelf, v: WORTH_SELF[0], c: INK.self }].map((w) => (
+            <div key={w.label} className="rounded-md p-4 flex items-baseline justify-between gap-3" style={{ background: '#f1ead8' }}>
+              <span className="text-[15px] font-extrabold" style={{ ...SANS, color: w.c }}>{w.label}: {t.personal.worthHead.toLowerCase()}</span>
+              <span className="text-[40px] font-black leading-none" style={{ fontFamily: 'var(--font-display)' }}>{w.v.toFixed(1)}</span>
+            </div>
+          ))}
         </div>
+        <P size={17}>{t.personal.tradeoff(term4)}</P>
       </>
     );
   }

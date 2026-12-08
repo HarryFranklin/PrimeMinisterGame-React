@@ -1,7 +1,7 @@
 "use client";
 
 import { UIProvider, GameProvider } from "./context/GameStateContext";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 import DevPanel from "./components/DevPanel";
@@ -17,6 +17,22 @@ import BriefingModal from "./components/modals/BriefingModal";
 import ElectionModal from "./components/modals/ElectionModal";
 import UtilityInterventionOverlay from "./components/modals/UtilityInterventionOverlay";
 import AcademicDebriefOverlay from "./components/modals/AcademicDebriefOverlay";
+
+/** The per-term debriefs are off (Dec 2026): the morning paper, the utility intro and
+ * reveals, and press question 3 now teach what they did. The game still passes through
+ * the debrief phase (that is how the paper hands over to the next term), but it is
+ * resolved at once. Set true to bring the debriefs back. */
+const LEVEL_DEBRIEFS = false;
+
+function SkipDebrief({ onDone }: { onDone: () => void }) {
+  const done = useRef(onDone);
+  useEffect(() => { done.current = onDone; });
+  useEffect(() => {
+    const t = setTimeout(() => done.current(), 50);
+    return () => clearTimeout(t);
+  }, []);
+  return <motion.div exit={{ opacity: 0 }} />;
+}
 import FinalDebriefModal from "./components/modals/FinalDebriefModal";
 import { ModalOverlay } from "./components/modals/SharedModalComponents";
 import DashboardTab from "./components/tabs/DashboardTab";
@@ -256,7 +272,9 @@ function GameApp() {
                   )}
 
                   {game.gamePhase === GamePhase.AcademicDebrief && (
-                    <AcademicDebriefOverlay key="academic-debrief" />
+                    LEVEL_DEBRIEFS
+                      ? <AcademicDebriefOverlay key="academic-debrief" />
+                      : <SkipDebrief key="academic-debrief" onDone={game.resolveAcademicDebrief} />
                   )}
 
                   {game.gamePhase === GamePhase.Debrief && (

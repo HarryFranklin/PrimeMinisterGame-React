@@ -277,7 +277,7 @@ export default function GambleScreen({ block, record, onChoice, onBack }: Gamble
 
   // ── Personal: the last card of the National Wellbeing Survey ───────────────
   return (
-    <div className="absolute inset-0" style={{ background: 'radial-gradient(90% 70% at 45% 40%, rgba(0,0,0,0) 0%, rgba(0,0,0,.55) 100%)' }}>
+    <div className="absolute inset-0">
       <div className="absolute" style={{ left: 50, top: 36 }}><PlaceLine>{t.place}</PlaceLine></div>
       <div
         className="absolute flex flex-col gap-3.5"

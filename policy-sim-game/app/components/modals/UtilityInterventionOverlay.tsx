@@ -74,13 +74,14 @@ function describe(mode: Mode | null): string {
   }
 }
 
+/** The curve, with one explanation shown at a time (Dec 2026: the four explanations
+ * used to be stacked under the chart and ran off the slide). Pick a part of the curve,
+ * on the chips or on the chart, to read about it and see it highlighted. */
 function CurveZoneDiagram() {
   const [selected, setSelected] = useState<Mode | null>(null);
   const [hovered, setHovered] = useState<Mode | null>(null);
   const mode = hovered ?? selected;
-
   const toggle = (m: Mode) => setSelected((cur) => (cur === m ? null : m));
-
   const steps: CurveStep[] =
     mode === 'compare'
       ? [stepFor(ZONES[0]), stepFor(ZONES[2])]
@@ -88,55 +89,47 @@ function CurveZoneDiagram() {
         ? [stepFor(ZONES.find((z) => z.id === mode) as Zone)]
         : [];
   const activeZoneIds = mode === 'compare' ? ['steep', 'flat'] : mode ? [mode] : [];
-
+  const chips = [...ZONES.map((z) => ({ id: z.id as Mode, title: `${z.name} (${z.from}–${z.to})`, color: z.color })), { id: 'compare' as Mode, title: 'Compare equal steps', color: '#a78bfa' }];
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl p-6 md:p-8 flex flex-col">
-      <div className="mb-3 shrink-0">
-        <span className="text-xs font-black uppercase tracking-widest text-pink-500">
-          Why Each Extra Point of Satisfaction Matters Less
-        </span>
-      </div>
-
-      <p className="mb-3 text-sm text-zinc-300 leading-relaxed">{describe(null)}</p>
-
-      <UtilityCurveChart
-        steps={steps}
-        zones={ZONES}
-        activeZoneIds={activeZoneIds}
-        onZoneEnter={(id) => setHovered(id as Mode)}
-        onZoneLeave={() => setHovered(null)}
-        onZoneClick={(id) => toggle(id as Mode)}
-        ariaLabel="Utility curve. Utility rises steeply between Life Satisfaction 2 and 4, then flattens out."
-      />
-
-      {/* The four explanations, always readable. Hovering (or tapping) one
-          highlights that part of the curve. */}
-      <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-        {[...ZONES.map((z) => ({ id: z.id as Mode, title: `${z.name} (${z.from} to ${z.to})`, color: z.color })), { id: 'compare' as Mode, title: 'Compare equal steps', color: '#a78bfa' }].map((c) => {
-          const active = mode === c.id;
-          return (
-            <button
-              key={c.id}
-              type="button"
-              aria-pressed={selected === c.id}
-              onClick={() => { toggle(c.id); track('utility_explanation_selected', { explanation: c.id }); }}
-              onMouseEnter={() => setHovered(c.id)}
-              onMouseLeave={() => setHovered(null)}
-              onFocus={() => setHovered(c.id)}
-              onBlur={() => setHovered(null)}
-              className={`text-left rounded-xl border p-3 transition-colors cursor-pointer ${active ? 'bg-zinc-800' : 'bg-zinc-950/60 hover:bg-zinc-800/60'}`}
-              style={{ borderColor: active ? c.color : '#3f3f46' }}
-            >
-              <span className="flex items-center gap-2 text-sm font-black" style={{ color: c.color }}>
-                <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: c.color }} />
+    <div className="grid gap-6 items-start" style={{ gridTemplateColumns: '330px minmax(0, 1fr)' }}>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap gap-2">
+          {chips.map((c) => {
+            const active = mode === c.id;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={selected === c.id}
+                onClick={() => { toggle(c.id); track('utility_explanation_selected', { explanation: c.id }); }}
+                onMouseEnter={() => setHovered(c.id)}
+                onMouseLeave={() => setHovered(null)}
+                onFocus={() => setHovered(c.id)}
+                onBlur={() => setHovered(null)}
+                className="rounded-full px-3 py-1.5 text-[14px] font-bold cursor-pointer transition-colors text-stone-900"
+                style={{ fontFamily: 'var(--font-geist-sans)', border: `2px solid ${c.color}`, background: active ? c.color : 'transparent' }}
+              >
                 {c.title}
-              </span>
-              <span className="block mt-1 text-sm text-zinc-300 leading-relaxed">{describe(c.id).replace(/^[^:]+: (.)/, (_m, ch: string) => ch.toUpperCase())}</span>
-            </button>
-          );
-        })}
+              </button>
+            );
+          })}
+        </div>
+        <p className="m-0 text-[17px] leading-[1.5] min-h-[130px]">
+          {mode ? describe(mode).replace(/^[^:]+: (.)/, (_m, ch: string) => ch.toUpperCase()) : describe(null)}
+        </p>
+        <p className="m-0 text-[13px] text-stone-600" style={{ fontFamily: 'var(--font-geist-sans)' }}>Pick a part of the curve to read about it.</p>
       </div>
-      <p className="mt-2 text-xs text-zinc-400">Hover over or tap an explanation to see it on the curve.</p>
+      <div className="rounded-lg p-3" style={{ background: '#18181b' }}>
+        <UtilityCurveChart
+          steps={steps}
+          zones={ZONES}
+          activeZoneIds={activeZoneIds}
+          onZoneEnter={(id) => setHovered(id as Mode)}
+          onZoneLeave={() => setHovered(null)}
+          onZoneClick={(id) => toggle(id as Mode)}
+          ariaLabel="Utility curve. Utility rises steeply between Life Satisfaction 2 and 4, then flattens out."
+        />
+      </div>
     </div>
   );
 }
@@ -259,14 +252,9 @@ export default function UtilityInterventionOverlay() {
     content = (
       <>
         <SlideTitle>{TEXT.s2Title}</SlideTitle>
-        <div className="grid gap-6" style={{ gridTemplateColumns: '360px minmax(0, 1fr)' }}>
-          <div className="flex flex-col gap-4 text-[18px] leading-[1.5]">
-            <p className="m-0"><b>{TEXT.s2Def}</b></p>
-            <p className="m-0">{describe(null)}</p>
-            <p className="m-0">{TEXT.s2Next}</p>
-          </div>
-          <CurveZoneDiagram />
-        </div>
+        <p className="m-0 text-[18px] leading-[1.5]"><b>{TEXT.s2Def}</b></p>
+        <CurveZoneDiagram />
+        <p className="m-0 text-[17px] leading-[1.5]">{TEXT.s2Next}</p>
       </>
     );
   } else {
