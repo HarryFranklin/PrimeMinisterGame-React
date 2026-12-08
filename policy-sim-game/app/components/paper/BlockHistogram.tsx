@@ -62,8 +62,8 @@ export default function BlockHistogram({ counts, ghost = null, unit, stats, mark
       {/* Spread: lowest to highest, the middle half thick */}
       {spread && (
       <div className="relative h-[24px] mb-[2px]">
-        {/* Label on its own line, so a spread that starts at 0 doesn't run through it */}
-        <span className="paper-cap absolute left-0 top-0 text-stone-500" style={{ fontSize: lab }}>Spread</span>
+        {/* Label centred over its own line: clear of both ends, wherever they fall */}
+        <span className="paper-cap absolute top-0 text-stone-500 -translate-x-1/2 whitespace-nowrap" style={{ fontSize: lab, left: x((stats.min + stats.max) / 2) }}>Spread</span>
         <div className="absolute top-[17px] border-t-2 border-stone-900" style={{ left: x(stats.min), width: w(stats.min, stats.max) }} />
         <div className="absolute top-[13px] h-[10px] border-l-2 border-stone-900" style={{ left: x(stats.min) }} />
         <div className="absolute top-[13px] h-[10px] border-l-2 border-stone-900" style={{ left: x(stats.max) }} />

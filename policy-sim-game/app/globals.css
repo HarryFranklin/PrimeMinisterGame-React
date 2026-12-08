@@ -156,6 +156,11 @@ html[data-flashes="off"] .press-flash, html[data-flashes="off"] .press-wash { di
 .paper-leafB { animation: paper-leaf-b .8s .8s cubic-bezier(.15,.4,.55,1) both; }
 @keyframes paper-leaf-f { from { transform: rotateY(0deg); } to { transform: rotateY(-90deg); } }
 @keyframes paper-leaf-b { from { transform: rotateY(90deg); } to { transform: rotateY(0deg); } }
+/* Going back: the same turn in reverse (left page lifts, then lands on the right). */
+.paper-leafBr { animation: paper-leaf-br .8s cubic-bezier(.45,0,.85,.6) both; }
+.paper-leafFr { animation: paper-leaf-fr .8s .8s cubic-bezier(.15,.4,.55,1) both; }
+@keyframes paper-leaf-br { from { transform: rotateY(0deg); } to { transform: rotateY(90deg); } }
+@keyframes paper-leaf-fr { from { transform: rotateY(-90deg); } to { transform: rotateY(0deg); } }
 
 /* Anything you can click shows the hand (Tailwind's reset leaves buttons on the arrow).
    In the base layer, so a cursor-* class on an element still wins. */

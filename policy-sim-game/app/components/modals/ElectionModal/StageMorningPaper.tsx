@@ -101,6 +101,8 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
   // forwards or, going back, the same turn in reverse) ──
   const [st, setSt] = useState(0);
   const [turn, setTurn] = useState<{ dir: 1 | -1; from: number }>({ dir: 1, from: 0 });
+  // When the last turn's leaf has landed (both halves take 1.6 s): the old spread is then put away
+  const [settledKey, setSettledKey] = useState(-1);
   const [turnKey, setTurnKey] = useState(0);
   const [readySt, setReadySt] = useState<number | null>(null);
   const stageShownAt = useRef(0);
@@ -137,6 +139,10 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
     setTurnKey((k) => k + 1);
     setSt(n);
   };
+  useEffect(() => {
+    const t = setTimeout(() => setSettledKey(turnKey), 1650);
+    return () => clearTimeout(t);
+  }, [turnKey]);
   const exit = (action: PaperExit) => {
     const t = timing();
     onExit(action, t.msOnStage, t.msAfterUnlock);
@@ -150,7 +156,7 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
   // page lifts off its spine and lands as the new left page; backwards, the old
   // left page lifts and lands as the new right page (the same leaf, reversed).
   const fromSpread = spreadOf(turn.from);
-  const turning = fromSpread !== cur;
+  const turning = fromSpread !== cur && settledKey !== turnKey;
   const page = (n: number) => {
     const sp = n === 1 ? 0 : Math.floor(n / 2);
     const side = n % 2 === 1 ? RIGHT : LEFT;
@@ -222,8 +228,8 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
   const unit = blockUnit(Math.max(1, ...term.startCounts, ...term.endCounts));
   // Both charts just tall enough for the tallest column of either, so the blocks can be bigger
   const chartRows = blockRows([...term.startCounts, ...term.endCounts], unit);
-  // Blocks as big as fit in the height the stats panel beside each chart already takes (~141px for blocks + labels)
-  const chartBlock = Math.max(10, Math.min(16, Math.floor((141 - 24) / chartRows - 1.5)));
+  // Blocks as big as fit in about the height the stats panel beside each chart already takes
+  const chartBlock = Math.max(10, Math.min(16, Math.floor((132 - 24) / chartRows - 1.5)));
   // The gained / lost bars: full width = 1.5 LS (the largest group change is shown to that scale)
   const groupScale = Math.max(1.5, ...term.groups.map((g) => Math.abs(g.d)));
 
@@ -419,7 +425,7 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
                   <StatsPanel s={c.s} prev={c.prev} />
                 </div>
               ))}
-              <span className="font-display font-black text-[22px] leading-tight mt-0.5">Who gained and who lost</span>
+              <span className="font-display font-black text-[22px] leading-tight border-t-2 border-stone-900 pt-1.5">Who gained and who lost</span>
               <div className="flex gap-[18px] flex-wrap items-baseline">
                 {COHORTS.map(({ key, label, colour }) => (
                   <span key={key}>
@@ -451,7 +457,7 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
                   );
                 })}
               </div>
-              <span className="text-[12px] text-stone-700">One block = {unit} million {unit === 1 ? 'person' : 'people'}. Bars: each group’s average change in life satisfaction, by where they started.</span>
+              <span className="text-[12px] text-stone-700">One block = {unit} million {unit === 1 ? 'person' : 'people'}. Bars: each group’s average change, by where they started.</span>
               <div className="paper-dim" style={{ opacity: p.dim }} />
             </div>
           ); })()}
