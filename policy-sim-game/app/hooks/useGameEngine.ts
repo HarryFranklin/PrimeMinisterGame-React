@@ -16,6 +16,7 @@ import { termPoints } from '../utils/points';
 import { FRAMEWORK_RULES, TURNS_PER_CYCLE } from '../utils/frameworkRules';
 
 
+import { takePendingStart, type PendingStart } from '../utils/pendingStart';
 const PENDING_DEBRIEF_KEY = 'pending_debrief_v1';
 
 const calculateAverage = (pop: Respondent[]): number => {
@@ -577,7 +578,9 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     setGamePhase(GamePhase.UtilityElicitation);
   }, [difficultySeed]);
 
-  const handleCompleteTerm = useCallback(() => {
+  /** Ends the term. `next`: go straight on to that term, or to the final debrief
+   * ('final'), as asked on the paper's back page; otherwise the level select. */
+  const handleCompleteTerm = useCallback((next?: PendingStart | null) => {
     const targetScore = cycleMAO * winScalars[currentCycle];
     const run = buildRun();
     // After a retry, the better of the two attempts counts
@@ -622,8 +625,10 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
       return next;
     });
 
-    setGamePhase(GamePhase.LevelSelect);
-  }, [currentCycle, turnMetricScore, cycleMAO, turnApprovalRating, currentTurn, winScalars, buildRun, retryStash, cycleAttempts]);
+    if (next === 'final') setGamePhase(GamePhase.Debrief);
+    else if (next !== undefined && next !== null) startLevel(next);
+    else setGamePhase(GamePhase.LevelSelect);
+  }, [currentCycle, turnMetricScore, cycleMAO, turnApprovalRating, currentTurn, winScalars, buildRun, retryStash, cycleAttempts, startLevel]);
 
   // Which button sent the player to the end-of-term debrief (Restart Term or
   // Proceed/Finish). Kept in localStorage too, so Continue still works after a
@@ -656,8 +661,8 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
       // Lost (e.g. storage blocked): move on, the safe choice.
       pending = { type: 'complete', outcome: turnApprovalRating >= 51 ? 'win' : 'lose' };
     }
-    if (pending.type === 'restart') handleResetCycle(pending.outcome);
-    else handleCompleteTerm();
+    if (pending.type === 'restart') { takePendingStart(); handleResetCycle(pending.outcome); }
+    else handleCompleteTerm(takePendingStart());
   }, [handleResetCycle, handleCompleteTerm, turnApprovalRating, gamePhase]);
 
   const currentChartData = useMemo(() => {

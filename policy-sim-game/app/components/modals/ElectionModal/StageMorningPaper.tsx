@@ -556,7 +556,7 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
                 footer={isFinalCycle ? (
                   <button
                     type="button"
-                    onClick={() => exit('finish_game')}
+                    onClick={() => { setPendingStart('final'); exit('finish_game'); }}
                     disabled={!ready}
                     className="paper-btn shrink-0 bg-[#d6b25e] text-stone-900 py-3 font-black text-[14px] tracking-[.06em] uppercase disabled:opacity-50"
                   >

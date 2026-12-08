@@ -17,21 +17,28 @@ import BriefingModal from "./components/modals/BriefingModal";
 import ElectionModal from "./components/modals/ElectionModal";
 import UtilityInterventionOverlay from "./components/modals/UtilityInterventionOverlay";
 import AcademicDebriefOverlay from "./components/modals/AcademicDebriefOverlay";
+import CommencingTerm, { COMMENCING_MS } from "./components/CommencingTerm";
+import { peekPendingStart } from "./utils/pendingStart";
 
 /** The per-term debriefs are off (Dec 2026): the morning paper, the utility intro and
  * reveals, and press question 3 now teach what they did. The game still passes through
- * the debrief phase (that is how the paper hands over to the next term), but it is
- * resolved at once. Set true to bring the debriefs back. */
+ * the debrief phase (that is how the paper hands over), but it is resolved at once:
+ * straight into the next term (after "Commencing Term", as the level select used to
+ * play it), or the final debrief, or the level select. Set true to bring them back. */
 const LEVEL_DEBRIEFS = false;
 
-function SkipDebrief({ onDone }: { onDone: () => void }) {
+function SkipDebrief({ onDone, commencing }: { onDone: () => void; commencing: boolean }) {
   const done = useRef(onDone);
   useEffect(() => { done.current = onDone; });
   useEffect(() => {
-    const t = setTimeout(() => done.current(), 50);
+    const t = setTimeout(() => done.current(), commencing ? COMMENCING_MS : 50);
     return () => clearTimeout(t);
-  }, []);
-  return <motion.div exit={{ opacity: 0 }} />;
+  }, [commencing]);
+  return (
+    <motion.div exit={{ opacity: 0 }} className="fixed inset-0 z-[9999] desk-wood">
+      {commencing && <CommencingTerm />}
+    </motion.div>
+  );
 }
 import FinalDebriefModal from "./components/modals/FinalDebriefModal";
 import { ModalOverlay } from "./components/modals/SharedModalComponents";
@@ -274,7 +281,11 @@ function GameApp() {
                   {game.gamePhase === GamePhase.AcademicDebrief && (
                     LEVEL_DEBRIEFS
                       ? <AcademicDebriefOverlay key="academic-debrief" />
-                      : <SkipDebrief key="academic-debrief" onDone={game.resolveAcademicDebrief} />
+                      : <SkipDebrief
+                          key="academic-debrief"
+                          onDone={game.resolveAcademicDebrief}
+                          commencing={(() => { const next = peekPendingStart(); return next !== null && next !== 'final' && !game.levelOpensWithIntermission(next); })()}
+                        />
                   )}
 
                   {game.gamePhase === GamePhase.Debrief && (
