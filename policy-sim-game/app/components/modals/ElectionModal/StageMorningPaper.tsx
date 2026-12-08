@@ -9,7 +9,7 @@ import { useGame } from '../../../context/GameStateContext';
 import { PM_TONES } from '../../desk/deskTheme';
 import { makePoll, formatPollRange, POLL_HALF_WIDTH_FINAL, POLL_HALF_WIDTH_POLLING_DAY, WIN_THRESHOLD } from '../../../utils/polls';
 import PMFigure from './PMFigure';
-import BlockHistogram, { blockUnit, type SpreadStats } from '../../paper/BlockHistogram';
+import BlockHistogram, { blockRows, blockUnit, type SpreadStats } from '../../paper/BlockHistogram';
 import RunnersAndRiders, { JUDGED, type RunnerEntry } from '../../paper/RunnersAndRiders';
 import { setPendingStart } from '../../../utils/pendingStart';
 import { buildTermTimeline } from './StageTermSummary';
@@ -97,9 +97,10 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
   const viewW = useSyncExternalStore(subscribeResize, getViewW, () => STAGE_W);
   const viewH = useSyncExternalStore(subscribeResize, getViewH, () => STAGE_H);
 
-  // ── Paging (one page in focus; turning forward into a spread flips one leaf) ──
+  // ── Paging (one page in focus; moving into another spread turns one leaf,
+  // forwards or, going back, the same turn in reverse) ──
   const [st, setSt] = useState(0);
-  const [fwd, setFwd] = useState(true);
+  const [turn, setTurn] = useState<{ dir: 1 | -1; from: number }>({ dir: 1, from: 0 });
   const [turnKey, setTurnKey] = useState(0);
   const [readySt, setReadySt] = useState<number | null>(null);
   const stageShownAt = useRef(0);
@@ -132,7 +133,7 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
     if (n > st && !ready) return;
     const t = timing();
     onNavigate(PAGE_STAGES[st], PAGE_STAGES[n], n > st ? 'continue' : 'back', t.msOnStage, t.msAfterUnlock);
-    setFwd(n > st);
+    setTurn({ dir: n > st ? 1 : -1, from: st });
     setTurnKey((k) => k + 1);
     setSt(n);
   };
@@ -145,14 +146,19 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
   const LEFT = 0, RIGHT = 640;
   const spreadOf = (x: number) => (x === 0 ? 0 : Math.ceil(x / 2));
   const cur = spreadOf(st);
-  const turning = fwd && st % 2 === 1;
+  // Turning: the last move crossed into another spread. Forwards, the old right
+  // page lifts off its spine and lands as the new left page; backwards, the old
+  // left page lifts and lands as the new right page (the same leaf, reversed).
+  const fromSpread = spreadOf(turn.from);
+  const turning = fromSpread !== cur;
   const page = (n: number) => {
     const sp = n === 1 ? 0 : Math.floor(n / 2);
     const side = n % 2 === 1 ? RIGHT : LEFT;
-    const old = turning && sp === cur - 1, fresh = turning && sp === cur;
-    const oldRight = old && side === RIGHT, newLeft = fresh && side === LEFT;
-    const anim = oldRight ? 'paper-leafF' : newLeft ? 'paper-leafB' : '';
-    const z = oldRight ? 5 : newLeft ? 4 : fresh ? 2 : old ? 1 : 2;
+    const old = turning && sp === fromSpread, fresh = turning && sp === cur;
+    const lifts = old && side === (turn.dir > 0 ? RIGHT : LEFT);
+    const lands = fresh && side === (turn.dir > 0 ? LEFT : RIGHT);
+    const anim = lifts ? (turn.dir > 0 ? 'paper-leafF' : 'paper-leafBr') : lands ? (turn.dir > 0 ? 'paper-leafB' : 'paper-leafFr') : '';
+    const z = lifts ? 5 : lands ? 4 : fresh ? 2 : old ? 1 : 2;
     const focus = st === 0 ? n === 1 : n === st + 1;
     return {
       key: anim ? `p${n}-turn-${turnKey}` : `p${n}`,
@@ -214,6 +220,10 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finalPopulation, currentCycle]);
   const unit = blockUnit(Math.max(1, ...term.startCounts, ...term.endCounts));
+  // Both charts just tall enough for the tallest column of either, so the blocks can be bigger
+  const chartRows = blockRows([...term.startCounts, ...term.endCounts], unit);
+  // Blocks as big as fit in the height the stats panel beside each chart already takes (~141px for blocks + labels)
+  const chartBlock = Math.max(10, Math.min(16, Math.floor((141 - 24) / chartRows - 1.5)));
   // The gained / lost bars: full width = 1.5 LS (the largest group change is shown to that scale)
   const groupScale = Math.max(1.5, ...term.groups.map((g) => Math.abs(g.d)));
 
@@ -404,7 +414,7 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
                       <span className="paper-cap text-stone-500">{c.label}</span>
                       {c.ghost && <span className="text-[11.5px] text-stone-700">Dashed: the start of the term</span>}
                     </div>
-                    <BlockHistogram counts={c.counts} ghost={c.ghost} unit={unit} stats={c.s} />
+                    <BlockHistogram counts={c.counts} ghost={c.ghost} unit={unit} stats={c.s} block={chartBlock} rows={chartRows} />
                   </div>
                   <StatsPanel s={c.s} prev={c.prev} />
                 </div>

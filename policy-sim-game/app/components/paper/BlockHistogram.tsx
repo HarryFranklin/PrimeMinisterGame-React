@@ -15,6 +15,11 @@ export function blockUnit(maxCount: number) {
   return UNITS.find((u) => Math.ceil(blocksFor(maxCount, u) / 2) <= MAX_ROWS) ?? UNITS[UNITS.length - 1];
 }
 
+/** Rows of two needed for the tallest of these columns (for `rows`, so charts drawn together share a height). */
+export function blockRows(counts: number[], unit: number) {
+  return Math.max(1, ...counts.map((c) => Math.ceil(blocksFor(c, unit) / 2)));
+}
+
 /** The game's block face: frown at 0–3, flat at 4–6, smile at 7–10. */
 function Face({ ls, size = S }: { ls: number; size?: number }) {
   const mouth = ls <= 3 ? 'M3.6 8.5 Q6 6.3 8.4 8.5' : ls <= 6 ? 'M3.6 7.7 L8.4 7.7' : 'M3.6 7.2 Q6 9.6 8.4 7.2';
@@ -36,30 +41,33 @@ export interface SpreadStats { avg: number; min: number; max: number; q1: number
  * (dotted) and, in a strip above, the spread: lowest to highest, with the middle half thick.
  * `ghost` (the start of the term) is drawn as a dashed outline per column.
  */
-export default function BlockHistogram({ counts, ghost = null, unit, stats, marker = null, block = S, spread = true }: {
+export default function BlockHistogram({ counts, ghost = null, unit, stats, marker = null, block = S, spread = true, rows: rowsTall }: {
   counts: number[]; ghost?: number[] | null; unit: number; stats: SpreadStats;
   /** An extra labelled line, e.g. the player's own score on the LS intro. */
   marker?: { value: number; label: string; color: string } | null;
   /** Block size in px (the newspaper uses 10) and whether to draw the spread strip. */
   block?: number;
   spread?: boolean;
+  /** Rows of blocks the chart is tall enough for (default MAX_ROWS), plus 24px above for the labels. */
+  rows?: number;
 }) {
   const pitch = block + GAP;
   const big = block >= 16;
   const lab = big ? 12 : 9.5;
-  const H = MAX_ROWS * pitch;
+  const H = rowsTall !== undefined ? rowsTall * pitch + 24 : MAX_ROWS * pitch;
   const x = (v: number) => `${((v + 0.5) / 11) * 100}%`;
   const w = (a: number, b: number) => `${((b - a) / 11) * 100}%`;
   return (
     <div className="flex flex-col gap-[3px] min-w-0">
       {/* Spread: lowest to highest, the middle half thick */}
       {spread && (
-      <div className="relative h-[20px] mb-[2px]">
-        <span className="paper-cap absolute left-0 top-[4px] text-[9.5px] text-stone-500">Spread</span>
-        <div className="absolute top-[9px] border-t-2 border-stone-900" style={{ left: x(stats.min), width: w(stats.min, stats.max) }} />
-        <div className="absolute top-[5px] h-[10px] border-l-2 border-stone-900" style={{ left: x(stats.min) }} />
-        <div className="absolute top-[5px] h-[10px] border-l-2 border-stone-900" style={{ left: x(stats.max) }} />
-        <div className="absolute top-[6px] h-[8px] bg-stone-900" style={{ left: x(stats.q1), width: `max(${w(stats.q1, stats.q3)}, 3px)` }} />
+      <div className="relative h-[24px] mb-[2px]">
+        {/* Label on its own line, so a spread that starts at 0 doesn't run through it */}
+        <span className="paper-cap absolute left-0 top-0 text-stone-500" style={{ fontSize: lab }}>Spread</span>
+        <div className="absolute top-[17px] border-t-2 border-stone-900" style={{ left: x(stats.min), width: w(stats.min, stats.max) }} />
+        <div className="absolute top-[13px] h-[10px] border-l-2 border-stone-900" style={{ left: x(stats.min) }} />
+        <div className="absolute top-[13px] h-[10px] border-l-2 border-stone-900" style={{ left: x(stats.max) }} />
+        <div className="absolute top-[14px] h-[8px] bg-stone-900" style={{ left: x(stats.q1), width: `max(${w(stats.q1, stats.q3)}, 3px)` }} />
       </div>
       )}
       <div className="relative grid grid-cols-11 gap-[2px] border-b-[1.5px] border-stone-900">
