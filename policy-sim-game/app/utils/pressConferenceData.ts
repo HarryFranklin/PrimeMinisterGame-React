@@ -1,6 +1,7 @@
 import { ElectionCycle } from './types';
 import { MEASURES } from '@study';
 import { MEASURE_OF } from './measureIds';
+import { WelfareMetrics } from './WelfareMetrics';
 
 export interface PressPerson {
   name: string;
@@ -33,6 +34,8 @@ export const getRandomPressPerson = (): PressPerson =>
 export interface PressPair {
   first: PressPerson;
   second: PressPerson;
+  /** Asks question 3 (the two towns), from the same side as the first. */
+  third: PressPerson;
   firstOnLeft: boolean;
 }
 
@@ -40,7 +43,9 @@ export const getPressPair = (): PressPair => {
   const a = Math.floor(Math.random() * PRESS_PEOPLE.length);
   let b = Math.floor(Math.random() * (PRESS_PEOPLE.length - 1));
   if (b >= a) b += 1;
-  return { first: PRESS_PEOPLE[a], second: PRESS_PEOPLE[b], firstOnLeft: Math.random() < 0.5 };
+  const rest = PRESS_PEOPLE.filter((_, i) => i !== a && i !== b);
+  const third = rest[Math.floor(Math.random() * rest.length)];
+  return { first: PRESS_PEOPLE[a], second: PRESS_PEOPLE[b], third, firstOnLeft: Math.random() < 0.5 };
 };
 
 interface MetricQuestionOption {
@@ -104,5 +109,69 @@ export function buildMetricQuestion(cycle: ElectionCycle): MetricQuestion {
     prompt: "You've led your government according to a specific measure of success this term. Which of these best describes what you were actually optimising for?",
     options: rotated,
     correctIndex,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Question 3 (Dec 2026): two towns, one chart each — "by the measure you were
+// judged on, which town is doing better?". Replaces the Level 1 debrief's
+// "same average, different towns" guess, in-world, for every term.
+// The right answer is worked out from the measure itself (reference curves),
+// not typed in, so it stays right if the curves change.
+// ---------------------------------------------------------------------------
+
+/** Each town: people at LS 0–10, one block per 1,000 residents. */
+const TOWN_PAIRS: Record<ElectionCycle, [number[], number[]]> = {
+  // Town B is Town A with half the people: the same average.
+  [ElectionCycle.Benthamite]: [[0, 0, 0, 2, 2, 4, 6, 4, 4, 2, 0], [0, 0, 0, 1, 1, 2, 3, 2, 2, 1, 0]],
+  // A: higher average, one resident at 1. B: lower average, nobody below 4.
+  [ElectionCycle.Rawlsian]: [[0, 1, 0, 0, 0, 1, 2, 3, 3, 2, 0], [0, 0, 0, 0, 3, 4, 3, 2, 0, 0, 0]],
+  // The same two towns in Terms 3 and 4, on purpose: the two utility measures pick differently.
+  // A: everyone at 5–6. B: higher average, but two residents at 2.
+  [ElectionCycle.SocietalUtility]: [[0, 0, 0, 0, 0, 6, 6, 0, 0, 0, 0], [0, 0, 2, 0, 0, 0, 0, 0, 10, 0, 0]],
+  [ElectionCycle.PersonalUtility]: [[0, 0, 0, 0, 0, 6, 6, 0, 0, 0, 0], [0, 0, 2, 0, 0, 0, 0, 0, 10, 0, 0]],
+};
+
+/** A town's score on this term's measure (LS for the first two; utility, 0–10, for the others). */
+export function townScore(counts: number[], cycle: ElectionCycle): number {
+  const people = counts.flatMap((n, ls) => Array<number>(n).fill(ls));
+  if (cycle === ElectionCycle.Rawlsian) return Math.min(...people);
+  const value = (ls: number) =>
+    cycle === ElectionCycle.SocietalUtility ? WelfareMetrics.getUtility(ls, 'societal')
+      : cycle === ElectionCycle.PersonalUtility ? WelfareMetrics.getUtility(ls, 'personal')
+        : ls;
+  return people.reduce((t, ls) => t + value(ls), 0) / people.length;
+}
+
+/** Why the right answer is right, shown once the answer is marked. */
+const TOWN_WHY: Record<ElectionCycle, string> = {
+  [ElectionCycle.Benthamite]: 'The same. Town B is Town A with half the people, so its average is exactly the same. The average doesn’t depend on how many people there are.',
+  [ElectionCycle.Rawlsian]: 'Town B. Its worst-off resident is at 4. Town A has someone at 1, and that is all this measure looks at, however well everyone else is doing.',
+  [ElectionCycle.SocietalUtility]: 'Town A. Town B has the higher average, but its two residents at 2 count heavily when people judge as they do for others. Nobody in Town A is near the bottom.',
+  [ElectionCycle.PersonalUtility]: 'Town B. With less weight on the bottom than in Term 3, ten residents at 8 outweigh the two at 2. In Term 3, the same two towns went the other way.',
+};
+
+export interface TownQuestion {
+  towns: { label: string; counts: number[] }[];
+  options: { text: string; correct: boolean; pick: 'A' | 'B' | 'same' }[];
+  correctIndex: number;
+  why: string;
+}
+
+export function buildTownQuestion(cycle: ElectionCycle): TownQuestion {
+  const [a, b] = TOWN_PAIRS[cycle];
+  const sa = townScore(a, cycle);
+  const sb = townScore(b, cycle);
+  const right: 'A' | 'B' | 'same' = Math.abs(sa - sb) < 0.005 ? 'same' : sa > sb ? 'A' : 'B';
+  const options = [
+    { text: 'Town A is doing better.', pick: 'A' as const },
+    { text: 'Town B is doing better.', pick: 'B' as const },
+    { text: 'They’re doing equally well.', pick: 'same' as const },
+  ].map((o) => ({ ...o, correct: o.pick === right }));
+  return {
+    towns: [{ label: 'Town A', counts: a }, { label: 'Town B', counts: b }],
+    options,
+    correctIndex: options.findIndex((o) => o.correct),
+    why: TOWN_WHY[cycle],
   };
 }

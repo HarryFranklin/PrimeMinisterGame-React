@@ -17,6 +17,8 @@ import { FRAMEWORK_RULES, TURNS_PER_CYCLE } from '../utils/frameworkRules';
 
 
 const PENDING_DEBRIEF_KEY = 'pending_debrief_v1';
+/** Show the academic debrief between terms. Off since Dec 2026 (see requestAcademicDebrief). */
+const LEVEL_DEBRIEFS = false;
 
 const calculateAverage = (pop: Respondent[]): number => {
   return pop.length > 0 ? pop.reduce((sum, r) => sum + r.currentLS, 0) / pop.length : 0;
@@ -640,6 +642,10 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
       handleResetCycle(outcome);
       return;
     }
+    // Dec 2026: the per-term debriefs are gone (the morning paper, the utility intro and
+    // reveals, and press question 3 now teach what they did), so moving on goes straight
+    // to the next term. LEVEL_DEBRIEFS brings them back.
+    if (!LEVEL_DEBRIEFS) { handleCompleteTerm(); return; }
     try { localStorage.setItem(PENDING_DEBRIEF_KEY, JSON.stringify({ type, outcome })); } catch { /* ignore */ }
     setGamePhase(GamePhase.AcademicDebrief);
   }, [handleResetCycle, handleCompleteTerm]);

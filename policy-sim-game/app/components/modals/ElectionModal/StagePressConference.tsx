@@ -5,7 +5,8 @@ import { ElectionCycle, TurnHistory } from '../../../utils/types';
 import { availablePolicies } from '../../../data/policies';
 import { useTypewriter } from '../../../hooks/useTypewriter';
 import { useAnimatedNumber } from '../../../hooks/useAnimatedNumber';
-import { getPressPair, buildMetricQuestion } from '../../../utils/pressConferenceData';
+import { getPressPair, buildMetricQuestion, buildTownQuestion } from '../../../utils/pressConferenceData';
+import BlockHistogram, { blockRows } from '../../paper/BlockHistogram';
 import { getPMProfile } from '../../../utils/pmProfiles';
 import { track } from '../../../client/telemetry';
 import { useTypewriterTelemetry } from '../../../client/hooks';
@@ -37,6 +38,13 @@ export interface PressSummary {
 }
 
 const SCORE_DELTA = 5;
+
+/** Average, lowest, highest and middle half of a town drawn as counts at LS 0–10 (for its block chart). */
+function townStats(counts: number[]) {
+  const v = counts.flatMap((n, ls) => Array<number>(n).fill(ls));
+  const q = (f: number) => v[Math.min(v.length - 1, Math.floor(f * v.length))];
+  return { avg: v.reduce((t, x) => t + x, 0) / v.length, min: v[0], max: v[v.length - 1], q1: q(0.25), q3: q(0.75) };
+}
 
 interface AnswerOption {
   text: string;
@@ -116,7 +124,14 @@ const Q2_OPENERS = {
   afterWrong: "That's not how I remember it, Prime Minister. But of everything you enacted this term, which policy do you think was most impactful for ordinary people?",
 };
 
-const getClosingLine = (correctCount: number, tier: ApprovalTier): string => {
+const Q3_OPENERS = {
+  afterCorrect: "One last one, Prime Minister. Two towns, A and B. By the measure you were judged on this term, which town is doing better?",
+  afterWrong: "Let's try another, Prime Minister. Two towns, A and B. By the measure you were judged on this term, which town is doing better?",
+};
+
+/** The closing lines were written for two questions: with three, "2" means all right and "1" some right. */
+const getClosingLine = (correctRaw: number, total: number, tier: ApprovalTier): string => {
+  const correctCount = correctRaw >= total ? 2 : correctRaw === 0 ? 0 : 1;
   if (tier === 'comfortable') {
     if (correctCount === 2) return "Brilliant work out there, Prime Minister. You absolutely smashed it. That just cements our lead even further.";
     if (correctCount === 1) return "A bit of a mixed bag today, Prime Minister, but frankly, with our current polling, we can afford a minor slip-up.";
@@ -140,7 +155,7 @@ const getClosingLine = (correctCount: number, tier: ApprovalTier): string => {
 // makes sense coming from someone on the PM's own team.
 const AIDE_REACTION = { name: "Chief of Staff", outlet: "Backstage, Off the Record" };
 
-type Phase = 'q1' | 'q2' | 'summary';
+type Phase = 'q1' | 'q2' | 'q3' | 'summary';
 
 // Window size, for scaling the 1440 × 900 scene to cover the screen.
 const subscribeResize = (cb: () => void) => {
@@ -179,6 +194,7 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
   const [phase, setPhase] = useState<Phase>('q1');
   const [q1Selected, setQ1Selected] = useState<number | null>(null);
   const [q2Selected, setQ2Selected] = useState<number | null>(null);
+  const [q3Selected, setQ3Selected] = useState<number | null>(null);
   const [concluded, setConcluded] = useState(false);
   // The PM reads the chosen answer out loud; only then is it marked, approval
   // moves, and (if it was wrong) the press react.
@@ -192,6 +208,8 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
   const tier = useMemo(() => getApprovalTier(approvalRating), [approvalRating]);
   const q1 = useMemo(() => buildMetricQuestion(currentCycle), [currentCycle]);
   const q2 = useMemo(() => buildPolicyQuestion(history), [history]);
+  const q3 = useMemo(() => buildTownQuestion(currentCycle), [currentCycle]);
+  const asked = q2 ? 3 : 2;
 
   // After an answer, a "Polls up / down" chip flies from the PM to the polls box; when it lands
   // the box pulses and the poll moves (slowly, red while falling, green while rising).
@@ -224,7 +242,9 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
       ? Q1_OPENERS[tier]
       : phase === 'q2' && q2 !== null
       ? (q1Selected === q1.correctIndex ? Q2_OPENERS.afterCorrect : Q2_OPENERS.afterWrong)
-      : getClosingLine(finalCorrectCountRef.current, tier);
+      : phase === 'q3'
+      ? ((q2 ? q2Selected === q2.correctIndex : q1Selected === q1.correctIndex) ? Q3_OPENERS.afterCorrect : Q3_OPENERS.afterWrong)
+      : getClosingLine(finalCorrectCountRef.current, asked, tier);
 
   // Slowed down typing to 35ms per character for readability
   const { displayedText, isTyping, isComplete, skip } = useTypewriter(currentPrompt, 35, introSequence >= 1);
@@ -278,6 +298,9 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
     if (q2 && q2Selected !== null) {
       questions.push({ who: pressPair.second.name, outlet: pressPair.second.outlet, ask: 'which bill did the most for ordinary people', said: q2.options[q2Selected].text, correct: q2Selected === q2.correctIndex, answer: q2.options[q2.correctIndex].text });
     }
+    if (q3Selected !== null) {
+      questions.push({ who: pressPair.third.name, outlet: pressPair.third.outlet, ask: 'which of two towns was doing better', said: q3.options[q3Selected].text, correct: q3Selected === q3.correctIndex, answer: q3.options[q3.correctIndex].text });
+    }
     onSummary({ questions, startApproval });
   }, [phase]);
 
@@ -297,7 +320,7 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
       text_was_skipped: skipInfo.was_skipped,
     });
     // The PM says it out loud first; the mark, approval change and next question follow
-    setSaid({ text: q1.options[index].text, correct: isCorrect, next: q2 ? 'q2' : 'summary' });
+    setSaid({ text: q1.options[index].text, correct: isCorrect, next: q2 ? 'q2' : 'q3' });
   };
 
   const handleAnswerQ2 = (index: number) => {
@@ -322,7 +345,23 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
       text_was_skipped: skipInfo.was_skipped,
       picked_unenacted_policy: pickedUnenacted,
     });
-    setSaid({ text: chosenOption.text, correct: isCorrect, next: 'summary' });
+    setSaid({ text: chosenOption.text, correct: isCorrect, next: 'q3' });
+  };
+
+  const handleAnswerQ3 = (index: number) => {
+    if (q3Selected !== null) return;
+    setQ3Selected(index);
+    const isCorrect = index === q3.correctIndex;
+    if (isCorrect) finalCorrectCountRef.current += 1;
+    const skipInfo = tw.getSkipInfo();
+    track('press_q3_answered', {
+      cycle: ElectionCycle[currentCycle],
+      answer_given: q3.options[index].pick,
+      correct: isCorrect,
+      time_to_answer_ms: questionReadyAt.current ? Date.now() - questionReadyAt.current : 0,
+      text_was_skipped: skipInfo.was_skipped,
+    });
+    setSaid({ text: q3.options[index].text, correct: isCorrect, next: 'summary' });
   };
 
   // Backstage, the Chief of Staff has their say; 4 s later the conference is
@@ -351,7 +390,7 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
   const offY = (viewH - STAGE_H * scale) / 2;
 
   const backstage = phase === 'summary';
-  const asking = phase === 'q2' ? pressPair.second : pressPair.first;
+  const asking = phase === 'q2' ? pressPair.second : phase === 'q3' ? pressPair.third : pressPair.first;
   const askOnLeft = phase === 'q2' ? !pressPair.firstOnLeft : pressPair.firstOnLeft;
   const askerIndex = backstage ? null : askOnLeft ? ASKER_LEFT : ASKER_RIGHT;
   const speaker = backstage ? AIDE_REACTION : asking;
@@ -368,7 +407,7 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
   const pollNowBand = makePoll(shownApproval, backstage ? POLL_HALF_WIDTH_FINAL : POLL_HALF_WIDTH_POLLING_DAY, pollError);
   const pollThisMorning = makePoll(startApproval, POLL_HALF_WIDTH_POLLING_DAY, pollError);
   const finalPoll = makePoll(approvalRating, POLL_HALF_WIDTH_FINAL, pollError);
-  const correctSoFar = (q1Selected === q1.correctIndex ? 1 : 0) + (q2 && q2Selected === q2.correctIndex ? 1 : 0);
+  const correctSoFar = (q1Selected === q1.correctIndex ? 1 : 0) + (q2 && q2Selected === q2.correctIndex ? 1 : 0) + (q3Selected === q3.correctIndex ? 1 : 0);
   // Questions come from low down, just above whoever is asking
   const askerTagTop = askerIndex === null ? 0 : offY + (CROWD_SPOTS[askerIndex][1] - 34) * scale;
   const bubbleBottom = viewH - askerTagTop + 26;
@@ -548,6 +587,42 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
           )}
         </AnimatePresence>
 
+        {/* Question 3: the journalist holds up two towns' charts (opposite side to their bubble) */}
+        <AnimatePresence>
+          {phase === 'q3' && introSequence >= 1 && (() => {
+            const cardW = Math.min(620, viewW / 2 - 60 - margin);
+            const rows = blockRows(q3.towns.flatMap((t) => t.counts), 1);
+            const marked = q3Selected !== null && revealed;
+            return (
+              <motion.div
+                key="towns"
+                initial={{ opacity: 0, y: 30, rotate: askOnLeft ? 3 : -3 }}
+                animate={{ opacity: 1, y: 0, rotate: askOnLeft ? 1 : -1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.5, ease: [0.2, 0.8, 0.25, 1] }}
+                className="absolute bg-[#faf6ec] text-stone-900 px-5 pt-4 pb-4 shadow-[0_24px_50px_rgba(0,0,0,.6)] flex flex-col gap-2.5"
+                style={{ top: 190, width: cardW, ...(askOnLeft ? { right: margin } : { left: margin }) }}
+              >
+                <div className="flex justify-between border-b-2 border-stone-900 pb-1 text-[12px] font-extrabold tracking-[.14em] uppercase text-[#7c5a1d]">
+                  <span>{pressPair.third.outlet}</span><span>Two towns</span>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  {q3.towns.map((t, i) => (
+                    <div key={t.label} className="flex flex-col gap-1 min-w-0" style={{ outline: marked && (q3.options[q3.correctIndex].pick === 'same' || q3.correctIndex === i) ? '3px solid #22c55e' : 'none', outlineOffset: 4, borderRadius: 4 }}>
+                      <span className="font-display font-black text-[20px] leading-none">{t.label}</span>
+                      <BlockHistogram counts={t.counts} unit={1} stats={townStats(t.counts)} block={10} spread={false} rows={rows} lines={marked} />
+                    </div>
+                  ))}
+                </div>
+                <span className="text-[12px] text-stone-600">Each block is 1,000 residents.</span>
+                {marked && (
+                  <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="m-0 text-[15px] leading-snug font-semibold">{q3.why}</motion.p>
+                )}
+              </motion.div>
+            );
+          })()}
+        </AnimatePresence>
+
         {/* Your answers - only once the question has been asked in full */}
         <div className="absolute left-[2.5vw] right-[2.5vw] bottom-[3vh]">
           <AnimatePresence mode="wait">
@@ -560,6 +635,12 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
             {introSequence >= 1 && isComplete && phase === 'q2' && q2 && (
               <motion.div key="q2" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
                 {renderOptions(q2.options, q2Selected, handleAnswerQ2, true)}
+              </motion.div>
+            )}
+
+            {introSequence >= 1 && isComplete && phase === 'q3' && (
+              <motion.div key="q3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
+                {renderOptions(q3.options, q3Selected, handleAnswerQ3, true)}
               </motion.div>
             )}
           </AnimatePresence>
@@ -611,7 +692,7 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
               </div>
               <div className="flex flex-col gap-0.5">
                 <span className="text-[12px] font-extrabold tracking-[.14em] uppercase text-stone-500">Your press answers</span>
-                <span className="text-[21px] font-black">{correctSoFar} of {q2 ? 2 : 1} correct</span>
+                <span className="text-[21px] font-black">{correctSoFar} of {asked} correct</span>
               </div>
             </div>
             <span className="font-hand text-[28px] text-[#1e3a8a] -rotate-[1.5deg]">{SCRIBBLE[finalPoll.status]}</span>

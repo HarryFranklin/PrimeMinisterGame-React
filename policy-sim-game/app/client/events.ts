@@ -322,6 +322,18 @@ export type TelemetryEvent =
       };
     }
   | {
+      /** Question 3 (Dec 2026): two towns, "which is doing better by your measure?" */
+      event: "press_q3_answered";
+      payload: {
+        cycle: string;
+        /** 'A', 'B' or 'same' */
+        answer_given: string;
+        correct: boolean;
+        time_to_answer_ms: number;
+        text_was_skipped: boolean;
+      };
+    }
+  | {
       event: "press_conference_completed";
       payload: {
         cycle: string;

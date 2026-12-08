@@ -41,7 +41,7 @@ export interface SpreadStats { avg: number; min: number; max: number; q1: number
  * (dotted) and, in a strip above, the spread: lowest to highest, with the middle half thick.
  * `ghost` (the start of the term) is drawn as a dashed outline per column.
  */
-export default function BlockHistogram({ counts, ghost = null, unit, stats, marker = null, block = S, spread = true, rows: rowsTall }: {
+export default function BlockHistogram({ counts, ghost = null, unit, stats, marker = null, block = S, spread = true, rows: rowsTall, lines = true }: {
   counts: number[]; ghost?: number[] | null; unit: number; stats: SpreadStats;
   /** An extra labelled line, e.g. the player's own score on the LS intro. */
   marker?: { value: number; label: string; color: string } | null;
@@ -50,6 +50,8 @@ export default function BlockHistogram({ counts, ghost = null, unit, stats, mark
   spread?: boolean;
   /** Rows of blocks the chart is tall enough for (default MAX_ROWS), plus 24px above for the labels. */
   rows?: number;
+  /** Draw the average and worst-off lines (off to hide the answer to a question about them). */
+  lines?: boolean;
 }) {
   const pitch = block + GAP;
   const big = block >= 16;
@@ -86,10 +88,12 @@ export default function BlockHistogram({ counts, ghost = null, unit, stats, mark
             </div>
           );
         })}
+        {lines && <>
         <div className="absolute top-0 bottom-0 border-l-2 border-stone-900" style={{ left: x(stats.avg) }} />
         <span className="paper-cap absolute top-0" style={{ fontSize: lab, left: `calc(${x(stats.avg)} + 4px)` }}>average</span>
         <div className="absolute top-0 bottom-0 border-l-2 border-dotted border-[#b45309]" style={{ left: x(stats.min) }} />
         <span className="paper-cap absolute text-[#b45309]" style={{ fontSize: lab, top: big ? 16 : 12, left: `calc(${x(stats.min)} + 4px)` }}>worst-off</span>
+        </>}
         {marker && <>
           <div className="absolute top-0 bottom-0 border-l-[3px]" style={{ left: x(marker.value), borderColor: marker.color }} />
           <span className="paper-cap absolute px-0.5" style={{ fontSize: big ? 13 : 11, top: big ? 34 : 24, left: x(marker.value), transform: marker.value < stats.avg ? 'translateX(calc(-100% - 5px))' : 'translateX(5px)', color: marker.color, background: 'rgba(239,231,211,.9)' }}>{marker.label}</span>

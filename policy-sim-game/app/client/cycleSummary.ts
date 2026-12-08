@@ -92,6 +92,7 @@ export interface CycleSummary {
 
   press_conf_q1_correct: boolean | null;
   press_conf_q2_correct: boolean | null;
+  press_conf_q3_correct: boolean | null;
   press_conf_non_chosen_policy_chosen: boolean | null;
   /** out of 2 - null if the press conference never happened this attempt */
   
@@ -383,6 +384,7 @@ function buildScreens(events: LoggedEvent[], t0: number): Record<string, number 
   const briefingProceeded = first("briefing_proceeded");
   const q1 = first("press_q1_answered");
   const q2 = first("press_q2_answered");
+  const q3 = first("press_q3_answered");
   const reveals = all("academic_debrief_revealed");
   const academicContinue = last("academic_debrief_continue_clicked");
   const feedbackPolicies = all("electorate_feedback_policy_clicked").map((e) => String(e.payload?.policy_id));
@@ -416,6 +418,10 @@ function buildScreens(events: LoggedEvent[], t0: number): Record<string, number 
     press_q2_time_ms: p(q2, "time_to_answer_ms"),
     press_q2_text_skipped: p(q2, "text_was_skipped"),
     press_q2_picked_unenacted: p(q2, "picked_unenacted_policy"),
+    press_q3_answer: p(q3, "answer_given"),
+    press_q3_correct: p(q3, "correct"),
+    press_q3_time_ms: p(q3, "time_to_answer_ms"),
+    press_q3_text_skipped: p(q3, "text_was_skipped"),
     press_ms: stageMs("press_conference"),
 
     term_summary_ms: stageMs("term_summary") ?? p(last("term_summary_closed"), "dwell_ms"),
@@ -475,6 +481,7 @@ export function buildCycleSummary(attemptId: string, outcome?: CycleSummary["out
   const electorateFeedback = findLast(events, "electorate_feedback_closed");
   const q1 = findFirst(events, "press_q1_answered");
   const q2 = findFirst(events, "press_q2_answered");
+  const q3 = findFirst(events, "press_q3_answered");
   const academicFirstInteraction = findFirst(events, "academic_debrief_first_interaction");
   const enactedReviewed = findFirst(events, "enacted_policies_reviewed");
 
@@ -526,6 +533,7 @@ export function buildCycleSummary(attemptId: string, outcome?: CycleSummary["out
 
     press_conf_q1_correct: q1 ? !!q1.payload?.correct : null,
     press_conf_q2_correct: q2 ? !!q2.payload?.correct : null,
+    press_conf_q3_correct: q3 ? !!q3.payload?.correct : null,
     press_conf_non_chosen_policy_chosen: q2 ? !!q2.payload?.picked_unenacted_policy : null,
 
     turns,

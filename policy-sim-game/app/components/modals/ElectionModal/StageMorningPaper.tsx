@@ -315,8 +315,8 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
   const costIt = pressStart >= WIN_THRESHOLD && approvalRating < WIN_THRESHOLD;
   const pressHeadline = swungIt ? 'The press conference won it' : costIt ? 'The press conference cost it' : 'The final press conference';
   const answered = asked === 0 ? 'took no questions'
-    : correctCount === asked ? (asked === 1 ? 'got the question right' : 'got both questions right')
-    : correctCount === 0 ? (asked === 1 ? 'got the question wrong' : 'got both questions wrong')
+    : correctCount === asked ? (asked === 1 ? 'got the question right' : asked === 2 ? 'got both questions right' : `got all ${asked} questions right`)
+    : correctCount === 0 ? (asked === 1 ? 'got the question wrong' : asked === 2 ? 'got both questions wrong' : `got all ${asked} questions wrong`)
     : `got ${correctCount} of ${asked} questions right`;
   const atCeiling = pressSwing <= 0.05 && correctCount > 0 && pressStart >= 99.95;
   const atFloor = pressSwing >= -0.05 && correctCount < asked && pressStart <= 0.05;

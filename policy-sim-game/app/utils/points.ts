@@ -6,7 +6,7 @@
  *   reelected     bonus for winning the election (approval >= 51%)
  *   perfect       bonus for 100% approval
  *   press         per correct press conference answer (answers also move approval)
- *   pressBonus    both press conference answers correct
+ *   pressBonus    every press conference answer correct (three questions since Dec 2026)
  *
  * Each term can be played once more (win or lose); the better attempt counts.
  */
@@ -25,7 +25,7 @@ export const POINTS = {
 export const SHOW_POINTS = true;
 
 /** Questions asked at each press conference. */
-export const PRESS_QUESTIONS = 2;
+export const PRESS_QUESTIONS = 3;
 
 /** Attempts allowed per term: the first, plus one optional retry. */
 export const MAX_ATTEMPTS = 2;
@@ -56,6 +56,6 @@ export function pointsBreakdown(p: TermPoints): string {
   if (p.reelected) parts.push(`${formatPoints(p.reelected)} re-elected`);
   if (p.perfect) parts.push(`${formatPoints(p.perfect)} for 100%`);
   if (p.press) parts.push(`${formatPoints(p.press)} press answers`);
-  if (p.pressBonus) parts.push(`${formatPoints(p.pressBonus)} both right`);
+  if (p.pressBonus) parts.push(`${formatPoints(p.pressBonus)} all right`);
   return `${parts.join(' + ')} = ${formatPoints(p.total)} points`;
 }

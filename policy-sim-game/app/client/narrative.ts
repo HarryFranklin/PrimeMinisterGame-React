@@ -256,6 +256,12 @@ export function formatLine(
         text: `Q2 Answered — ${p.correct ? "Correct" : "Incorrect"}${p.picked_unenacted_policy ? " (chose an un-enacted policy)" : ""} (${fmtDur(p.time_to_answer_ms)})`,
         minor: false,
       };
+    case "press_q3_answered":
+      return {
+        ts: e.ts,
+        text: `Q3 (towns) Answered — ${p.correct ? "Correct" : "Incorrect"}: ${p.answer_given} (${fmtDur(p.time_to_answer_ms)})`,
+        minor: false,
+      };
     case "press_conference_completed":
       return { ts: e.ts, text: `Press Conference Completed — ${p.correct_count} correct`, minor: false };
 
