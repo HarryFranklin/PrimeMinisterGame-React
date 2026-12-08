@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import D3Chart from '../D3Chart';
-import { AxisVariable } from '../../utils/types';
+import BlockHistogram, { blockUnit } from '../paper/BlockHistogram';
 import { loadPopulation } from '../../utils/dataLoader';
 import { track } from '../../client/telemetry';
 import { getBaselineLS } from '@study';
@@ -51,6 +50,9 @@ const TEXT = {
 };
 
 const SCALE = Array.from({ length: 11 }, (_, i) => i);
+/** How long the papers take to leave the desk before the first briefing arrives. */
+const LEAVE_MS = 750;
+const SWEEP = { x: -1100, y: 60, rotate: -14, opacity: 0, transition: { duration: 0.7, ease: [0.5, 0, 0.7, 0.4] as const } };
 
 interface LifeSatisfactionTabProps {
   onSubmit: (ls: number) => void;
@@ -71,14 +73,17 @@ export default function LifeSatisfactionTab({ onSubmit }: LifeSatisfactionTabPro
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const histogram = useMemo(() => {
-    const pop = loadPopulation();
-    return SCALE.map((i) => ({ name: i, count: pop.filter((r) => Math.round(r.currentLS) === i).length }));
+  // The citizens' scores, drawn in the newspaper's block style.
+  const chart = useMemo(() => {
+    const v = loadPopulation().map((r) => r.currentLS).sort((p, q) => p - q);
+    const counts = SCALE.map((i) => v.filter((x) => Math.round(x) === i).length);
+    const q = (f: number) => v[Math.min(v.length - 1, Math.floor(f * v.length))] ?? 0;
+    const avg = v.length ? v.reduce((a, x) => a + x, 0) / v.length : 0;
+    return { counts, unit: blockUnit(Math.max(...counts)), stats: { avg, min: v[0] ?? 0, max: v[v.length - 1] ?? 0, q1: q(0.25), q3: q(0.75) } };
   }, []);
-  const yAxisMax = useMemo(
-    () => Math.max(20, Math.ceil(Math.max(...histogram.map((h) => h.count)) / 20) * 20),
-    [histogram],
-  );
+
+  /** Continue pressed: the papers are swept off the desk, then the game moves on. */
+  const [leaving, setLeaving] = useState(false);
 
   const handleSelect = (value: number) => {
     if (ls !== null && ls !== value) changes.current += 1;
@@ -86,14 +91,15 @@ export default function LifeSatisfactionTab({ onSubmit }: LifeSatisfactionTabPro
   };
 
   const handleContinue = () => {
-    if (ls === null && !preferNot) return;
+    if (leaving || (ls === null && !preferNot)) return;
     track('life_satisfaction_submitted', {
       ls: ls ?? -1, // -1 = prefer not to say
       source: known ? 'baseline' : preferNot ? 'prefer_not' : 'asked',
       changed_answer_count: changes.current,
       dwell_ms: Date.now() - openedAt.current,
     });
-    onSubmit(ls ?? -1);
+    setLeaving(true);
+    setTimeout(() => onSubmit(ls ?? -1), LEAVE_MS);
   };
 
   const SANS = { fontFamily: 'var(--font-geist-sans)' } as const;
@@ -106,7 +112,7 @@ export default function LifeSatisfactionTab({ onSubmit }: LifeSatisfactionTabPro
       {/* The survey card every citizen fills in */}
       <motion.div
         initial={{ opacity: 0, y: 30, rotate: -4 }}
-        animate={{ opacity: 1, y: 0, rotate: -1.2 }}
+        animate={leaving ? SWEEP : { opacity: 1, y: 0, rotate: -1.2 }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
         className="absolute flex flex-col gap-3.5"
         style={{ left: 60, top: 90, width: 600, background: '#fbfaf7', color: '#1c1917', padding: '24px 30px', borderTop: `10px solid ${INK.ls}`, boxShadow: '0 24px 50px rgba(0,0,0,.55)', fontFamily: 'var(--font-text)' }}
@@ -151,9 +157,9 @@ export default function LifeSatisfactionTab({ onSubmit }: LifeSatisfactionTabPro
         {preferNot && <div className="text-[15px] italic text-stone-600">{TEXT.preferNot}</div>}
       </motion.div>
 
-      <div className="absolute" style={{ left: 330, top: 400, width: 290 }}>
+      <motion.div className="absolute" style={{ left: 330, top: 400, width: 290 }} animate={leaving ? { ...SWEEP, x: -900 } : { opacity: 1 }}>
         <PostIt from={TEXT.postItFrom} rotate={-2}>{known || preferNot ? TEXT.postItKnown : TEXT.postItAsk}</PostIt>
-      </div>
+      </motion.div>
 
       {/* The Cabinet Secretary's welcome note, once there's an answer */}
       <AnimatePresence>
@@ -161,7 +167,7 @@ export default function LifeSatisfactionTab({ onSubmit }: LifeSatisfactionTabPro
           <motion.div
             key="note"
             initial={{ opacity: 0, x: 80, rotate: 4 }}
-            animate={{ opacity: 1, x: 0, rotate: 0.6 }}
+            animate={leaving ? { ...SWEEP, x: -1500 } : { opacity: 1, x: 0, rotate: 0.6 }}
             transition={{ duration: 0.6, ease: [0.2, 0.8, 0.25, 1] }}
             className="absolute flex flex-col gap-3"
             style={{ left: 720, top: 50, width: 660, maxHeight: 820, overflowY: 'auto', background: '#efe7d3', color: '#1c1917', padding: '24px 32px', boxShadow: '0 30px 60px rgba(0,0,0,.55)', fontFamily: 'var(--font-text)' }}
@@ -174,21 +180,13 @@ export default function LifeSatisfactionTab({ onSubmit }: LifeSatisfactionTabPro
             </p>
             <div className="flex flex-col gap-1">
               <span className="text-[13px] font-extrabold" style={SANS}>{TEXT.chartTitle}</span>
-              <div className="h-48 relative">
-                <D3Chart
-                  hoverTrackId="ls_intro"
-                  plotType="1D"
-                  chartData={[]}
-                  histogramData={histogram}
-                  xAxisType={AxisVariable.LifeSatisfaction}
-                  yAxisType={AxisVariable.LifeSatisfaction}
-                  color="#78716c"
-                  visualStyle="solid"
-                  yAxisMax={yAxisMax}
-                  markers={ls !== null ? [{ value: ls, label: 'You', color: '#1d4ed8' }] : []}
-                  theme="light"
-                />
-              </div>
+              <BlockHistogram
+                counts={chart.counts}
+                unit={chart.unit}
+                stats={chart.stats}
+                marker={ls !== null ? { value: ls, label: 'You', color: '#1d4ed8' } : null}
+              />
+              <span className="text-[12px] text-stone-600" style={SANS}>One block = {chart.unit} {chart.unit === 1 ? 'citizen' : 'citizens'}.</span>
             </div>
             <p className="m-0 text-[16px] leading-[1.5]">{TEXT.context}</p>
             <p className="m-0 text-[16px] leading-[1.5]">{TEXT.policy}</p>

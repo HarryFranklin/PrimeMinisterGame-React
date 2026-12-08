@@ -36,7 +36,11 @@ export interface SpreadStats { avg: number; min: number; max: number; q1: number
  * (dotted) and, in a strip above, the spread: lowest to highest, with the middle half thick.
  * `ghost` (the start of the term) is drawn as a dashed outline per column.
  */
-export default function BlockHistogram({ counts, ghost = null, unit, stats }: { counts: number[]; ghost?: number[] | null; unit: number; stats: SpreadStats }) {
+export default function BlockHistogram({ counts, ghost = null, unit, stats, marker = null }: {
+  counts: number[]; ghost?: number[] | null; unit: number; stats: SpreadStats;
+  /** An extra labelled line, e.g. the player's own score on the LS intro. */
+  marker?: { value: number; label: string; color: string } | null;
+}) {
   const pitch = S + GAP;
   const H = MAX_ROWS * pitch;
   const x = (v: number) => `${((v + 0.5) / 11) * 100}%`;
@@ -71,6 +75,10 @@ export default function BlockHistogram({ counts, ghost = null, unit, stats }: { 
         <span className="paper-cap absolute top-0 text-[9.5px]" style={{ left: `calc(${x(stats.avg)} + 4px)` }}>average</span>
         <div className="absolute top-0 bottom-0 border-l-2 border-dotted border-[#b45309]" style={{ left: x(stats.min) }} />
         <span className="paper-cap absolute top-[12px] text-[9.5px] text-[#b45309]" style={{ left: `calc(${x(stats.min)} + 4px)` }}>worst-off</span>
+        {marker && <>
+          <div className="absolute top-0 bottom-0 border-l-[3px]" style={{ left: x(marker.value), borderColor: marker.color }} />
+          <span className="paper-cap absolute top-[24px] text-[11px] px-0.5" style={{ left: `calc(${x(marker.value)} + 4px)`, color: marker.color, background: 'rgba(239,231,211,.9)' }}>{marker.label}</span>
+        </>}
       </div>
       <div className="grid grid-cols-11 gap-[2px] text-[10.5px] font-bold text-stone-700 text-center" style={{ fontFamily: 'var(--font-geist-sans), Arial, sans-serif' }}>
         {counts.map((_, i) => <span key={i}>{i}</span>)}
