@@ -1,4 +1,5 @@
 import { ElectionCycle } from './types';
+import { MEASURES } from '@study';
 import { CYCLE_COLORS, CYCLE_TEXT_COLOR_CLASS } from './uiHelpers';
 
 export interface PMProfile {
@@ -29,9 +30,9 @@ export const PM_PROFILES: PMProfile[] = [
     cycle: ElectionCycle.Benthamite,
     name: "PM Avery Ridge",
     slogan: "Lift the average",
-    philosophy: "Maximise (0% on the scale)",
+    philosophy: MEASURES.nals.name,
     governance: "I will govern for the majority. A rising tide lifts all boats — my job is to maximise total national happiness, even if some are left behind.",
-    metric: "Maximise",
+    metric: MEASURES.nals.name,
     color: CYCLE_COLORS[ElectionCycle.Benthamite],
     colorClass: CYCLE_TEXT_COLOR_CLASS[ElectionCycle.Benthamite],
     emoji: "👩🏻",
@@ -40,9 +41,9 @@ export const PM_PROFILES: PMProfile[] = [
     cycle: ElectionCycle.Rawlsian,
     name: "PM Amara Lowe",
     slogan: "Raise the floor",
-    philosophy: "Safety Net (100% on the scale)",
+    philosophy: MEASURES.mwb.name,
     governance: "A society is judged by how it treats its most vulnerable, not its most fortunate. I will raise the floor before I ever worry about the ceiling.",
-    metric: "Safety Net",
+    metric: MEASURES.mwb.name,
     color: CYCLE_COLORS[ElectionCycle.Rawlsian],
     colorClass: CYCLE_TEXT_COLOR_CLASS[ElectionCycle.Rawlsian],
     emoji: "👩🏾",
@@ -51,9 +52,9 @@ export const PM_PROFILES: PMProfile[] = [
     cycle: ElectionCycle.SocietalUtility,
     name: "PM Eleanor Shepherd",
     slogan: "Others first",
-    philosophy: "61% Maximise / 39% Safety Net",
+    philosophy: MEASURES.nfi.name,
     governance: "When you're responsible for others, you protect them first. I'll govern by the values people hold when deciding for their fellow citizens: lift the worst-off before adding to the comfortable.",
-    metric: "61% Maximise / 39% Safety Net",
+    metric: MEASURES.nfi.name,
     color: CYCLE_COLORS[ElectionCycle.SocietalUtility],
     colorClass: CYCLE_TEXT_COLOR_CLASS[ElectionCycle.SocietalUtility],
     emoji: "🧑🏽",
@@ -62,9 +63,9 @@ export const PM_PROFILES: PMProfile[] = [
     cycle: ElectionCycle.PersonalUtility,
     name: "PM Owen Way",
     slogan: "Your life, your way",
-    philosophy: "72% Maximise / 28% Safety Net",
+    philosophy: MEASURES.nps.name,
     governance: "Nobody knows your life better than you do. I'll govern by how people value their own lives, and respect the choices they'd make for themselves.",
-    metric: "72% Maximise / 28% Safety Net",
+    metric: MEASURES.nps.name,
     color: CYCLE_COLORS[ElectionCycle.PersonalUtility],
     colorClass: CYCLE_TEXT_COLOR_CLASS[ElectionCycle.PersonalUtility],
     emoji: "👨🏿",

@@ -80,8 +80,8 @@ const getTicks = (a: AxisVariable) => [0, 2.5, 5, 7.5, 10];
 const getAxisLabel = (a: AxisVariable): string => {
   switch (a) {
     case AxisVariable.LifeSatisfaction: return 'Life Satisfaction';
-    case AxisVariable.PersonalUtility:  return 'Personal Utility';
-    case AxisVariable.SocietalFairness: return 'Societal Fairness';
+    case AxisVariable.PersonalUtility:  return 'Value (own lives)';
+    case AxisVariable.SocietalFairness: return 'Value (deciding for others)';
     default: return 'Value';
   }
 };

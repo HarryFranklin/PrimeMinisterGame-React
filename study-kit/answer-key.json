@@ -1,6 +1,6 @@
 {
   "_readme": "Correct answers for scoring (used by study-worker/scripts/score.mjs during `npm run export`, and by the worker's /results page). Kept OUTSIDE study-kit/src so it is never shipped to participants' browsers. Option letters/values match questions.ts. 'chart' items are worked out from charts.json (highest mean / highest floor / largest spread), so they follow any chart changes automatically. 'explain' = the short explanation shown to participants on their 'See my answers' page. Pilot versions (q-0.5 to q-0.8) are scored with answer-key-q0.8.json.",
-  "version": "key-0.4 (3 Dec 2026, questionnaire q-0.9; measure names in explanations updated for q-0.92, 7 Dec) – explanations are DRAFTS, please check",
+  "version": "key-0.5 (8 Dec 2026, questionnaire q-0.93: lo3_methods middle row is now nfi only; names Light/Intermediate/Full Safety Net) – explanations are DRAFTS, please check",
   "pre": {
     "numeracy": {
       "n1": {"type": "single", "correct": "c", "note": "1 in 10"},
@@ -21,21 +21,21 @@
     },
     "lo2": {
       "lo2_nals": {"type": "single", "correct": "b", "explain": "Maximise adds up everyone's life satisfaction, so every 1-point gain counts the same, whoever gets it. It doesn't look at who is worst-off or how equal people are."},
-      "lo2_mwb": {"type": "single", "correct": "c", "explain": "Safety Net only looks at the worst-off person. Gains for anyone else don't change it. Giving more weight the lower someone starts is what the utility measures (28% Safety Net and 39% Safety Net) do."},
-      "lo2_3": {"type": "chart_grid", "rows": {"benthamite": "mean", "rawlsian": "floor"}, "options": {"A": "lo2_A", "B": "lo2_B", "C": "lo2_C"}, "explain": "Maximise picks the society with the highest average (Society C, 7.6); Safety Net picks the society with the highest floor (Society A: nobody below 5)."},
-      "lo2_4": {"type": "grid", "correct": {"nals": "better", "mwb": "worse"}, "explain": "Most people gain 2 points and one person loses 1, so the average rises: Maximise says better. But the worst-off person drops from 3 to 2, so the floor falls: Safety Net says worse."}
+      "lo2_mwb": {"type": "single", "correct": "c", "explain": "Full Safety Net only looks at the worst-off person. Gains for anyone else don't change it. Giving more weight the lower someone starts is what the utility measures (Light Safety Net and Intermediate Safety Net) do."},
+      "lo2_3": {"type": "chart_grid", "rows": {"benthamite": "mean", "rawlsian": "floor"}, "options": {"A": "lo2_A", "B": "lo2_B", "C": "lo2_C"}, "explain": "Maximise picks the society with the highest average (Society C, 7.6); Full Safety Net picks the society with the highest floor (Society A: nobody below 5)."},
+      "lo2_4": {"type": "grid", "correct": {"nals": "better", "mwb": "worse"}, "explain": "Most people gain 2 points and one person loses 1, so the average rises: Maximise says better. Nobody was below 3, so that person was the worst-off; they drop to 2, so the floor falls: Full Safety Net says worse."}
     },
     "lo3": {
       "lo3_def": {"type": "single", "correct": "a", "explain": "Utility is how much a 1-point rise in life satisfaction is worth, and it can depend on where the person starts: lifting someone from 2 to 3 can be worth far more than lifting someone from 8 to 9."},
-      "lo3_methods": {"type": "grid", "correct": {"benthamite": "Y", "rawlsian": "Z", "between": "X"}, "explain": "Maximise counts every step the same (Method Y). Safety Net only counts gains for the worst-off (Method Z). 39% Safety Net and 28% Safety Net count every step but value gains lower down more (Method X)."},
+      "lo3_methods": {"type": "grid", "correct": {"benthamite": "Y", "rawlsian": "Z", "nfi": "X"}, "explain": "Maximise counts every step the same (Method Y). Full Safety Net only counts gains for the worst-off (Method Z). Intermediate Safety Net counts every step but values gains lower down more (Method X). Methods V and W are not used by any measure."},
       "lo3_3": {"type": "single", "correct": "b", "explain": "The utility values come from people's choices between hypothetical gambles: a sure outcome against a risky one. How much risk someone will accept shows how much each step up in life satisfaction is worth to them."},
-      "lo3_4": {"type": "single", "correct": "a", "explain": "For most people each extra point is worth a little less than the one before: moving up from a low score matters more than moving up from an already high one."}
+      "lo3_4": {"type": "single", "correct": "a", "explain": "For most people each extra point is worth a little less than the one before, so a rise from 7 to 8 is worth less to them than a rise from 3 to 4: moving up from a low score matters more than moving up from an already high one."}
     },
     "lo4": {
-      "lo4_src": {"type": "grid", "correct": {"personal": "own", "social": "others"}, "explain": "28% Safety Net comes from the risks people would take in their own lives. 39% Safety Net comes from the choices people make for a society, without knowing where they would fall within it."},
+      "lo4_src": {"type": "grid", "correct": {"personal": "own", "social": "others"}, "explain": "Light Safety Net comes from the risks people would take in their own lives. Intermediate Safety Net comes from the choices people make for a society, without knowing where they would fall within it."},
       "lo4_caution": {"type": "single", "correct": "c", "explain": "Most people are more cautious when deciding for others than when deciding for themselves."},
-      "lo4_tradeoff": {"type": "single", "correct": "b", "explain": "28% Safety Net puts some extra weight on the worse-off, but less than 39% Safety Net, so it is more willing to accept one person staying very low if many others gain more."},
-      "lo4_why": {"type": "single", "correct": "c", "explain": "Because people are more cautious when deciding for others, 39% Safety Net puts more weight on avoiding very low life satisfaction, so 28% Safety Net and 39% Safety Net can prefer different policies."}
+      "lo4_tradeoff": {"type": "single", "correct": "b", "explain": "Light Safety Net puts some extra weight on the worse-off, but less than Intermediate Safety Net, so it is more willing to accept one person staying very low if many others gain more."},
+      "lo4_why": {"type": "single", "correct": "c", "explain": "Because people are more cautious when deciding for others, Intermediate Safety Net puts more weight on avoiding very low life satisfaction, so Light Safety Net and Intermediate Safety Net can prefer different policies."}
     }
   }
 }

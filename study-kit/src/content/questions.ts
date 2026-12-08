@@ -15,9 +15,13 @@
 // ============================================================================
 
 import charts from './charts.json';
+import { NAMES } from './measures';
+
+// Measure names come from measures.ts, so a rename reaches the questionnaire too.
+const N = NAMES;
 
 // Every change between versions is listed in /study-kit/QUESTIONNAIRE-CHANGES.md.
-export const QUESTIONNAIRE_VERSION = 'q-0.92 (7 Dec 2026, main study draft)';
+export const QUESTIONNAIRE_VERSION = 'q-0.93 (8 Dec 2026, main study draft)';
 
 export type Condition = 'game' | 'wiki';
 export type Phase = 'pre' | 'post';
@@ -320,7 +324,8 @@ export const PRETEST: Page[] = [
         max: 10,
         lowLabel: 'Not at all satisfied',
         highLabel: 'Completely satisfied',
-        alternatives: [PREFER_NOT],
+        // Required from q-0.93 (supervisor, 8 Dec): the game places the player on its
+        // chart with this answer. The information sheet says so.
       },
     ],
   },
@@ -505,7 +510,7 @@ export const POSTTEST: Page[] = [
       {
         id: 'lo2_nals',
         type: 'single',
-        prompt: 'Which statement best describes **Maximise**?',
+        prompt: `Which statement best describes **${N.nals}**?`,
         options: opts(
           'It judges a society by how its worst-off person is doing',
           'It adds up everyone’s life satisfaction, so a 1-point gain counts the same whoever gets it',
@@ -515,7 +520,7 @@ export const POSTTEST: Page[] = [
       {
         id: 'lo2_mwb',
         type: 'single',
-        prompt: 'Which statement best describes **Safety Net**?',
+        prompt: `Which statement best describes **${N.mwb}**?`,
         options: opts(
           'It adds up everyone’s life satisfaction, so a 1-point gain counts the same whoever gets it',
           'It gives a gain more weight the lower the person starts',
@@ -528,18 +533,20 @@ export const POSTTEST: Page[] = [
         type: 'grid',
         prompt: 'Which of these 3 societies would each measure rate as the best?',
         rows: [
-          { value: 'benthamite', label: 'Maximise' },
-          { value: 'rawlsian', label: 'Safety Net' },
+          { value: 'benthamite', label: N.nals },
+          { value: 'rawlsian', label: N.mwb },
         ],
         options: SOCIETIES_ABC,
       },
       {
         id: 'lo2_4',
         type: 'grid',
-        prompt: 'A policy moves most people from 7 to 9, but moves one person from 3 to 2. That person was already the worst-off. What would each measure say about this policy?',
+        // q-0.93: "Before the policy, nobody scored lower than 3" (was "That person was
+        // already the worst-off", which left room for someone else already at 2).
+        prompt: 'A policy moves most people from 7 to 9, but moves one person from 3 to 2. Before the policy, nobody scored lower than 3. What would each measure say about this policy?',
         rows: [
-          { value: 'nals', label: 'Maximise' },
-          { value: 'mwb', label: 'Safety Net' },
+          { value: 'nals', label: N.nals },
+          { value: 'mwb', label: N.mwb },
         ],
         options: [
           { value: 'better', label: 'Better' },
@@ -565,7 +572,9 @@ export const POSTTEST: Page[] = [
       },
       {
         type: 'info',
-        text: 'Three methods for deciding how much it is worth raising one person’s life satisfaction by 1 point:\n- **Method X:** worth more the lower the person starts.\n- **Method Y:** worth the same, wherever the person starts.\n- **Method Z:** only worth anything if the person is the worst-off.',
+        // q-0.93: two dummy methods (V, W), so the last row can't be answered by elimination.
+        // X, Y and Z keep their meanings, so the key's letters are unchanged.
+        text: 'Five methods for deciding how much it is worth raising one person’s life satisfaction by 1 point:\n- **Method V:** worth more the higher the person starts.\n- **Method W:** only worth anything if it lifts the person above 5.\n- **Method X:** worth more the lower the person starts.\n- **Method Y:** worth the same, wherever the person starts.\n- **Method Z:** only worth anything if the person is the worst-off.\n\nA method may be used more than once, or not at all.',
       },
       {
         // New id (q-0.9): the methods are in a different order from q-0.8's lo3_2 "systems".
@@ -573,11 +582,14 @@ export const POSTTEST: Page[] = [
         type: 'grid',
         prompt: 'Which method does each measure use?',
         rows: [
-          { value: 'benthamite', label: 'Maximise' },
-          { value: 'rawlsian', label: 'Safety Net' },
-          { value: 'between', label: '61% Maximise / 39% Safety Net and 72% Maximise / 28% Safety Net' },
+          { value: 'benthamite', label: N.nals },
+          { value: 'rawlsian', label: N.mwb },
+          // q-0.93: one middle measure only (was both, as 'between').
+          { value: 'nfi', label: N.nfi },
         ],
         options: [
+          { value: 'V', label: 'Method V' },
+          { value: 'W', label: 'Method W' },
           { value: 'X', label: 'Method X' },
           { value: 'Y', label: 'Method Y' },
           { value: 'Z', label: 'Method Z' },
@@ -598,8 +610,11 @@ export const POSTTEST: Page[] = [
       {
         id: 'lo3_4',
         type: 'single',
-        prompt: 'For most people, as their life satisfaction gets higher, how much is each extra point worth to them?',
-        options: opts('Less than the point before', 'The same as the point before', 'More than the point before'),
+        // q-0.93: a comparison within one person's own life (was "how much is each extra
+        // point worth", which could be read as utility or as its slope). The numbers are
+        // deliberately not the 2→3 / 8→9 pair both arms use as their example.
+        prompt: 'For most people, how does a rise from 7 to 8 in their own life satisfaction compare with a rise from 3 to 4?',
+        options: opts('It is worth less to them', 'It is worth the same to them', 'It is worth more to them'),
       },
     ],
   },
@@ -612,8 +627,8 @@ export const POSTTEST: Page[] = [
         type: 'grid',
         prompt: 'Where do the values for each measure come from?',
         rows: [
-          { value: 'personal', label: '72% Maximise / 28% Safety Net' },
-          { value: 'social', label: '61% Maximise / 39% Safety Net' },
+          { value: 'personal', label: N.nps },
+          { value: 'social', label: N.nfi },
         ],
         options: [
           { value: 'own', label: 'Choices people make about risks in their own life' },
@@ -635,16 +650,17 @@ export const POSTTEST: Page[] = [
         id: 'lo4_tradeoff',
         type: 'single',
         prompt: 'Which measure is more willing to leave one person at very low life satisfaction, in exchange for raising many other people higher?',
-        options: opts('61% Maximise / 39% Safety Net', '72% Maximise / 28% Safety Net', 'They are equally willing'),
+        // OPEN (q-0.92 onwards): "Light" vs "Intermediate" may give this away from the names.
+        options: opts(N.nfi, N.nps, 'They are equally willing'),
       },
       {
         id: 'lo4_why',
         type: 'single',
-        prompt: 'Why can 28% Safety Net and 39% Safety Net prefer different policies?',
+        prompt: `Why can ${N.nps} and ${N.nfi} prefer different policies?`,
         options: opts(
-          'Because 39% Safety Net counts more people than 28% Safety Net, so it gives a bigger total for the same policy',
-          'Because 28% Safety Net ignores people at the bottom completely and only counts people doing well',
-          'Because people are more cautious when deciding for others, so 39% Safety Net weights very low scores more heavily'
+          `Because ${N.nfi} counts more people than ${N.nps}, so it gives a bigger total for the same policy`,
+          `Because ${N.nps} ignores people at the bottom completely and only counts people doing well`,
+          `Because people are more cautious when deciding for others, so ${N.nfi} weights very low scores more heavily`
         ),
       },
     ],
@@ -660,10 +676,14 @@ export const POSTTEST: Page[] = [
         type: 'single',
         prompt: 'Which measure do you think government should use to judge policies?',
         options: [
-          { value: 'a', label: '72% Maximise / 28% Safety Net: some extra weight on the worse-off, based on the risks people would take in their own lives' },
-          { value: 'b', label: '61% Maximise / 39% Safety Net: even more weight on the worse-off, based on the choices people make when deciding for others' },
-          { value: 'c', label: 'Something in between 28% and 39% Safety Net' },
-          { value: 'd', label: 'Another point on the scale (e.g. Maximise, Safety Net, or somewhere else)' },
+          // q-0.93: in scale order, with Maximise and Full Safety Net as their own options
+          // (new values 'max' and 'full'; 'd' now means only "another point"). a, b, c, e unchanged.
+          { value: 'max', label: `${N.nals}: every point counts the same, whoever gets it` },
+          { value: 'a', label: `${N.nps}: some extra weight on the worse-off, based on the risks people would take in their own lives` },
+          { value: 'c', label: `Something in between ${N.nps} and ${N.nfi}` },
+          { value: 'b', label: `${N.nfi}: more weight on the worse-off, based on the choices people make when deciding for others` },
+          { value: 'full', label: `${N.mwb}: only the worst-off person counts` },
+          { value: 'd', label: 'Another point on the scale' },
           { value: 'e', label: 'Not sure' },
         ],
       },

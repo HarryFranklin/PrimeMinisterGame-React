@@ -4,6 +4,30 @@ Every change to the pre-/post-test, by version. The version each participant
 saw is saved with their answers (`questionnaire_version` in the export), so
 answers can always be matched to the wording below.
 
+## q-0.93 (8 Dec 2026, main study draft) – after the supervisor's play-through (8 Dec)
+
+**Names.** The percentages are out of the names; they stay on the scale only. Names now live in one place (`NAMES` in `src/content/measures.ts`), and questions.ts reads them from there.
+
+| Was (q-0.92) | Now |
+|---|---|
+| Maximise | Maximise |
+| Safety Net | Full Safety Net *(supervisor may prefer "Strong Safety Net": change `NAMES.mwb`)* |
+| 61% Maximise / 39% Safety Net | Intermediate Safety Net |
+| 72% Maximise / 28% Safety Net | Light Safety Net |
+
+**Items** (ids kept; q-0.92 was only given to the supervisor)
+
+| Item | Change |
+|---|---|
+| `ls` | **Required** ("Prefer not to say" removed). The information sheet's risk paragraph now says the activity needs an answer and that participants can stop at any time. |
+| `lo2_4` (Q8) | "That person was already the worst-off" → "Before the policy, nobody scored lower than 3." (Someone could otherwise already be at 2.) |
+| `lo3_methods` (Q10) | Two dummy methods added (V: worth more the higher the person starts; W: only worth anything if it lifts the person above 5), plus "A method may be used more than once, or not at all." The middle row is one measure, Intermediate Safety Net (row value `nfi`, was `between` for both). X/Y/Z keep their meanings. |
+| `lo3_4` (Q12) | "For most people, how does a rise from 7 to 8 in their own life satisfaction compare with a rise from 3 to 4?" Options: worth less / the same / more to them (a/b/c, answer still a). Was ambiguous between utility and its slope. |
+| `om1` (Q17) | Maximise (`max`) and Full Safety Net (`full`) are now their own options; options in scale order. `d` now means only "Another point on the scale". a, b, c, e unchanged in meaning. |
+
+- **Answer key:** key-0.5 (`lo3_methods` row `nfi`; explanations updated).
+- **Still open:** `lo4_tradeoff` – "Light" vs "Intermediate" may give the answer away from the names.
+
 ## q-0.92 (7 Dec 2026, main study draft) – measures renamed as points on one scale (supervisor, 7 Dec)
 
 Every measure is now named by where it sits on one scale: *how strongly does it lean towards worse-off people?* 0% = not at all, 100% = only the lowest score counts. The middle two use their real λ′ = (1−λ)/(1+λ).

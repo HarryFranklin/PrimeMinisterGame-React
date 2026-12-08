@@ -96,7 +96,6 @@ export default function BriefingModal({ currentCycle, onAcknowledge }: BriefingM
   const tw = useTypewriterTelemetry(briefingText);
   const dwell = useDwellTimer();
   const { displayedText, isTyping, isComplete, skip } = useTypewriter(briefingText, TYPE_SPEED, open);
-
   // Long briefings scroll inside the memo; keep the line being typed in view.
   const textRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => { const el = textRef.current; if (el && isTyping) el.scrollTop = el.scrollHeight; }, [displayedText, isTyping]);
@@ -222,7 +221,10 @@ export default function BriefingModal({ currentCycle, onAcknowledge }: BriefingM
                   </button>
                 </div>
                 <span className="text-[14px] leading-snug text-stone-700">{judged.approachLine}</span>
-                <div className="mt-2"><MeasureScale current={currentCycle} /></div>
+                {/* The scale first appears in Level 3 (supervisor, 8 Dec: Levels 1 and 2 don't need it). */}
+                {(currentCycle === ElectionCycle.SocietalUtility || currentCycle === ElectionCycle.PersonalUtility) && (
+                  <div className="mt-2"><MeasureScale current={currentCycle} /></div>
+                )}
                 {showDefinition && (
                   <div className="border-l-4 pl-2.5 py-1 text-[14px] leading-snug bg-white/40" style={{ borderColor: tone.dark }}>
                     <b>{rule.targetMetricName}.</b> {rule.targetMetricDescription}

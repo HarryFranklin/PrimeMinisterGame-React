@@ -10,6 +10,15 @@ const UNIVERSAL_SOCIETAL_UTILITY: Record<number, number> = {
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
+/**
+ * OPEN QUESTION for the supervisor (8 Dec 2026). false (as piloted): Levels 3 and 4 score
+ * each citizen with their OWN survey respondent's curve (getUtilityForPerson). true: every
+ * citizen uses the reference (mean) curve above, which is what the wiki, the press
+ * conference's towns question and the 28% / 39% scale positions already use. Switching
+ * changes Level 3 and 4 scores, so re-check the targets (best/worst-score runs) after.
+ */
+export const USE_REFERENCE_CURVES = false;
+
 export class WelfareMetrics {
   
   static getUtility(lsScore: number, type: 'personal' | 'societal'): number {
@@ -43,7 +52,7 @@ export class WelfareMetrics {
    * universal reference curve of the same type. */
   static getUtilityForPerson(lsScore: number, curve?: number[], fallback: 'personal' | 'societal' = 'personal'): number {
     const anchors = WelfareMetrics.CURVE_ANCHORS;
-    if (!curve || curve.length !== anchors.length) return this.getUtility(lsScore, fallback);
+    if (USE_REFERENCE_CURVES || !curve || curve.length !== anchors.length) return this.getUtility(lsScore, fallback);
 
     const u2 = curve[1];
     const u10 = curve[anchors.length - 1];

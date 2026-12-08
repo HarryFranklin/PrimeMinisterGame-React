@@ -1,4 +1,5 @@
 import React from 'react';
+import { MEASURES } from '@study';
 import { ElectionCycle, Respondent } from '../../utils/types';
 import { PM_PROFILES } from '../../utils/pmProfiles';
 import { PM_TONES } from '../desk/deskTheme';
@@ -33,10 +34,10 @@ export interface RunnerEntry {
 /** What each measure means, in a sentence or two, and the name of the approach it belongs to
  * (the same names the wiki and the post-test use). */
 export const JUDGED: Record<ElectionCycle, { on: string; approach: string; approachLine: string; blurb: string }> = {
-  [ElectionCycle.Benthamite]: { on: 'the national average', approach: 'Maximise (0% on the scale)', approachLine: 'Maximise: every point of life satisfaction counts the same, whoever gains it.', blurb: 'Adds up everyone’s life satisfaction and divides by the number of people. A point for someone thriving counts the same as a point for someone struggling.' },
-  [ElectionCycle.Rawlsian]: { on: 'the single worst-off person', approach: 'Safety Net (100% on the scale)', approachLine: 'Safety Net: a country is only as good as its worst-off person.', blurb: 'Only the lowest score in the country counts. Make everyone else happier and, if the bottom doesn’t move, her number won’t either.' },
-  [ElectionCycle.SocietalUtility]: { on: 'social utility (fairness for others)', approach: '61% Maximise / 39% Safety Net', approachLine: '39% Safety Net is built on social utility: what a gain is worth, judged the way citizens judge it when deciding for others.', blurb: 'Scores the country on how citizens judge its whole spread of life satisfaction when deciding for others.' },
-  [ElectionCycle.PersonalUtility]: { on: 'personal utility (own lives)', approach: '72% Maximise / 28% Safety Net', approachLine: '28% Safety Net is built on personal utility: what a gain is worth to the person who gets it, judged by their own standards.', blurb: 'Each citizen values their own life by their own standards. What one person prizes, another may not care about.' },
+  [ElectionCycle.Benthamite]: { on: 'the national average', approach: MEASURES.nals.name, approachLine: 'Maximise: every point of life satisfaction counts the same, whoever gains it.', blurb: 'Adds up everyone’s life satisfaction and divides by the number of people. A point for someone thriving counts the same as a point for someone struggling.' },
+  [ElectionCycle.Rawlsian]: { on: 'the single worst-off person', approach: MEASURES.mwb.name, approachLine: `${MEASURES.mwb.name}: a country is only as good as its worst-off person.`, blurb: 'Only the lowest score in the country counts. Make everyone else happier and, if the bottom doesn’t move, her number won’t either.' },
+  [ElectionCycle.SocietalUtility]: { on: 'how cautious people are when deciding for others', approach: MEASURES.nfi.name, approachLine: `${MEASURES.nfi.name} is built from what risk people think is worth taking for a gain when deciding for others.`, blurb: 'Scores the country the way people judge outcomes when deciding for others: gains at the bottom count for much more.' },
+  [ElectionCycle.PersonalUtility]: { on: 'how people take risks in their own lives', approach: MEASURES.nps.name, approachLine: `${MEASURES.nps.name} is built from what risk people think is worth taking for a gain in their own lives.`, blurb: 'Scores the country the way people weigh risks in their own lives: gains at the bottom still count for more, but less than when deciding for others.' },
 };
 
 const lsCounts = (pop: Respondent[]) => Array.from({ length: 11 }, (_, i) => pop.filter((r) => Math.round(r.currentLS) === i).length);

@@ -118,39 +118,46 @@ function StatLine({ s, prev }: { s: Stats; prev?: Stats }) {
 const unitNote = `One block = ${UNIT} ${UNIT === 1 ? 'citizen' : 'citizens'} (of ${examples.population}).`;
 
 // ── The scale every measure sits on: how strongly it leans towards worse-off people ──
-function ScaleBar({ highlight }: { highlight?: MeasureId }) {
-  const above: MeasureId = 'nfi'; // 28% and 39% are close: one label above the line, the rest below
+/** Measures met by each point in the guide (the scale first appears with the first middle
+ *  measure, as in the game's Level 3; the 28% point joins with the second). */
+const MET: Record<MeasureId, MeasureId[]> = {
+  nals: ['nals', 'mwb', 'nfi', 'nps'],
+  mwb: ['nals', 'mwb', 'nfi', 'nps'],
+  nfi: ['nals', 'mwb', 'nfi'],
+  nps: ['nals', 'mwb', 'nfi', 'nps'],
+};
+
+function ScaleBar({ highlight, upTo }: { highlight?: MeasureId; upTo?: MeasureId }) {
+  const above: MeasureId = 'nfi'; // 28% and 39% are close: Intermediate's label goes above the line
+  const shown = MEASURE_ORDER.filter((k) => (upTo ? MET[upTo].includes(k) : true));
+  const fade = (k: MeasureId) => (!highlight || highlight === k ? 1 : 0.5);
+  const label = (k: MeasureId, place: 'above' | 'below') => {
+    const l = MEASURES[k].lean;
+    const pos = l === 0 ? 'translate-x-0 text-left' : l === 100 ? '-translate-x-full text-right' : '-translate-x-1/2 text-center';
+    return (
+      <span key={k} className={`absolute ${place === 'above' ? 'bottom-1' : 'top-1'} whitespace-nowrap text-xs font-bold ${pos}`} style={{ left: `${l}%`, color: TONE[k], opacity: fade(k) }}>
+        {MEASURES[k].abbr} <span className="font-normal text-zinc-400">{l}%</span>
+      </span>
+    );
+  };
   return (
-    <div className="my-5" role="img" aria-label={`${SCALE_COPY.question} ${MEASURE_ORDER.map((k) => `${MEASURES[k].abbr}: ${MEASURES[k].lean}%`).join(', ')}`}>
-      <div className="relative h-7 mx-3">
-        {MEASURE_ORDER.filter((k) => k === above).map((k) => (
-          <span key={k} className="absolute bottom-1 -translate-x-1/2 whitespace-nowrap text-xs font-bold" style={{ left: `${MEASURES[k].lean}%`, color: TONE[k], opacity: !highlight || highlight === k ? 1 : 0.45 }}>{MEASURES[k].abbr}</span>
+    <div className="my-5" role="img" aria-label={`${SCALE_COPY.question} ${shown.map((k) => `${MEASURES[k].abbr}: ${MEASURES[k].lean}%`).join(', ')}`}>
+      <div className="relative h-6 mx-3">{shown.includes(above) && label(above, 'above')}</div>
+      <div className="relative h-4 mx-3">
+        <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1.5 rounded-full" style={{ background: `linear-gradient(90deg, ${TONE.nals}, ${TONE.mwb})`, opacity: 0.35 }} />
+        <div className="absolute left-0 top-0 bottom-0 border-l-2 border-zinc-500" />
+        <div className="absolute right-0 top-0 bottom-0 border-r-2 border-zinc-500" />
+        {shown.map((k) => (
+          <div key={k} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-zinc-900" style={{ left: `${MEASURES[k].lean}%`, background: TONE[k], width: highlight === k ? 18 : 12, height: highlight === k ? 18 : 12, opacity: fade(k) }} />
         ))}
       </div>
-      <div className="relative h-3 mx-3">
-        <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1.5 rounded-full" style={{ background: `linear-gradient(90deg, ${TONE.nals}, ${TONE.mwb})`, opacity: 0.35 }} />
-        {MEASURE_ORDER.map((k) => {
-          const on = !highlight || highlight === k;
-          return <div key={k} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-zinc-900" style={{ left: `${MEASURES[k].lean}%`, background: TONE[k], width: highlight === k ? 18 : 12, height: highlight === k ? 18 : 12, opacity: on ? 1 : 0.45 }} />;
-        })}
-      </div>
-      <div className="relative h-10 mx-3">
-        {MEASURE_ORDER.filter((k) => k !== above).map((k) => {
-          const l = MEASURES[k].lean;
-          const pos = l === 0 ? 'translate-x-0 text-left' : l === 100 ? '-translate-x-full text-right' : '-translate-x-1/2 text-center';
-          return (
-            <span key={k} className={`absolute top-1 whitespace-nowrap text-xs font-bold ${pos}`} style={{ left: `${l}%`, color: TONE[k], opacity: !highlight || highlight === k ? 1 : 0.45 }}>
-              {MEASURES[k].abbr}<span className="block font-normal text-zinc-500">{l}%</span>
-            </span>
-          );
-        })}
-      </div>
+      <div className="relative h-6 mx-3">{shown.filter((k) => k !== above).map((k) => label(k, 'below'))}</div>
       <p className="text-xs text-zinc-400 mt-1 mb-0"><b className="text-zinc-300">{SCALE_COPY.question}</b> {SCALE_COPY.ends}</p>
     </div>
   );
 }
 
-/** The scale on its own, with all four measures marked (for the overview pages). */
+/** The scale on its own, with all four measures marked (for the overview page at the end). */
 export function MeasureScale() {
   return <div className={card}><span className={`${cap} text-zinc-400`}>One scale, four measures</span><ScaleBar /></div>;
 }
@@ -163,7 +170,8 @@ export function MeasureCard({ id }: { id: MeasureId }) {
       <span className={cap} style={{ color: TONE[id] }}>Case study · the measure</span>
       <h4 className="text-2xl font-black text-white mt-1 mb-1">{m.name}</h4>
       <p className="text-zinc-300 mb-4">A measure that {m.oneLine}.</p>
-      <ScaleBar highlight={id} />
+      {/* The scale only appears from the first middle measure on (as in the game). */}
+      {(id === 'nfi' || id === 'nps') && <ScaleBar highlight={id} upTo={id} />}
       <div className="grid sm:grid-cols-2 gap-4 text-sm">
         <div><span className={`${cap} text-zinc-500`}>How it is calculated</span><p className="mt-1 text-zinc-200 leading-snug">{m.calculation}</p></div>
         <div><span className={`${cap} text-zinc-500`}>How it counts a 1-point rise</span><p className="mt-1 text-zinc-200 leading-snug">{m.rule}</p></div>

@@ -26,11 +26,11 @@ export const ANALYSIS_MESSAGES: Record<ElectionCycle, (start: number, end: numbe
   [ElectionCycle.Benthamite]: (s, e, d) =>
     `The Maximise score (the national average) has ${d >= 0 ? 'increased' : 'decreased'} from ${s.toFixed(2)} to ${e.toFixed(2)}, a net ${d >= 0 ? 'gain' : 'loss'} of ${Math.abs(d).toFixed(2)} points.`,
   [ElectionCycle.Rawlsian]: (s, e, d) =>
-    `The Safety Net score (the lowest score in the country) has ${d >= 0 ? 'increased' : 'decreased'} from ${s.toFixed(2)} to ${e.toFixed(2)}.`,
+    `The Full Safety Net score (the lowest score in the country) has ${d >= 0 ? 'increased' : 'decreased'} from ${s.toFixed(2)} to ${e.toFixed(2)}.`,
   [ElectionCycle.PersonalUtility]: (s, e, d) =>
-    `The 28% Safety Net score has ${d >= 0 ? 'increased' : 'decreased'} from ${s.toFixed(2)} to ${e.toFixed(2)}.`,
+    `The Light Safety Net score has ${d >= 0 ? 'increased' : 'decreased'} from ${s.toFixed(2)} to ${e.toFixed(2)}.`,
   [ElectionCycle.SocietalUtility]: (s, e, d) =>
-    `The 39% Safety Net score has ${d >= 0 ? 'increased' : 'decreased'} from ${s.toFixed(2)} to ${e.toFixed(2)}, reflecting shifting views on equality.`,
+    `The Intermediate Safety Net score has ${d >= 0 ? 'increased' : 'decreased'} from ${s.toFixed(2)} to ${e.toFixed(2)}.`,
 };
 
 export interface TermTimelineEntry {

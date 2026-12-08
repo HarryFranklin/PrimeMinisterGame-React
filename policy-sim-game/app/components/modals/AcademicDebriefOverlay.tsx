@@ -208,7 +208,7 @@ export default function AcademicDebriefOverlay() {
   }, [finalPopulation]);
 
   // Level 4 debrief: this term's country, scored by both utility measures, on the
-  // same scale as the game's scores (the back page shows the 28% Safety Net one).
+  // same scale as the game's scores (the back page shows the Light Safety Net one).
   const avgPU = useMemo(() => MetricsEngine.getMetricScore(finalPopulation, ElectionCycle.PersonalUtility), [finalPopulation]);
   const avgSU = useMemo(() => MetricsEngine.getMetricScore(finalPopulation, ElectionCycle.SocietalUtility), [finalPopulation]);
   // The player's actual Level 3 result, for reference
@@ -370,13 +370,13 @@ export default function AcademicDebriefOverlay() {
                   onClick={() => { setRevealedSU(true); markInteraction('societal_utility'); }}
                   className={`rounded-xl border transition-all p-5 flex flex-col relative overflow-hidden cursor-pointer ${revealedSU ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-zinc-800 bg-zinc-950/40 hover:border-emerald-500/40 hover:bg-emerald-500/5'}`}
                 >
-                  <h3 className="text-sm font-bold uppercase tracking-widest text-emerald-400/70 mb-2 text-center">This country, judged by social utility (39% Safety Net)</h3>
+                  <h3 className="text-sm font-bold uppercase tracking-widest text-emerald-400/70 mb-2 text-center">This country, judged by social utility (Intermediate Safety Net)</h3>
                   <div className={`transition-all duration-500 flex flex-col h-full ${revealedSU ? 'opacity-100 transform-none' : 'opacity-0 translate-y-4 hidden'}`}>
                     <div className="text-center mb-4 mt-2">
-                      <span className="text-xs uppercase font-bold text-emerald-400/70 block mb-1">39% Safety Net</span>
+                      <span className="text-xs uppercase font-bold text-emerald-400/70 block mb-1">Intermediate Safety Net</span>
                       <strong className="text-4xl font-black text-emerald-300">{avgSU.toFixed(2)}</strong>
                       {term3Run && (
-                        <span className="text-xs text-zinc-400 block mt-1">Your own Level 3 term finished on 39% Safety Net {term3Run.finalScore.toFixed(2)} (target {term3Run.targetScore.toFixed(2)})</span>
+                        <span className="text-xs text-zinc-400 block mt-1">Your own Level 3 term finished on Intermediate Safety Net {term3Run.finalScore.toFixed(2)} (target {term3Run.targetScore.toFixed(2)})</span>
                       )}
                     </div>
                     <div className="flex-1 text-xs md:text-sm text-zinc-400 space-y-3 overflow-y-auto pr-1">
@@ -391,10 +391,10 @@ export default function AcademicDebriefOverlay() {
                   onClick={() => { setRevealedPU(true); markInteraction('personal_utility'); }}
                   className={`rounded-xl border transition-all p-5 flex flex-col relative overflow-hidden cursor-pointer ${revealedPU ? 'border-zinc-600 bg-zinc-800/60' : 'border-zinc-800 bg-zinc-950/40 hover:border-zinc-600 hover:bg-zinc-800/40'}`}
                 >
-                  <h3 className="text-sm font-bold uppercase tracking-widest text-zinc-500 mb-2 text-center">This country, judged by personal utility (28% Safety Net)</h3>
+                  <h3 className="text-sm font-bold uppercase tracking-widest text-zinc-500 mb-2 text-center">This country, judged by personal utility (Light Safety Net)</h3>
                   <div className={`transition-all duration-500 flex flex-col h-full ${revealedPU ? 'opacity-100 transform-none' : 'opacity-0 translate-y-4 hidden'}`}>
                     <div className="text-center mb-4 mt-2">
-                      <span className="text-xs uppercase font-bold text-zinc-500 block mb-1">28% Safety Net</span>
+                      <span className="text-xs uppercase font-bold text-zinc-500 block mb-1">Light Safety Net</span>
                       <strong className="text-4xl font-black text-zinc-200">{avgPU.toFixed(2)}</strong>
                       <span className="text-xs text-zinc-400 block mt-1">The score you were judged on this term</span>
                     </div>

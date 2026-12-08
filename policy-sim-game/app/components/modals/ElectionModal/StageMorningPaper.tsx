@@ -634,7 +634,7 @@ const PAPER_COPY: Record<ElectionCycle, { what: string; piece: (d: PieceData) =>
     }),
   },
   [ElectionCycle.SocietalUtility]: {
-    what: 'the average of how citizens judge the country’s spread of life satisfaction when deciding for others.',
+    what: 'how people judge the country’s spread of life satisfaction when deciding for others.',
     piece: (d) => {
       const low = group(d, 'Struggling'), top = group(d, 'Thriving');
       return {
@@ -642,18 +642,18 @@ const PAPER_COPY: Record<ElectionCycle, { what: string; piece: (d: PieceData) =>
         gainBig: low && low.n > 0 ? `${signed(low.d, 1)} LS, the struggling` : `${pct(d.endBottom)} at LS 0–2`,
         gainText: 'Deciding for others, citizens weigh a gain at the bottom far more heavily than a gain at the top.',
         lossBig: top && top.n > 0 ? `${signed(top.d, 1)} LS, the thriving` : `${d.improved} better off`,
-        lossText: 'Gains near the top count for little under 39% Safety Net, however many people get them.',
+        lossText: 'Gains near the top count for little under Intermediate Safety Net, however many people get them.',
       };
     },
   },
   [ElectionCycle.PersonalUtility]: {
-    what: 'the average of how much each citizen values their own life satisfaction, from the risks they would take in their own lives.',
+    what: 'how much people value a gain in their own lives, from the risks they would take for themselves.',
     piece: (d) => ({
       head: d.after < d.before ? 'Not enough gained to count' : d.endBottom > d.startBottom ? 'Many gained; a few were left behind' : 'Gains spread widely',
       gainBig: `${d.improved} better off`,
-      gainText: 'Each person values a point more the lower they start, but many gains further up still add up.',
+      gainText: 'For their own lives, people value a point more the lower they start, but many gains further up still add up.',
       lossBig: `${pct(d.endBottom)} at LS 0–2`,
-      lossText: `${d.endBottom > d.startBottom ? 'More citizens now sit at the bottom.' : 'Some citizens still sit at the bottom.'} Under 28% Safety Net, enough gains elsewhere can outweigh them.`,
+      lossText: `${d.endBottom > d.startBottom ? 'More citizens now sit at the bottom.' : 'Some citizens still sit at the bottom.'} Under Light Safety Net, enough gains elsewhere can outweigh them.`,
     }),
   },
 };
@@ -676,9 +676,10 @@ const OPPONENT_QUOTES: Record<ElectionCycle, Record<'up' | 'down' | 'same', stri
     down: 'More people have been pushed towards the bottom. Choosing for the whole country, nobody would sign up for that.',
   },
   [ElectionCycle.PersonalUtility]: {
-    up: 'People are living better lives, by their own standards. That’s what counts.',
-    same: 'By their own standards, people are no better off.',
-    down: 'By their own standards, people are worse off.',
+    // Not "by their own standards" (supervisor, 8 Dec): the measure uses one shared curve.
+    up: 'Judged the way people weigh their own lives, the country is better off. That’s what counts.',
+    same: 'Judged the way people weigh their own lives, the country is no better off.',
+    down: 'Judged the way people weigh their own lives, the country is worse off.',
   },
 };
 

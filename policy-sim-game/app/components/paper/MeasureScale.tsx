@@ -4,40 +4,67 @@ import { ElectionCycle } from '../../utils/types';
 import { MEASURE_OF } from '../../utils/measureIds';
 import { CYCLE_COLORS } from '../../utils/uiHelpers';
 
+/** Left to right along the scale. */
 const CYCLES = [ElectionCycle.Benthamite, ElectionCycle.PersonalUtility, ElectionCycle.SocietalUtility, ElectionCycle.Rawlsian];
 
-/** The one scale every measure sits on: how strongly it leans towards worse-off people (0–100%).
- *  The same scale, labels and words as the wiki's (study kit: SCALE_COPY, MEASURES[].lean). */
-export default function MeasureScale({ current }: { current?: ElectionCycle }) {
-  const above = ElectionCycle.SocietalUtility; // 28% and 39% are close: one label above the line
-  const dim = (c: ElectionCycle) => (current === undefined || current === c ? 1 : 0.4);
-  const label = (c: ElectionCycle) => {
-    const m = MEASURES[MEASURE_OF[c]];
-    const pos = m.lean === 0 ? 'translate-x-0 text-left' : m.lean === 100 ? '-translate-x-full text-right' : '-translate-x-1/2 text-center';
-    return { m, pos };
-  };
+/** Measures the player has met by each level (the scale first appears in Level 3, so the
+ *  28% point only joins it in Level 4). */
+const LEVEL_OF: Record<ElectionCycle, number> = {
+  [ElectionCycle.Benthamite]: 1, [ElectionCycle.Rawlsian]: 2, [ElectionCycle.SocietalUtility]: 3, [ElectionCycle.PersonalUtility]: 4,
+};
+
+/** Intermediate (39%) and Light (28%) sit close together, so Intermediate's label goes above the line. */
+const ABOVE = ElectionCycle.SocietalUtility;
+
+function Label({ c, place, current }: { c: ElectionCycle; place: 'above' | 'below'; current: ElectionCycle }) {
+  const m = MEASURES[MEASURE_OF[c]];
+  const align = m.lean === 0 ? 'translate-x-0 text-left' : m.lean === 100 ? '-translate-x-full text-right' : '-translate-x-1/2 text-center';
   return (
-    <div className="flex flex-col" role="img" aria-label={`${SCALE_COPY.question} ${CYCLES.map((c) => `${MEASURES[MEASURE_OF[c]].abbr}: ${MEASURES[MEASURE_OF[c]].lean}%`).join(', ')}`}>
-      <span className="paper-cap text-stone-500">{SCALE_COPY.question}</span>
+    <span
+      className={`absolute ${place === 'above' ? 'bottom-0' : 'top-0'} whitespace-nowrap text-[13px] leading-tight ${align} ${c === current ? 'font-black' : 'font-bold'}`}
+      style={{ left: `${m.lean}%`, color: CYCLE_COLORS[c], opacity: c === current ? 1 : 0.55 }}
+    >
+      {m.abbr} <span className="font-bold text-stone-600">{m.lean}%</span>
+    </span>
+  );
+}
+
+/** The one scale every measure sits on: how strongly it leans towards worse-off people (0–100%).
+ *  Every point is labelled with its name and percentage; the current measure is larger and the
+ *  others are faded. Only measures already met are shown. The same scale, labels and words as
+ *  the wiki's (study kit: SCALE_COPY, MEASURES[].lean). */
+export default function MeasureScale({ current }: { current: ElectionCycle }) {
+  const shown = CYCLES.filter((c) => LEVEL_OF[c] <= LEVEL_OF[current]);
+  const fade = (c: ElectionCycle) => (c === current ? 1 : 0.55);
+
+  return (
+    <div
+      className="flex flex-col"
+      role="img"
+      aria-label={`${SCALE_COPY.question} ${shown.map((c) => `${MEASURES[MEASURE_OF[c]].abbr}: ${MEASURES[MEASURE_OF[c]].lean}%`).join(', ')}`}
+    >
+      <span className="paper-cap text-stone-500 mb-1">{SCALE_COPY.question}</span>
       <div className="relative h-5 mx-2">
-        {(() => { const { m, pos } = label(above); return <span className={`absolute bottom-0.5 whitespace-nowrap text-[12px] font-bold ${pos}`} style={{ left: `${m.lean}%`, color: CYCLE_COLORS[above], opacity: dim(above) }}>{m.abbr}</span>; })()}
+        {shown.includes(ABOVE) && <Label c={ABOVE} place="above" current={current} />}
       </div>
-      <div className="relative h-3 mx-2">
+      <div className="relative h-4 mx-2">
         <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-stone-800" />
-        {CYCLES.map((c) => {
-          const big = current === c;
-          return <div key={c} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-stone-900" style={{ left: `${MEASURES[MEASURE_OF[c]].lean}%`, background: CYCLE_COLORS[c], width: big ? 16 : 11, height: big ? 16 : 11, opacity: dim(c) }} />;
-        })}
-      </div>
-      <div className="relative h-9 mx-2">
-        {CYCLES.filter((c) => c !== above).map((c) => {
-          const { m, pos } = label(c);
+        {/* End ticks, so 0% and 100% read as the ends of a scale */}
+        <div className="absolute left-0 top-0 bottom-0 border-l-2 border-stone-800" />
+        <div className="absolute right-0 top-0 bottom-0 border-r-2 border-stone-800" />
+        {shown.map((c) => {
+          const big = c === current;
           return (
-            <span key={c} className={`absolute top-1 whitespace-nowrap text-[12px] font-bold leading-tight ${pos}`} style={{ left: `${m.lean}%`, color: CYCLE_COLORS[c], opacity: dim(c) }}>
-              {m.abbr}<span className="block font-normal text-stone-500">{m.lean}%</span>
-            </span>
+            <div
+              key={c}
+              className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-stone-900"
+              style={{ left: `${MEASURES[MEASURE_OF[c]].lean}%`, background: CYCLE_COLORS[c], width: big ? 16 : 11, height: big ? 16 : 11, opacity: fade(c) }}
+            />
           );
         })}
+      </div>
+      <div className="relative h-5 mx-2 mt-0.5">
+        {shown.filter((c) => c !== ABOVE).map((c) => <Label key={c} c={c} place="below" current={current} />)}
       </div>
     </div>
   );

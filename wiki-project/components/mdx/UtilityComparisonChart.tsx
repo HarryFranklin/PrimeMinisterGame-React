@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { MEASURES, WORTH_RATIO } from '@study';
 import { PERSONAL_UTILITY_TABLE, SOCIETAL_UTILITY_TABLE } from '../../lib/utility';
 
 const WIDTH = 640;
@@ -35,14 +36,14 @@ export default function UtilityComparisonChart() {
     <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 my-8 shadow-xl flex flex-col">
       <div className="mb-2 flex items-center justify-between flex-wrap gap-2">
         <span className="text-xs font-bold uppercase tracking-widest text-pink-500">
-          Personal utility (28% Safety Net) vs social utility (39% Safety Net)
+          Own lives ({MEASURES.nps.name}) vs deciding for others ({MEASURES.nfi.name})
         </span>
         <div className="flex items-center gap-4 text-xs font-semibold">
           <span className="flex items-center gap-1.5 text-violet-400">
-            <span className="w-2.5 h-2.5 rounded-full bg-violet-400 inline-block" /> Personal (28% Safety Net)
+            <span className="w-2.5 h-2.5 rounded-full bg-violet-400 inline-block" /> Personal (Light Safety Net)
           </span>
           <span className="flex items-center gap-1.5 text-pink-400">
-            <span className="w-2.5 h-2.5 rounded-full bg-pink-400 inline-block" /> Social (39% Safety Net)
+            <span className="w-2.5 h-2.5 rounded-full bg-pink-400 inline-block" /> Social (Intermediate Safety Net)
           </span>
         </div>
       </div>
@@ -94,11 +95,9 @@ export default function UtilityComparisonChart() {
       </svg>
 
       <p className="mt-3 text-sm text-zinc-400 leading-relaxed shrink-0">
-        Both curves start at 0 and end at 1, but the social utility line (pink) sits above
-        personal utility (purple) at every score in between — it credits low Life
-        Satisfaction scores with more utility, sooner. The two lines converge again near the
-        top: further gains for people who are already comfortable are valued almost the same
-        either way.
+        Both curves run from 0 to 1. The pink line (deciding for others) climbs faster at the
+        bottom and flattens sooner than the purple one (own lives). {WORTH_RATIO.othersLine}{' '}
+        {WORTH_RATIO.ownLine}
       </p>
     </div>
   );

@@ -23,6 +23,8 @@ const worth = (type: 'societal' | 'personal') =>
 const WORTH_OTHERS = worth('societal');
 const WORTH_SELF = worth('personal');
 const WORTH_MAX = Math.max(...WORTH_OTHERS, ...WORTH_SELF);
+/** How many times a 2→3 rise counts against an 8→9 rise, on one curve (to the nearest half). */
+const ratio = (w: number[]) => { const r = Math.round((w[0] / w[6]) * 2) / 2; return `${Math.floor(r)}${r % 1 ? '½' : ''}×`; };
 const FILLS = ['#d4322c', '#f16e43', '#fcac63', '#fedd8d', '#f9f7ae', '#d7ee8e', '#a4d86e', '#64bc61'];
 
 const SANS = { fontFamily: 'var(--font-geist-sans)' } as const;
@@ -211,10 +213,13 @@ export default function RevealScreen({ block, social, personal, socialEqual, per
           {t.personal.why(term3, term4)}
         </div>
         <div className="grid grid-cols-2 gap-4">
-          {[{ label: t.personal.worthOthers, v: WORTH_OTHERS[0], c: INK.others }, { label: t.personal.worthSelf, v: WORTH_SELF[0], c: INK.self }].map((w) => (
-            <div key={w.label} className="rounded-md p-4 flex items-baseline justify-between gap-3" style={{ background: '#f1ead8' }}>
-              <span className="text-[15px] font-extrabold" style={{ ...SANS, color: w.c }}>{w.label}: {t.personal.worthHead.toLowerCase()}</span>
-              <span className="text-[40px] font-black leading-none" style={{ fontFamily: 'var(--font-display)' }}>{w.v.toFixed(1)}</span>
+          {[{ label: t.personal.worthOthers, v: ratio(WORTH_OTHERS), c: INK.others }, { label: t.personal.worthSelf, v: ratio(WORTH_SELF), c: INK.self }].map((w) => (
+            <div key={w.label} className="rounded-md p-4 flex items-center justify-between gap-3" style={{ background: '#f1ead8' }}>
+              <span className="text-[15px] font-extrabold leading-snug" style={{ ...SANS, color: w.c }}>
+                {w.label}: {t.personal.worthHead}
+                <span className="block font-bold text-stone-600">{t.personal.worthTail}</span>
+              </span>
+              <span className="text-[40px] font-black leading-none" style={{ fontFamily: 'var(--font-display)' }}>{w.v}</span>
             </div>
           ))}
         </div>

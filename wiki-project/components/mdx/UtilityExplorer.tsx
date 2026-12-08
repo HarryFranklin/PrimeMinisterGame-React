@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { MEASURES } from '@study';
 import D3Chart from '../D3Chart';
 import { AxisVariable } from '../../utils/types';
 import { PERSONAL_UTILITY_TABLE, SOCIETAL_UTILITY_TABLE } from '../../lib/utility';
@@ -21,7 +22,7 @@ function marginalColor(t: number) {
  * one after the other, instead of behind a Table/Chart toggle. */
 export default function UtilityExplorer({ variant }: UtilityExplorerProps) {
   const table = variant === 'personal' ? PERSONAL_UTILITY_TABLE : SOCIETAL_UTILITY_TABLE;
-  const columnLabel = variant === 'personal' ? 'Personal utility (28% Safety Net)' : 'Social utility (39% Safety Net)';
+  const columnLabel = variant === 'personal' ? `Worth in own lives (${MEASURES.nps.name})` : `Worth deciding for others (${MEASURES.nfi.name})`;
   const color = variant === 'personal' ? '#8b5cf6' : '#ec4899';
 
   const entries = Object.entries(table).map(([ls, utility]) => ({ ls: Number(ls), utility }));

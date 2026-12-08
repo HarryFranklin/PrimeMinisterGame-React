@@ -206,8 +206,8 @@ export const REVEAL_TEXT = {
     },
     s2Title: 'Every citizen answered the same question',
     s2Body:
-      'We asked them from different starting points. Their answers show what a 1-point rise in life satisfaction is worth, depending on where a person starts.',
-    s2BarsLabel: 'What a +1 rise is worth, from each starting score',
+      'We asked them from different starting points. Their answers show what a 1-point rise in life satisfaction is worth when deciding for others, depending on where a person starts.',
+    s2BarsLabel: 'What a +1 rise is worth when deciding for others, from each starting score',
     source: 'These values come from the choices your citizens made between a sure outcome and a gamble, like the one you just made.',
     sourceNot: 'They do not come from how many people are at each score.',
     s3Title: 'Term 3: your country is judged with these values',
@@ -231,14 +231,17 @@ export const REVEAL_TEXT = {
     /** The key sentence (lo4_why): shown large. */
     why: (term3: string, term4: string) =>
       `People are more cautious when deciding for others, so ${term3} puts more weight on avoiding very low life satisfaction than ${term4} does.`,
-    worthHead: 'A rise from 2 to 3 is worth',
+    // Within one valuer only (supervisor, 8 Dec): each card compares a 2→3 rise with an
+    // 8→9 rise on the same curve, never one curve's value against the other's.
+    worthHead: 'a rise from 2 to 3 counts',
+    worthTail: 'as much as a rise from 8 to 9',
     worthOthers: 'Choosing for others (Term 3)',
     worthSelf: 'Choosing for yourself (Term 4)',
     legendOthers: (term3: string) => `For others: Term 3 (${term3})`,
     legendSelf: (term4: string) => `For yourself: Term 4 (${term4})`,
     src: (term3: string, term4: string) =>
       `Term 3 (${term3}) used the values people give when choosing for others. Term 4 (${term4}) uses the values they give for risks in their own lives.`,
-    tradeoff: (term4: string) => `${term4} is more willing to leave one person low if many others gain.`,
+    tradeoff: (term4: string) => `${term4} is more willing to leave one person low if many others gain. It goes by the risks people would take for themselves: should other people’s caution hold you back from a gain you would take a chance on?`,
     button: 'Begin Term 4',
   },
   ladder: {

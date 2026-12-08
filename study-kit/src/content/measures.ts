@@ -2,33 +2,54 @@
 // The four measures: ONE source for the words both arms use (game + wiki), so
 // the two conditions teach the same content in the same words (content
 // matching). The names and one-line descriptions match the questionnaire
-// (q-0.92). Philosophers' names (Bentham, Rawls) are deliberately not used.
+// (q-0.93). Philosophers' names (Bentham, Rawls) are deliberately not used.
 //
-// Names (Dec 2026, agreed with supervisor): every measure is a point on ONE
-// scale, "how strongly does it lean towards worse-off people?", from 0%
-// (Maximise: not at all) to 100% (Safety Net: only the lowest score counts).
-// The middle two sit at their real λ′ = (1−λ)/(1+λ): 39% (social utility) and
-// 28% (personal utility). From the game's reference curves (WelfareMetrics.ts)
-// at LS 2, 4, 6, 8, 10: λ = (next 2-point gain) / (previous 2-point gain) for
-// the runs 2→4→6, 4→6→8, 6→8→10; lean = mean λ′ of the three runs
-// (social 64%, 37%, 16% → 38.9%; personal 42%, 27%, 16% → 28.3%). Recompute
-// if the reference curves change (method: the "Worse-off Weight Slider" artifact). The ids (nals/mwb/nfi/nps) are unchanged, so the
-// data, telemetry and database are unaffected.
+// Names (8 Dec 2026, after the supervisor's play-through): Maximise, Light
+// Safety Net, Intermediate Safety Net, Full Safety Net. The NAMES carry no
+// percentages; the percentages live only on the scale ("how strongly does it
+// lean towards worse-off people?"), which the game first shows in Level 3.
+// To rename a measure, change NAMES below (the wiki's MDX prose and a few game
+// strings also spell the names out: grep for the old name).
+//
+// Scale positions: 0% (Maximise: not at all) to 100% (Full Safety Net: only
+// the lowest score counts). The middle two sit at their real λ′ = (1−λ)/(1+λ):
+// 39% (Intermediate, deciding for others) and 28% (Light, own lives). From the
+// game's reference curves (WelfareMetrics.ts) at LS 2, 4, 6, 8, 10:
+// λ = (next 2-point gain) / (previous 2-point gain) for the runs 2→4→6,
+// 4→6→8, 6→8→10; lean = mean λ′ of the three runs (social 64%, 37%, 16% →
+// 38.9%; personal 42%, 27%, 16% → 28.3%). Recompute if the reference curves
+// change (method: the "Worse-off Weight Slider" artifact). The ids
+// (nals/mwb/nfi/nps) are unchanged, so the data, telemetry and database are
+// unaffected.
+//
+// "Worth" (supervisor, 8 Dec): utilities can't be compared BETWEEN people.
+// Only compare within one valuer: one person's own 2→3 against their own
+// 8→9, or the measure's (the government's) value of one person's 2→3 against
+// another's 8→9. WORTH_RATIO below gives the reference-curve ratios.
 //
 // Rule for the post-test: these words may teach the CONCEPTS the post-test
 // asks about, but must not copy a post-test item's wording or examples.
 // ============================================================================
 
+/** The four names. Change a name here and it changes in the questionnaire and both apps' shared copy. */
+export const NAMES = {
+  nals: 'Maximise',
+  mwb: 'Full Safety Net',
+  nfi: 'Intermediate Safety Net',
+  nps: 'Light Safety Net',
+} as const;
+const N = NAMES;
+
 export type MeasureId = 'nals' | 'mwb' | 'nfi' | 'nps';
 
-/** Game level order: L1 Maximise (nals), L2 Safety Net (mwb), L3 39% (nfi), L4 28% (nps). */
+/** Game level order: L1 Maximise (nals), L2 Full Safety Net (mwb), L3 Intermediate (nfi, 39%), L4 Light (nps, 28%). */
 export const MEASURE_ORDER: MeasureId[] = ['nals', 'mwb', 'nfi', 'nps'];
 
 export interface MeasureCopy {
   id: MeasureId;
   /** Short label for tight spaces (table headers, score lines). */
   abbr: string;
-  /** Full name. The same as abbr for the two ends of the scale. */
+  /** Full name (the same as abbr since Dec 2026: the names are short enough). */
   name: string;
   /** Where it sits on the scale: how strongly it leans towards worse-off people (0–100). */
   lean: number;
@@ -54,8 +75,8 @@ export interface MeasureCopy {
 export const MEASURES: Record<MeasureId, MeasureCopy> = {
   nals: {
     id: 'nals',
-    abbr: 'Maximise',
-    name: 'Maximise',
+    abbr: N.nals,
+    name: N.nals,
     lean: 0,
     level: 1,
     oneLine: 'values everyone’s wellbeing equally, regardless of how it is distributed',
@@ -69,8 +90,8 @@ export const MEASURES: Record<MeasureId, MeasureCopy> = {
   },
   mwb: {
     id: 'mwb',
-    abbr: 'Safety Net',
-    name: 'Safety Net',
+    abbr: N.mwb,
+    name: N.mwb,
     lean: 100,
     level: 2,
     oneLine: 'only values the wellbeing of the least well-off',
@@ -84,14 +105,14 @@ export const MEASURES: Record<MeasureId, MeasureCopy> = {
   },
   nfi: {
     id: 'nfi',
-    abbr: '39% Safety Net',
-    name: '61% Maximise / 39% Safety Net',
+    abbr: N.nfi,
+    name: N.nfi,
     lean: 39,
     level: 3,
     oneLine: 'gains count more the lower people start, with even more weight on the worse-off, based on the choices people make when deciding for others',
-    calculation: 'Each citizen judges the whole country’s spread of life satisfaction with the values they gave when deciding for others; the score is the average of those judgements.',
+    calculation: 'Each life satisfaction score is converted with the values people give when deciding for others; the score is the average.',
     rule: 'A point near the bottom counts far more than a point near the top.',
-    rephrasing: 'How citizens would judge the whole country if they were choosing on behalf of everyone else, with extra weight on the worst-off.',
+    rephrasing: 'How people would judge the whole country if they were choosing on behalf of everyone else, with extra weight on the worse-off.',
     rewards: 'Lifting people out of the low scores. Deciding for others, people weigh a gain at the bottom far more heavily than a gain at the top.',
     misses: 'Gains near the top, which count for little however many people get them.',
     pro: 'Puts most weight on lifting people out of the bottom, as people choose when deciding for others.',
@@ -99,15 +120,15 @@ export const MEASURES: Record<MeasureId, MeasureCopy> = {
   },
   nps: {
     id: 'nps',
-    abbr: '28% Safety Net',
-    name: '72% Maximise / 28% Safety Net',
+    abbr: N.nps,
+    name: N.nps,
     lean: 28,
     level: 4,
     oneLine: 'gains count more the lower people start, with some extra weight on the worse-off, based on the risks people would take in their own lives',
-    calculation: 'Each citizen’s life satisfaction is converted with the values they gave for risks in their own life; the score is the average.',
-    rule: 'A point near the bottom still counts for more, but less so than under 39% Safety Net. A big lift for many people in the middle can be worth it.',
-    rephrasing: 'How each citizen values changes to their own life, based on the risks they would be willing to take for themselves.',
-    rewards: 'Gains for many people. Each person values a point more the lower they start, but many gains further up still add up.',
+    calculation: 'Each life satisfaction score is converted with the values people give for risks in their own lives; the score is the average.',
+    rule: `A point near the bottom still counts for more, but less so than under ${N.nfi}. A big lift for many people in the middle can be worth it.`,
+    rephrasing: 'How much risk people think is worth taking for a gain in their own lives, applied to everyone.',
+    rewards: 'Gains for many people. For their own lives, people value a point more the lower they start, but many gains further up still add up.',
     misses: 'A few people left at the bottom, who can be outweighed by enough gains elsewhere.',
     pro: 'Values gains for many people, while still giving extra weight to the worse-off.',
     con: 'It will accept a few people left at the bottom if enough others gain.',
@@ -118,7 +139,7 @@ export const MEASURES: Record<MeasureId, MeasureCopy> = {
 export const SCALE_COPY = {
   question: 'How strongly does it lean towards worse-off people?',
   ends: '0% means not at all: every point counts the same. 100% means it only cares about the lowest score.',
-  notAMix: 'The percentage is how strongly a measure leans towards worse-off people. It is not a mix of the other two scores: Safety Net looks at one person, the very lowest, while the middle measures look at everyone and give people lower down more weight.',
+  notAMix: `The percentage is how strongly a measure leans towards worse-off people. It is not a mix of the other two scores: ${N.mwb} looks at one person, the very lowest, while the middle measures look at everyone and give people lower down more weight.`,
 };
 
 /** Utility and where it comes from: the lines both arms state in the same words. */
@@ -127,7 +148,20 @@ export const UTILITY_COPY = {
   diminishing: 'For most people, each extra point is worth a little less than the one before it.',
   source: 'The values come from the choices people make between a sure outcome and a gamble, not from how many people are at each score.',
   caution: 'Most people are more cautious when deciding for others than when deciding for themselves.',
-  why: 'People are more cautious when deciding for others, so 39% Safety Net puts more weight on avoiding very low life satisfaction than 28% Safety Net does.',
+  why: `People are more cautious when deciding for others, so ${N.nfi} puts more weight on avoiding very low life satisfaction than ${N.nps} does.`,
+};
+
+/**
+ * How much a 2→3 rise counts against an 8→9 rise, WITHIN one valuer (reference
+ * curves, WelfareMetrics.getUtility): deciding for others 3.584 / 0.265 ≈ 13.5;
+ * own lives 2.756 / 0.468 ≈ 5.9. Both arms quote these, never a between-person
+ * comparison. Recompute if the reference curves change.
+ */
+export const WORTH_RATIO = {
+  others: '13½',
+  own: '6',
+  othersLine: 'Deciding for others, people count a rise from 2 to 3 about 13½ times as much as a rise from 8 to 9.',
+  ownLine: 'For their own lives, people count a rise from 2 to 3 about 6 times as much as a rise from 8 to 9.',
 };
 
 /** The "what does it measure?" check (game press conference Q1; wiki quick check). */

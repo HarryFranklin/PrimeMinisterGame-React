@@ -387,9 +387,9 @@ export function SWFWeightingComparison() {
             <tr>
               <th className={th}>Person starts at</th>
               <th className={`${th} text-center`}>Maximise</th>
-              <th className={`${th} text-center`}>Safety Net</th>
-              <th className={`${th} text-center`}>39% Safety Net</th>
-              <th className={`${th} text-center`}>28% Safety Net</th>
+              <th className={`${th} text-center`}>Full Safety Net</th>
+              <th className={`${th} text-center`}>Intermediate Safety Net</th>
+              <th className={`${th} text-center`}>Light Safety Net</th>
             </tr>
           </thead>
           <tbody>
@@ -414,7 +414,7 @@ export function SWFWeightingComparison() {
         <span>Counts fully</span>
       </div>
       <p className="mt-3 text-xs text-zinc-500 leading-snug">
-        Weights are scaled so that a +1 gain for someone starting at 2 counts as 1.00. The Safety Net column assumes the lowest score in society is 2. A gain counts only if it raises that lowest score, so a gain for anyone else counts as 0.
+        Weights are scaled so that a +1 gain for someone starting at 2 counts as 1.00. The Full Safety Net column assumes the lowest score in society is 2. A gain counts only if it raises that lowest score, so a gain for anyone else counts as 0.
       </p>
     </div>
   );
