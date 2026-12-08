@@ -5,6 +5,7 @@ import {
   GambleBlock, GambleChoice, GambleRecord, LADDER, LADDER_LABELS, nextRiskIndex,
 } from '../../utils/ElicitationEngine';
 import { BLOCK_TEXT, GAMBLE_UI } from './elicitationText';
+import { CabinetScreen, INK, PlaceLine, PostIt, SlideTitle } from '../desk/CabinetStage';
 
 const SUCCESS = IMPACT_COLORS['Will improve'];
 const FAILURE = IMPACT_COLORS['Will worsen'];
@@ -65,32 +66,112 @@ function OddsGrid({ risk }: { risk: number }) {
           </span>
         ))}
       </div>
-      <span className="text-[11px] text-zinc-500 text-center">{GAMBLE_UI.squaresNote(perSquare.toLocaleString('en-GB'))}</span>
+      <span className="text-[12px] text-stone-600 text-center" style={{ fontFamily: 'var(--font-geist-sans)' }}>{GAMBLE_UI.squaresNote(perSquare.toLocaleString('en-GB'))}</span>
     </div>
   );
 }
 
-/** A whole option as one clickable card. */
-function OptionCard({ name, detail, disabled, onClick, children }: {
-  name: string; detail: string; disabled: boolean; onClick: () => void; children: React.ReactNode;
+const SANS = { fontFamily: 'var(--font-geist-sans)' } as const;
+
+/** Small "Unchanged" tag shown on everything that stays the same after a turn-down. */
+const Unchanged = ({ show }: { show: boolean }) =>
+  show ? <span className="paper-cap text-stone-500">{GAMBLE_UI.unchanged}</span> : null;
+
+/** The odds line: on a revised slide the old odds are struck through and the new ones highlighted. */
+function OddsLine({ text, prevText, revised }: { text: string; prevText: string | null; revised: boolean }) {
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1" style={SANS}>
+      {revised && prevText && <span className="text-[16px] font-bold text-stone-500 line-through decoration-2" style={{ textDecorationColor: '#b91c1c' }}>{prevText}</span>}
+      <span className="text-[19px] font-extrabold px-1.5 rounded" style={{ color: '#9a3412', background: revised ? '#fde68a' : 'transparent' }}>{text}</span>
+    </span>
+  );
+}
+
+/** Option B's odds: grid, line and legend. Re-mounts (and slides in) when the odds change. */
+function OddsBlock({ t, x, riskIndex, direction }: {
+  t: (typeof BLOCK_TEXT)['social']; x: number; riskIndex: number; direction: number;
 }) {
+  const revised = riskIndex > 0;
+  return (
+    <AnimatePresence mode="wait" initial={false} custom={direction}>
+      <motion.div
+        key={riskIndex}
+        custom={direction}
+        variants={SLIDE}
+        initial="enter"
+        animate="center"
+        exit="exit"
+        transition={{ duration: 0.25, ease: 'easeOut' }}
+        className="flex flex-col gap-2.5"
+      >
+        <OddsGrid risk={LADDER[riskIndex]} />
+        <OddsLine text={t.oddsLine(LADDER_LABELS[riskIndex], x)} prevText={revised ? t.oddsLine(LADDER_LABELS[riskIndex - 1], x) : null} revised={revised} />
+        <span className="flex justify-between text-[13px] text-stone-600" style={SANS}>
+          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: SUCCESS }} /> {t.successLegend(x)}</span>
+          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: FAILURE }} /> {t.failureLegend(x)}</span>
+        </span>
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+/** One option's description card (not clickable: the decision buttons are separate). */
+function OptionPanel({ name, tag, detail, revised, children }: {
+  name: string; tag: string; detail: string; revised: boolean; children?: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-md p-4 flex flex-col gap-2.5" style={{ border: '2px solid #1c1917', background: '#fffdf7' }}>
+      <div className="flex justify-between items-baseline gap-2">
+        <span className="text-[19px] font-extrabold" style={SANS}>{name} · {tag}</span>
+        <Unchanged show={revised} />
+      </div>
+      <p className="m-0 text-[17px] leading-[1.45]">{detail}</p>
+      {children}
+    </div>
+  );
+}
+
+/** The risk ladder as a row of chips: past steps struck through, the current one filled. */
+function LadderChips({ riskIndex }: { riskIndex: number }) {
+  return (
+    <div className="flex items-center gap-2 flex-wrap text-[13px] font-bold" style={{ ...SANS, color: '#e7d9b8' }}>
+      <span className="paper-cap mr-1" style={{ color: '#e7d9b8' }}>{GAMBLE_UI.ladderLabel}</span>
+      {LADDER_LABELS.map((l, i) => (
+        <span
+          key={l}
+          className="px-2.5 py-1 rounded-full"
+          style={{
+            border: '1.5px solid #e7d9b8',
+            opacity: i > riskIndex ? 0.45 : 1,
+            background: i === riskIndex ? '#e7d9b8' : 'transparent',
+            color: i === riskIndex ? '#2a1a0c' : '#e7d9b8',
+            textDecoration: i < riskIndex ? 'line-through' : 'none',
+          }}
+        >
+          {l}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** A decision button on paper. */
+function ChoiceButton({ label, onClick, disabled, kind }: {
+  label: string; onClick: () => void; disabled: boolean; kind: 'plain' | 'dark' | 'dashed';
+}) {
+  const style: React.CSSProperties =
+    kind === 'dark' ? { background: '#1c1917', color: '#faf6ec', border: '2px solid #1c1917' }
+      : kind === 'dashed' ? { background: 'transparent', color: '#57534e', border: '2px dashed #57534e' }
+        : { background: '#faf6ec', color: '#1c1917', border: '2px solid #1c1917' };
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="group text-left rounded-xl border-2 border-zinc-700 bg-zinc-950/60 p-5 flex flex-col gap-3 transition-all cursor-pointer
-        enabled:hover:border-pink-500 enabled:hover:bg-zinc-900 enabled:hover:-translate-y-0.5
-        focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-500 disabled:cursor-default"
+      className="text-left rounded-md px-4 py-3 text-[16px] font-bold cursor-pointer transition-transform enabled:hover:-translate-y-0.5 disabled:cursor-default disabled:opacity-70 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2"
+      style={{ ...SANS, ...style }}
     >
-      <span className="text-sm font-black text-white">{name}</span>
-      <span className="text-sm text-zinc-400 leading-relaxed">{detail}</span>
-      <span className="mt-auto flex flex-col gap-3 w-full">
-        {children}
-        <span className="self-end text-xs font-black text-pink-400/60 group-enabled:group-hover:text-pink-400 transition-colors">
-          {GAMBLE_UI.choose} {name} →
-        </span>
-      </span>
+      {label}
     </button>
   );
 }
@@ -98,22 +179,16 @@ function OptionCard({ name, detail, disabled, onClick, children }: {
 interface GambleScreenProps {
   block: GambleBlock;
   record: GambleRecord;
-  orderIndex: number;
-  total: number;
-  /** Show the full scenario text by default (first gamble of the block). */
-  fullByDefault: boolean;
   onChoice: (choice: GambleChoice, ms: number) => void;
   /** Steps back one choice; undefined when there's nothing to undo. */
   onBack?: () => void;
 }
 
-export default function GambleScreen({
-  block, record, orderIndex, total, fullByDefault, onChoice, onBack,
-}: GambleScreenProps) {
+/** One standard gamble, drawn on the 1440×900 desk stage (see DeskStage). */
+export default function GambleScreen({ block, record, onChoice, onBack }: GambleScreenProps) {
   const t = BLOCK_TEXT[block];
   const x = record.point;
   const riskIndex = nextRiskIndex(record);
-  const [showFull, setShowFull] = useState(fullByDefault);
   const shownAt = useRef(Date.now());
   // Brief lock after new odds appear, so a double-click can't answer twice.
   const [locked, setLocked] = useState(true);
@@ -133,14 +208,9 @@ export default function GambleScreen({
     return () => clearTimeout(id);
   }, [riskIndex, record.point]);
 
-  useEffect(() => {
-    setShowFull(fullByDefault);
-  }, [record.point, fullByDefault]);
-
   if (riskIndex === null) return null;
-  const risk = LADDER[riskIndex];
-  const label = LADDER_LABELS[riskIndex];
-  const turnedDown = record.steps.length > 0;
+  const revised = riskIndex > 0;
+  const note = revised ? t.noteRevised(x, LADDER_LABELS[riskIndex - 1], LADDER_LABELS[riskIndex]) : t.noteFirst;
 
   const choose = (c: GambleChoice) => {
     if (locked) return;
@@ -148,98 +218,95 @@ export default function GambleScreen({
     onChoice(c, Date.now() - shownAt.current);
   };
 
-  return (
-    <div className="flex flex-col gap-5">
-      <div className="flex items-center justify-between gap-4">
-        {onBack ? (
-          <button
-            type="button"
-            onClick={onBack}
-            className="text-xs font-bold text-zinc-400 hover:text-zinc-200 cursor-pointer"
-          >
-            ← {GAMBLE_UI.back}
-          </button>
-        ) : <span />}
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-bold text-pink-400">{t.progress(orderIndex + 1, total)}</span>
-          {total > 1 && (
-            <div className="flex gap-1">
-              {Array.from({ length: total }, (_, i) => (
-                <span key={i} className={`h-1.5 w-6 rounded-full ${i <= orderIndex ? 'bg-pink-500' : 'bg-zinc-700'}`} />
-              ))}
-            </div>
-          )}
+  const backLink = onBack && (
+    <button type="button" onClick={onBack} className="self-start text-[14px] font-bold underline underline-offset-2 cursor-pointer text-stone-600 hover:text-stone-900" style={SANS}>
+      ← {GAMBLE_UI.back}
+    </button>
+  );
+
+  const stamp = (pos: React.CSSProperties) => revised && (
+    <div className="absolute px-3 py-1.5 rounded text-[15px] font-extrabold tracking-[.08em] uppercase pointer-events-none"
+      style={{ ...pos, ...SANS, border: '3px solid #b91c1c', color: '#b91c1c', background: 'rgba(250,246,236,.92)', transform: 'rotate(-4deg)' }}>
+      {t.revisedStamp}
+    </div>
+  );
+
+  // ── Social: the adviser's slide on the Cabinet Room screen ─────────────────
+  if (block === 'social') {
+    return (
+      <div className="absolute inset-0 flex gap-10" style={{ padding: '36px 44px' }}>
+        <div className="flex flex-col gap-3.5" style={{ width: 960 }}>
+          <PlaceLine>{t.place}</PlaceLine>
+          <div className="relative">
+            <CabinetScreen unit={t.unit} aside={t.aside} accent={INK.others} height={700}>
+              <SlideTitle>{t.title}</SlideTitle>
+              <div className="flex gap-4 items-baseline rounded p-3.5 text-[16px] leading-[1.45]" style={{ background: '#f1ead8' }}>
+                <span className="paper-cap shrink-0" style={{ color: INK.others }}>Background</span>
+                <span>{t.background(x)} {t.veil}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-5">
+                <OptionPanel name={t.optionA.name} tag={t.optionA.tag} detail={t.optionA.detail(x)} revised={revised}>
+                  <span className="rounded py-5 text-center block mt-auto" style={{ background: '#f1ead8' }}>
+                    <span className="text-[12px] text-stone-600 block mb-1" style={SANS}>{GAMBLE_UI.certain}</span>
+                    <span className="text-[34px] font-black tabular-nums" style={SANS}>LS {x}</span>
+                  </span>
+                </OptionPanel>
+                <OptionPanel name={t.optionB.name} tag={t.optionB.tag} detail={t.optionB.detail(x)} revised={revised}>
+                  <OddsBlock t={t} x={x} riskIndex={riskIndex} direction={direction} />
+                </OptionPanel>
+              </div>
+            </CabinetScreen>
+            {stamp({ right: 34, bottom: 26 })}
+          </div>
+          <LadderChips riskIndex={riskIndex} />
+        </div>
+
+        <div className="flex flex-col gap-5 pt-9" style={{ width: 352 }}>
+          <PostIt from={t.noteFrom} fromColor={INK.others} rotate={-1}>{note}</PostIt>
+          <div className="flex flex-col gap-2.5 rounded p-5" style={{ background: '#faf6ec', color: '#1c1917', boxShadow: '0 14px 30px rgba(0,0,0,.45)' }}>
+            <span className="text-[24px] font-black" style={{ fontFamily: 'var(--font-display)' }}>{t.question}</span>
+            <ChoiceButton label={t.choose.A(x)} onClick={() => choose('A')} disabled={locked} kind="plain" />
+            <ChoiceButton label={t.choose.B} onClick={() => choose('B')} disabled={locked} kind="dark" />
+            <ChoiceButton label={t.choose.equal} onClick={() => choose('equal')} disabled={locked} kind="dashed" />
+            {backLink}
+          </div>
         </div>
       </div>
+    );
+  }
 
-      {/* Scenario */}
-      <div className="flex flex-col gap-2">
-        <p className="text-base text-zinc-200 leading-relaxed whitespace-pre-line">
-          {showFull ? t.scenario(x) : t.compact(x)}
-        </p>
-        {!fullByDefault && (
-          <button
-            type="button"
-            onClick={() => setShowFull((v) => !v)}
-            className="self-start text-xs font-bold text-zinc-400 hover:text-zinc-200 underline underline-offset-2 cursor-pointer"
-          >
-            {showFull ? GAMBLE_UI.hideFull : GAMBLE_UI.showFull}
-          </button>
-        )}
-      </div>
-
-      {t.veil && <p className="text-sm italic text-zinc-400">{t.veil}</p>}
-
-      <span className="text-base font-bold text-white">{t.question}</span>
-
-      {/* Odds and options: slide in each time the odds change */}
-      <AnimatePresence mode="wait" initial={false} custom={direction}>
-        <motion.div
-          key={riskIndex}
-          custom={direction}
-          variants={SLIDE}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          transition={{ duration: 0.22, ease: 'easeOut' }}
-          className="flex flex-col gap-3"
-        >
-          {turnedDown && <p className="text-sm font-semibold text-amber-300">{t.followUp}</p>}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <OptionCard name={t.optionA.name} detail={t.optionA.detail(x)} disabled={locked} onClick={() => choose('A')}>
-              <span className="rounded-lg bg-zinc-900 border border-zinc-800 py-4 text-center block">
-                <span className="text-xs text-zinc-500 block mb-1">{GAMBLE_UI.certain}</span>
-                <span className="text-3xl font-black text-white tabular-nums">LS {x}</span>
-              </span>
-            </OptionCard>
-
-            <OptionCard name={t.optionB.name} detail={t.optionB.detail(x)} disabled={locked} onClick={() => choose('B')}>
-              <span className="rounded-lg bg-zinc-900 border border-amber-500/40 p-3 flex flex-col gap-2">
-                <span className="text-sm font-bold text-amber-300 text-center">{t.oddsLine(label, x)}</span>
-                <OddsGrid risk={risk} />
-                <span className="flex justify-between text-xs text-zinc-400">
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: SUCCESS }} /> {t.successLegend(x)}
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: FAILURE }} /> {t.failureLegend(x)}
-                  </span>
-                </span>
-              </span>
-            </OptionCard>
-          </div>
-        </motion.div>
-      </AnimatePresence>
-
-      <button
-        type="button"
-        onClick={() => choose('equal')}
-        disabled={locked}
-        className="self-center px-6 py-2.5 rounded-xl font-bold bg-zinc-800 text-zinc-300 border border-zinc-700 hover:bg-zinc-700 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-default"
+  // ── Personal: the last card of the National Wellbeing Survey ───────────────
+  return (
+    <div className="absolute inset-0" style={{ background: 'radial-gradient(90% 70% at 45% 40%, rgba(0,0,0,0) 0%, rgba(0,0,0,.55) 100%)' }}>
+      <div className="absolute" style={{ left: 50, top: 36 }}><PlaceLine>{t.place}</PlaceLine></div>
+      <div
+        className="absolute flex flex-col gap-3.5"
+        style={{ left: 260, top: 70, width: 800, background: '#fbfaf7', color: '#1c1917', padding: '26px 34px', borderTop: `10px solid ${INK.self}`, boxShadow: '0 30px 60px rgba(0,0,0,.6)', transform: 'rotate(0.4deg)', fontFamily: 'var(--font-text)' }}
       >
-        {GAMBLE_UI.equal}
-      </button>
+        <div className="flex justify-between items-baseline">
+          <span className="paper-cap text-[12px]" style={{ color: INK.self }}>{t.unit}</span>
+          <span className="text-[13px] text-stone-600" style={SANS}>{t.aside}</span>
+        </div>
+        <SlideTitle>{t.title}</SlideTitle>
+        <p className="m-0 text-[17px] leading-[1.5]">{t.background(x)}</p>
+        <div className="grid grid-cols-2 gap-4">
+          <OptionPanel name={t.optionA.name} tag={t.optionA.tag} detail={t.optionA.detail(x)} revised={revised} />
+          <OptionPanel name={t.optionB.name} tag={t.optionB.tag} detail={t.optionB.detail(x)} revised={revised}>
+            <OddsBlock t={t} x={x} riskIndex={riskIndex} direction={direction} />
+          </OptionPanel>
+        </div>
+        <span className="text-[16px] font-bold" style={SANS}>{t.question}</span>
+        <div className="flex gap-2.5 flex-wrap">
+          <ChoiceButton label={t.choose.A(x)} onClick={() => choose('A')} disabled={locked} kind="plain" />
+          <ChoiceButton label={t.choose.B} onClick={() => choose('B')} disabled={locked} kind="dark" />
+          <ChoiceButton label={t.choose.equal} onClick={() => choose('equal')} disabled={locked} kind="dashed" />
+        </div>
+        {backLink}
+        {stamp({ right: 30, top: 58 })}
+      </div>
+      <div className="absolute" style={{ left: 1100, top: 120, width: 290 }}>
+        <PostIt from={t.noteFrom} fromColor={INK.self} rotate={3}>{note}</PostIt>
+      </div>
     </div>
   );
 }

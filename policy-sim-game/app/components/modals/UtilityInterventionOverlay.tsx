@@ -1,11 +1,9 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useGame } from '../../context/GameStateContext';
 import { track } from '../../client/telemetry';
 import UtilityCurveChart, { CurveStep, utilityAt } from '../UtilityCurveChart';
-
-// Simple linear interpolation to blend between two numbers
-const lerp = (start: number, end: number, t: number) => start + (end - start) * t;
+import { DeskStage, CabinetScreen, INK, PlaceLine, PostIt, SlideNav, SlideTitle } from '../desk/CabinetStage';
 
 // ---------------------------------------------------------------------------
 // Everything below mirrors the control group's wiki (UtilityCurveDiagram +
@@ -13,15 +11,16 @@ const lerp = (start: number, end: number, t: number) => start + (end - start) * 
 // same chart, numbers, colours and wording.
 // ---------------------------------------------------------------------------
 
-// The biggest possible +1 step on the curve (2 -> 3). The meter is normalised
-// against this so 100% means "the most valuable +1 shift there is".
-const MAX_MARGINAL_GAIN = utilityAt(3) - utilityAt(2);
-
 const fmt = (n: number) => n.toFixed(2);
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 /** The citizens to choose from on the +1 page. */
 const CITIZEN_LS = [2, 4, 6, 8];
+/** Names for the four citizens on the adviser's first slide. */
+const CITIZEN_NAMES: Record<number, string> = { 2: 'Dee', 4: 'Sam', 6: 'Priya', 8: 'Tom' };
+const LS_FILLS = ['#a50026', '#d4322c', '#f16e43', '#fcac63', '#fedd8d', '#f9f7ae', '#d7ee8e', '#a4d86e', '#64bc61', '#22964f', '#006837'];
+/** What a +1 rise is worth from this score, on the 0–10 utility scale. */
+const plusOneWorth = (ls: number) => (utilityAt(Math.min(ls + 1, 10)) - utilityAt(ls)) * 10;
 
 const getContinuousDetails = (ls: number) => {
   if (ls <= 3) return { emoji: '😭', label: 'Massive Impact', desc: 'Heating their home, paying rent, or affording three meals a day.' };
@@ -29,23 +28,6 @@ const getContinuousDetails = (ls: number) => {
   if (ls <= 6) return { emoji: '😐', label: 'Moderate Impact', desc: 'Going on a modest family holiday or eating out occasionally.' };
   if (ls <= 8) return { emoji: '🙂', label: 'Low Impact', desc: 'Upgrading to a slightly nicer car or adding to their savings.' };
   return { emoji: '😁', label: 'Minimal Impact', desc: 'Adding marginally to an already overflowing luxury savings account.' };
-};
-
-// Face colour: Red (0) -> Yellow (5) -> Green (10)
-const getFaceColor = (ls: number) => {
-  const t = ls / 10;
-  if (t < 0.5) {
-    const f = t * 2;
-    return `rgb(${Math.round(lerp(244, 234, f))}, ${Math.round(lerp(63, 179, f))}, ${Math.round(lerp(94, 8, f))})`;
-  }
-  const f = (t - 0.5) * 2;
-  return `rgb(${Math.round(lerp(234, 34, f))}, ${Math.round(lerp(179, 197, f))}, ${Math.round(lerp(8, 94, f))})`;
-};
-
-// Impact colour: Pink (high impact) -> Grey (low impact)
-const getImpactColor = (ls: number) => {
-  const t = ls / 10;
-  return `rgb(${Math.round(lerp(236, 113, t))}, ${Math.round(lerp(72, 113, t))}, ${Math.round(lerp(153, 122, t))})`;
 };
 
 // --- Zone diagram (equal-width steps, very different rises) -----------------
@@ -159,27 +141,52 @@ function CurveZoneDiagram() {
   );
 }
 
-// ---------------------------------------------------------------------------
+const SANS = { fontFamily: 'var(--font-geist-sans)' } as const;
+
+/** Wording of the adviser's three opening slides (Dec 2026, diegetic redesign). */
+const TEXT = {
+  place: 'Cabinet Room · after Term 2',
+  unit: 'Wellbeing Unit · Chief Wellbeing Adviser',
+  aside: 'For the Prime Minister',
+  note: 'Prime Minister, from your next term the country is judged differently. Let me show you why.',
+  s1Title: 'One extra point, four citizens',
+  s1Body: 'Each of these citizens gets the same +1 in life satisfaction. Pick at least two to see what it means to them.',
+  worth: '+1 is worth',
+  pickPrompt: 'Pick a citizen',
+  pickHint: 'The same +1 for each. Is it worth the same?',
+  seen: 'Seen',
+  tap: 'Tap to see',
+  s2Title: 'What a point is worth depends on where you start',
+  s2Def: 'Utility is how much a 1-point rise in life satisfaction is worth, which depends on where the person starts.',
+  s2Next: 'From now on, the country is judged by what its gains and losses are worth, not by raw points.',
+  s3Title: 'Where do these values come from?',
+  s3a: 'Nobody can look inside a citizen’s head. So we ask them to choose between a sure outcome and a gamble. The risks they will and won’t accept show how much each outcome matters to them.',
+  s3b: 'Every citizen has made this choice. Now I need you to make it, for a group of them.',
+  next: 'Next',
+  needTwo: 'Look at two citizens to continue',
+  go: 'Show me the choice',
+};
 
 export default function UtilityInterventionOverlay() {
-    const { completeUtilityIntro } = useGame();
+  const { completeUtilityIntro } = useGame();
 
-  const [lsValue, setLsValue] = useState<number>(2.0);
+  const [slide, setSlide] = useState(1);
+  const [picked, setPicked] = useState<number | null>(null);
   /** Citizens looked at so far (by LS). Two are needed to continue. */
   const [visited, setVisited] = useState<number[]>([]);
   const hasInteracted = visited.length >= 2;
-  /** "…but where do these come from?" clicked: the answer is showing. */
-  const [askedSource, setAskedSource] = useState(false);
 
-  const openedAt = useRef(Date.now());
+  const openedAt = useRef(0);
   const hasClosedRef = useRef(false);
+  const askedSource = useRef(false);
 
   useEffect(() => {
+    openedAt.current = Date.now();
     track('utility_intervention_opened', { after_cycle: 'Rawlsian' });
   }, []);
 
   const selectCitizen = (ls: number) => {
-    setLsValue(ls);
+    setPicked(ls);
     setVisited((v) => (v.includes(ls) ? v : [...v, ls]));
     track('utility_citizen_selected', { ls });
   };
@@ -196,16 +203,81 @@ export default function UtilityInterventionOverlay() {
     completeUtilityIntro();
   };
 
-  const details = useMemo(() => getContinuousDetails(lsValue), [lsValue]);
+  const goTo = (n: number) => {
+    // Slide 3 answers "where do these come from?" (was a button on the old screen).
+    if (n === 3 && !askedSource.current) {
+      askedSource.current = true;
+      track('utility_source_question_clicked', { ms_since_open: Date.now() - openedAt.current });
+    }
+    setSlide(n);
+  };
 
-  // Real marginal utility of a +1 LS boost at this point on the curve,
-  // normalised against the biggest possible +1 step (2 -> 3) so the meter
-  // reads 0-100%.
-  const stepTo = Math.min(lsValue + 1, 10);
-  const gain = utilityAt(stepTo) - utilityAt(lsValue);
-  const impactPercentage = Math.max(0, (gain / MAX_MARGINAL_GAIN) * 100);
-  const faceColor = getFaceColor(lsValue);
-  const impactColor = getImpactColor(lsValue);
+  const details = picked !== null ? getContinuousDetails(picked) : null;
+
+  let content: React.ReactNode;
+  if (slide === 1) {
+    content = (
+      <>
+        <SlideTitle>{TEXT.s1Title}</SlideTitle>
+        <p className="m-0 text-[18px] leading-[1.5]">{TEXT.s1Body}</p>
+        <div className="grid grid-cols-4 gap-3.5">
+          {CITIZEN_LS.map((ls) => {
+            const on = picked === ls;
+            return (
+              <button
+                key={ls}
+                type="button"
+                onClick={() => selectCitizen(ls)}
+                aria-pressed={on}
+                className="text-left rounded-lg p-3.5 flex flex-col gap-1.5 cursor-pointer transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2"
+                style={{ border: `2px solid ${on ? INK.others : '#d6cdb8'}`, background: on ? '#ecfdf5' : '#fff', ...SANS }}
+              >
+                <span className="flex items-center gap-2.5">
+                  <span className="w-11 h-11 rounded-full flex items-center justify-center text-[16px] font-extrabold" style={{ background: LS_FILLS[ls], border: '2px solid #1c1917' }}>{ls}</span>
+                  <span className="text-[17px] font-extrabold">{CITIZEN_NAMES[ls]}</span>
+                </span>
+                <span className="text-[14px] font-bold text-stone-600">LS {ls} → {ls + 1}</span>
+                <span className="text-[13px] font-bold" style={{ color: INK.others }}>{visited.includes(ls) ? TEXT.seen : TEXT.tap}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="rounded-md p-4 flex gap-6 items-center min-h-[110px]" style={{ background: '#f1ead8' }}>
+          <div className="shrink-0 w-[140px]">
+            <div className="text-[13px] font-extrabold" style={{ ...SANS, color: INK.others }}>{TEXT.worth}</div>
+            <div className="text-[44px] font-black leading-tight" style={{ fontFamily: 'var(--font-display)' }}>{picked !== null ? plusOneWorth(picked).toFixed(1) : '–'}</div>
+          </div>
+          <div className="text-[18px] leading-[1.45]">
+            <b>{picked !== null ? `${CITIZEN_NAMES[picked]}: ${picked} → ${picked + 1} · ${details?.label}` : TEXT.pickPrompt}</b>
+            <br />
+            {details ? details.desc : TEXT.pickHint}
+          </div>
+        </div>
+      </>
+    );
+  } else if (slide === 2) {
+    content = (
+      <>
+        <SlideTitle>{TEXT.s2Title}</SlideTitle>
+        <div className="grid gap-6" style={{ gridTemplateColumns: '360px minmax(0, 1fr)' }}>
+          <div className="flex flex-col gap-4 text-[18px] leading-[1.5]">
+            <p className="m-0"><b>{TEXT.s2Def}</b></p>
+            <p className="m-0">{describe(null)}</p>
+            <p className="m-0">{TEXT.s2Next}</p>
+          </div>
+          <CurveZoneDiagram />
+        </div>
+      </>
+    );
+  } else {
+    content = (
+      <>
+        <SlideTitle>{TEXT.s3Title}</SlideTitle>
+        <p className="m-0 text-[20px] leading-[1.5]">{TEXT.s3a}</p>
+        <p className="m-0 text-[20px] leading-[1.5]"><b>{TEXT.s3b}</b></p>
+      </>
+    );
+  }
 
   return (
     <motion.div
@@ -213,181 +285,38 @@ export default function UtilityInterventionOverlay() {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 1 }}
-      className="fixed inset-0 z-[9999] bg-zinc-950 text-zinc-200 flex flex-col p-6 md:p-12 overflow-y-auto"
+      className="fixed inset-0 z-[9999]"
     >
-      <div className="max-w-3xl mx-auto w-full flex-1 flex flex-col gap-8 mt-4">
-
-        {/* Header Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col gap-2"
-        >
-          <h2 className="text-pink-500 font-black uppercase tracking-widest text-sm mb-1">
-            Simulation Paused
-          </h2>
-          <h1 className="text-2xl md:text-4xl font-black text-white mb-2">
-            A Shift In Perspective
-          </h1>
-          <p className="text-lg text-zinc-400 leading-relaxed">
-            The public no longer judges you on raw numbers; from now on it&apos;s about <strong>scoring what matters more</strong>.
-            That is <strong className="text-zinc-200">utility</strong>: the value of a 1-point gain in life satisfaction, which depends on where the person starts.
-            A one-point rise in life satisfaction means something completely different depending on where someone started - profound for someone who's struggling, barely noticeable for someone who's already thriving.
-            Explore the curve below, then pick citizens to see how the exact same <strong className="text-zinc-200">+1 Life Satisfaction</strong> boost affects different citizens.
-          </p>
-        </motion.div>
-
-        {/* Zone diagram: equal-width steps, very different rises */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.2 }}
-        >
-          <CurveZoneDiagram />
-        </motion.div>
-
-        {/* The Interactive Playground */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.3 }}
-          className="bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl p-6 md:p-10 flex flex-col gap-8 relative overflow-hidden"
-        >
-
-          {/* Pick a citizen: the same +1 for each, worth very different amounts */}
-          <div className="flex flex-col gap-3">
-            <span className="text-xs font-black uppercase tracking-widest text-zinc-400">
-              Give one of these citizens a +1 boost – try at least two
-            </span>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {CITIZEN_LS.map((ls) => {
-                const on = visited.length > 0 && lsValue === ls;
-                const seen = visited.includes(ls);
-                return (
-                  <button
-                    key={ls}
-                    type="button"
-                    onClick={() => selectCitizen(ls)}
-                    className={`rounded-xl border-2 p-3 flex flex-col items-center gap-1 transition-colors cursor-pointer ${on ? 'border-pink-500 bg-pink-500/10' : 'border-zinc-700 bg-zinc-950/60 hover:border-zinc-500'}`}
-                  >
-                    <span className="text-4xl">{getContinuousDetails(ls).emoji}</span>
-                    <span className="text-sm font-black text-white">LS {ls} → {ls + 1}</span>
-                    <span className="text-xs text-zinc-400">{seen ? 'Looked at ✓' : 'Tap to see'}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className={`flex flex-col md:flex-row items-center gap-8 md:gap-12 w-full transition-opacity ${visited.length ? 'opacity-100' : 'opacity-40'}`}>
-
-            {/* Face Box */}
-            <div className="flex flex-col items-center gap-3 shrink-0">
-              <span className="text-xs font-black uppercase tracking-widest text-zinc-500">Citizen Status</span>
-
-              <div
-                className="w-28 h-28 rounded-full flex items-center justify-center text-7xl shadow-inner border-4 transition-colors duration-75"
-                style={{
-                  borderColor: faceColor,
-                  backgroundColor: `${faceColor.replace('rgb', 'rgba').replace(')', ', 0.15)')}`
-                }}
-              >
-                {details.emoji}
-              </div>
-
-              <span className="text-2xl font-black text-white mt-1 tabular-nums text-center whitespace-nowrap min-w-[110px]">
-                LS: {lsValue.toFixed(1)}
-              </span>
-            </div>
-
-            {/* Impact Meter & Meaning */}
-            <div className="flex-1 w-full flex flex-col gap-4">
-              <div className="flex justify-between items-end">
-                <span className="text-xs font-black uppercase tracking-widest text-zinc-500">Value of a +1 Boost</span>
-                <span
-                  className="text-sm font-black uppercase tracking-widest transition-colors duration-75"
-                  style={{ color: impactColor }}
-                >
-                  {details.label}
-                </span>
-              </div>
-
-              <div className="w-full h-8 bg-zinc-950 rounded-full overflow-hidden shadow-inner relative border border-zinc-800">
+      <DeskStage className="absolute inset-0">
+        <div className="absolute inset-0 flex gap-8" style={{ padding: '34px 44px' }}>
+          <div className="flex flex-col gap-3.5" style={{ width: 1040 }}>
+            <PlaceLine>{TEXT.place} · slide {slide} of 3</PlaceLine>
+            <CabinetScreen unit={TEXT.unit} aside={TEXT.aside} accent={INK.others} height={720}>
+              <AnimatePresence mode="wait">
                 <motion.div
-                  className="absolute top-0 left-0 bottom-0 rounded-full shadow-[2px_0_10px_rgba(0,0,0,0.5)]"
-                  animate={{
-                    width: `${impactPercentage}%`,
-                    backgroundColor: impactColor
-                  }}
-                  transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                />
-              </div>
-
-              <div className="bg-zinc-950/50 border border-zinc-800 rounded-xl p-4 min-h-[5rem] flex flex-col justify-center">
-                <span className="font-bold text-zinc-200 mb-1">Meaning:</span>
-                <p className="text-base font-medium text-zinc-400 leading-snug">
-                  {details.desc}
-                </p>
-              </div>
-            </div>
-
-          </div>
-
-          {/* Curve linked to the slider: same +1 run, changing rise */}
-          <div className="w-full max-w-2xl mx-auto flex flex-col gap-2">
-            <UtilityCurveChart
-              marker={lsValue}
-              markerColor={faceColor}
-              steps={[{ from: lsValue, to: stepTo, color: impactColor, riseLabel: `+${gain.toFixed(2)}` }]}
-              ariaLabel="The utility curve, with a marker at the citizen's Life Satisfaction and the +1 step highlighted"
+                  key={slide}
+                  initial={{ opacity: 0, x: 30 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -30 }}
+                  transition={{ duration: 0.25 }}
+                  className="flex flex-col gap-4"
+                >
+                  {content}
+                </motion.div>
+              </AnimatePresence>
+            </CabinetScreen>
+            <SlideNav
+              onBack={slide > 1 ? () => goTo(slide - 1) : undefined}
+              onNext={() => (slide < 3 ? goTo(slide + 1) : handleComplete())}
+              nextDisabled={slide === 1 && !hasInteracted}
+              nextLabel={slide === 1 && !hasInteracted ? TEXT.needTwo : slide < 3 ? TEXT.next : TEXT.go}
             />
-            <p className="text-xs text-zinc-500 text-center leading-snug">
-              The same curve as the diagram above. The marker is where this citizen is now, and the highlighted step shows what a +1 boost adds from there.
-            </p>
           </div>
-
-        </motion.div>
-
-        {/* Continue Button */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.4 }}
-          className="flex flex-col items-end gap-4 pb-6"
-        >
-          {askedSource && (
-            <motion.div
-              id="utility-source-answer"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="w-full rounded-xl border border-pink-500/40 bg-pink-500/10 p-5 text-zinc-200 leading-relaxed"
-            >
-              <p className="font-black text-white mb-1">Excellent question!</p>
-              <p className="text-sm">
-                We got these values by asking citizens a question like the one your adviser is about to bring you: a choice between a sure outcome and a gamble.
-                How much risk people will accept tells us how much each step up in life satisfaction is worth to them.
-              </p>
-            </motion.div>
-          )}
-          <button
-            onClick={() => {
-              if (askedSource) return handleComplete();
-              setAskedSource(true);
-              setTimeout(() => document.getElementById('utility-source-answer')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
-              track('utility_source_question_clicked', { ms_since_open: Date.now() - openedAt.current });
-            }}
-            disabled={!hasInteracted}
-            className={`px-8 py-4 rounded-xl font-black uppercase tracking-widest transition-all duration-300 ${
-              hasInteracted
-                ? 'bg-pink-600 hover:bg-pink-500 text-white shadow-xl cursor-pointer'
-                : 'bg-zinc-800 text-zinc-600 border border-zinc-700 cursor-not-allowed'
-            }`}
-          >
-            {!hasInteracted ? "Look at two citizens to continue" : askedSource ? "Show me \u2192" : "I understand \u2013 but where do these come from?"}
-          </button>
-        </motion.div>
-
-      </div>
+          <div className="pt-10" style={{ width: 280 }}>
+            <PostIt from="Chief Wellbeing Adviser" fromColor={INK.others} rotate={-1.5}>{TEXT.note}</PostIt>
+          </div>
+        </div>
+      </DeskStage>
     </motion.div>
   );
 }

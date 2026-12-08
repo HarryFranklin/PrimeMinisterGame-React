@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Button } from '../ui';
 import D3Chart from '../D3Chart';
 import { AxisVariable } from '../../utils/types';
 import { loadPopulation } from '../../utils/dataLoader';
 import { track } from '../../client/telemetry';
 import { getBaselineLS } from '@study';
+import { DeskStage, INK, PlaceLine, PostIt } from '../desk/CabinetStage';
 
 // ---------------------------------------------------------------------------
 // On-screen text. The question wording is the ONS / previous-study wording;
@@ -38,6 +38,16 @@ const TEXT = {
   context:
     'Over half of people in the UK score 7 or 8. Scores of 4 or below are less common, about 1 in 20 people. Around a quarter score 9 or 10.',
   continue: 'Continue',
+  // Dec 2026, diegetic redesign: the survey card and the Cabinet Secretary's note.
+  place: '10 Downing Street · your first morning',
+  survey: 'National Wellbeing Survey',
+  surveyQ: 'Question 1',
+  noteFrom: 'From the Cabinet Secretary',
+  noteTitle: 'Welcome, Prime Minister. This is how you will be judged.',
+  postItFrom: 'Cabinet Secretary',
+  postItKnown: 'You filled this in before you took office. So did every one of your citizens.',
+  postItAsk: 'Every one of your citizens has filled this in. Before you take office, so should you.',
+  preferNot: 'You chose not to say. That’s fine.',
 };
 
 const SCALE = Array.from({ length: 11 }, (_, i) => i);
@@ -86,75 +96,85 @@ export default function LifeSatisfactionTab({ onSubmit }: LifeSatisfactionTabPro
     onSubmit(ls ?? -1);
   };
 
+  const SANS = { fontFamily: 'var(--font-geist-sans)' } as const;
+  const showNote = ls !== null || preferNot;
+
   return (
-    // Full screen (no light page border around it).
-    <div className="fixed inset-0 z-[40] flex flex-col items-center justify-center bg-zinc-950 p-6 overflow-y-auto">
+    <DeskStage className="fixed inset-0 z-[40]">
+      <div className="absolute" style={{ left: 50, top: 34 }}><PlaceLine>{TEXT.place}</PlaceLine></div>
+
+      {/* The survey card every citizen fills in */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="bg-zinc-900 border border-zinc-800 p-8 rounded-2xl shadow-2xl max-w-2xl w-full flex flex-col gap-6"
+        initial={{ opacity: 0, y: 30, rotate: -4 }}
+        animate={{ opacity: 1, y: 0, rotate: -1.2 }}
+        transition={{ duration: 0.6, ease: 'easeOut' }}
+        className="absolute flex flex-col gap-3.5"
+        style={{ left: 60, top: 90, width: 600, background: '#fbfaf7', color: '#1c1917', padding: '24px 30px', borderTop: `10px solid ${INK.ls}`, boxShadow: '0 24px 50px rgba(0,0,0,.55)', fontFamily: 'var(--font-text)' }}
       >
-        {known || preferNot ? (
-          <div>
-            <h2 className="text-xl font-black text-white tracking-tight mb-3">{TEXT.titleKnown}</h2>
-            <p className="text-sm text-zinc-300 leading-relaxed">{TEXT.introKnown}</p>
-          </div>
-        ) : (
-        <>
-        <div>
-          <h2 className="text-xl font-black text-white tracking-tight mb-3">{TEXT.title}</h2>
-          <p className="text-sm text-zinc-300 leading-relaxed mb-4">{TEXT.intro}</p>
-          <p className="text-lg text-zinc-200 font-semibold leading-snug">{TEXT.question}</p>
-          <p className="text-sm text-zinc-300 mt-1">{TEXT.scaleHint}</p>
+        <div className="flex justify-between items-baseline">
+          <span className="paper-cap text-[12px]" style={{ color: INK.ls }}>{TEXT.survey}</span>
+          <span className="text-[13px] text-stone-600" style={SANS}>{TEXT.surveyQ}</span>
         </div>
-
-        <div className="flex flex-col gap-2">
-          <div className="grid grid-cols-11 gap-1.5" role="radiogroup" aria-label={TEXT.question}>
-            {SCALE.map((v) => {
-              const selected = ls === v;
-              return (
-                <button
-                  key={v}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => handleSelect(v)}
-                  className={`h-11 rounded-lg border text-sm font-black tabular-nums transition-colors cursor-pointer ${
-                    selected
-                      ? 'bg-pink-600 border-pink-500 text-white'
-                      : 'bg-zinc-950 border-zinc-700 text-zinc-300 hover:border-pink-500/60 hover:text-white'
-                  }`}
-                >
-                  {v}
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex justify-between text-sm text-zinc-300 px-1">
-            <span>{TEXT.lowLabel}</span>
-            <span>{TEXT.highLabel}</span>
-          </div>
+        <div className="text-[23px] font-bold leading-[1.3]">{TEXT.question}</div>
+        <div className="grid grid-cols-11 gap-1.5" role="radiogroup" aria-label={TEXT.question}>
+          {SCALE.map((v) => {
+            const selected = ls === v;
+            const fixed = known || preferNot;
+            return (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                disabled={fixed}
+                onClick={() => handleSelect(v)}
+                className="relative h-11 rounded text-[16px] font-bold tabular-nums cursor-pointer disabled:cursor-default enabled:hover:bg-stone-100 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2"
+                style={{ ...SANS, border: '1.5px solid #a8a29e', background: '#fff', color: '#1c1917' }}
+              >
+                {v}
+                {selected && (
+                  <motion.span
+                    initial={{ scale: 0.6, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    className="absolute -inset-1.5 rounded-full pointer-events-none"
+                    style={{ border: '3px solid #1d4ed8', transform: 'rotate(-8deg)' }}
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
-        </>
-        )}
+        <div className="flex justify-between text-[13px] text-stone-600" style={SANS}>
+          <span>0 = {TEXT.lowLabel.toLowerCase()}</span>
+          <span>10 = {TEXT.highLabel.toLowerCase()}</span>
+        </div>
+        {preferNot && <div className="text-[15px] italic text-stone-600">{TEXT.preferNot}</div>}
+      </motion.div>
 
-        <AnimatePresence>
-          {(ls !== null || preferNot) && (
-            <motion.div
-              key="explain"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              transition={{ duration: 0.4, ease: 'easeOut' }}
-              className="flex flex-col gap-4 overflow-hidden"
-            >
-              <div className="rounded-xl border border-pink-500/30 bg-pink-500/10 p-4">
-                {ls !== null && <p className="text-base font-bold text-white mb-1">{known ? TEXT.knownTitle(ls) : TEXT.explainTitle(ls)}</p>}
-                <p className="text-sm text-zinc-300 leading-relaxed mb-2">{TEXT.policy}</p>
-                <p className="text-sm text-zinc-300 leading-relaxed">{TEXT.game}</p>
-              </div>
+      <div className="absolute" style={{ left: 330, top: 400, width: 290 }}>
+        <PostIt from={TEXT.postItFrom} rotate={-2}>{known || preferNot ? TEXT.postItKnown : TEXT.postItAsk}</PostIt>
+      </div>
 
-              <div className="h-56 bg-zinc-950 rounded-lg border border-zinc-800 p-2 pt-7 relative overflow-hidden">
-                <span className="absolute top-2 left-3 text-xs font-bold text-zinc-400 z-10">{TEXT.chartTitle}</span>
+      {/* The Cabinet Secretary's welcome note, once there's an answer */}
+      <AnimatePresence>
+        {showNote && (
+          <motion.div
+            key="note"
+            initial={{ opacity: 0, x: 80, rotate: 4 }}
+            animate={{ opacity: 1, x: 0, rotate: 0.6 }}
+            transition={{ duration: 0.6, ease: [0.2, 0.8, 0.25, 1] }}
+            className="absolute flex flex-col gap-3"
+            style={{ left: 720, top: 50, width: 660, maxHeight: 820, overflowY: 'auto', background: '#efe7d3', color: '#1c1917', padding: '24px 32px', boxShadow: '0 30px 60px rgba(0,0,0,.55)', fontFamily: 'var(--font-text)' }}
+          >
+            <span className="paper-cap text-stone-600">{TEXT.noteFrom}</span>
+            <h1 className="m-0 text-[29px] font-black leading-[1.15] pb-2" style={{ fontFamily: 'var(--font-display)', borderBottom: '2px solid #1c1917' }}>{TEXT.noteTitle}</h1>
+            <p className="m-0 text-[16px] leading-[1.5]">
+              {ls !== null && <b>{known ? TEXT.knownTitle(ls) : TEXT.explainTitle(ls)} </b>}
+              {TEXT.introKnown}
+            </p>
+            <div className="flex flex-col gap-1">
+              <span className="text-[13px] font-extrabold" style={SANS}>{TEXT.chartTitle}</span>
+              <div className="h-48 relative">
                 <D3Chart
                   hoverTrackId="ls_intro"
                   plotType="1D"
@@ -162,23 +182,28 @@ export default function LifeSatisfactionTab({ onSubmit }: LifeSatisfactionTabPro
                   histogramData={histogram}
                   xAxisType={AxisVariable.LifeSatisfaction}
                   yAxisType={AxisVariable.LifeSatisfaction}
-                  color="#71717a"
+                  color="#78716c"
                   visualStyle="solid"
                   yAxisMax={yAxisMax}
-                  markers={ls !== null ? [{ value: ls, label: 'You', color: '#ec4899' }] : []}
-                  theme="dark"
+                  markers={ls !== null ? [{ value: ls, label: 'You', color: '#1d4ed8' }] : []}
+                  theme="light"
                 />
               </div>
-
-              <p className="text-sm text-zinc-300 leading-relaxed">{TEXT.context}</p>
-
-              <Button variant="accent" size="lg" loud fullWidth onClick={handleContinue}>
-                {TEXT.continue}
-              </Button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.div>
-    </div>
+            </div>
+            <p className="m-0 text-[16px] leading-[1.5]">{TEXT.context}</p>
+            <p className="m-0 text-[16px] leading-[1.5]">{TEXT.policy}</p>
+            <p className="m-0 text-[16px] leading-[1.5]"><b>{TEXT.game}</b></p>
+            <button
+              type="button"
+              onClick={handleContinue}
+              className="self-end mt-1 rounded-md px-6 py-3 text-[16px] font-bold cursor-pointer focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2"
+              style={{ ...SANS, background: '#1c1917', color: '#faf6ec' }}
+            >
+              {TEXT.continue} ▸
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </DeskStage>
   );
 }

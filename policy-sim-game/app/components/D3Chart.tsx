@@ -310,9 +310,11 @@ export default function D3Chart({
             if (!rect) return;
 
             // Map internal SVG coordinate space to absolute body coordinates
-            const xPos = rect.left + window.scrollX + margin.left + xScale(Number(d.name));
+            // k: on-screen size / layout size, so the tooltip lands right inside a scaled stage
+            const k = svgRef.current && svgRef.current.clientWidth ? rect.width / svgRef.current.clientWidth : 1;
+            const xPos = rect.left + window.scrollX + (margin.left + xScale(Number(d.name))) * k;
             const top = visualStyle === 'blocks' ? (towerTop.get(Number(d.name)) ?? H) : yScale(clampedCount);
-            const yPos = rect.top + window.scrollY + margin.top + top;
+            const yPos = rect.top + window.scrollY + (margin.top + top) * k;
             // Blocks: say which scores round into this bin
             const v = Number(d.name);
             const range = visualStyle === 'blocks' ? ` (${v === 0 ? '0' : (v - 0.5).toFixed(1)}–${v === 10 ? '10' : (v + 0.4).toFixed(1)})` : '';
