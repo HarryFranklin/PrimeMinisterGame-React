@@ -170,7 +170,7 @@ export default function LifeSatisfactionTab({ onSubmit }: LifeSatisfactionTabPro
             animate={leaving ? { ...SWEEP, x: -1500 } : { opacity: 1, x: 0, rotate: 0.6 }}
             transition={{ duration: 0.6, ease: [0.2, 0.8, 0.25, 1] }}
             className="absolute flex flex-col gap-3"
-            style={{ left: 720, top: 50, width: 660, maxHeight: 820, overflowY: 'auto', background: '#efe7d3', color: '#1c1917', padding: '24px 32px', boxShadow: '0 30px 60px rgba(0,0,0,.55)', fontFamily: 'var(--font-text)' }}
+            style={{ left: 640, top: 28, width: 770, maxHeight: 850, overflowY: 'auto', background: '#efe7d3', color: '#1c1917', padding: '24px 32px', boxShadow: '0 30px 60px rgba(0,0,0,.55)', fontFamily: 'var(--font-text)' }}
           >
             <span className="paper-cap text-stone-600">{TEXT.noteFrom}</span>
             <h1 className="m-0 text-[29px] font-black leading-[1.15] pb-2" style={{ fontFamily: 'var(--font-display)', borderBottom: '2px solid #1c1917' }}>{TEXT.noteTitle}</h1>
@@ -184,6 +184,8 @@ export default function LifeSatisfactionTab({ onSubmit }: LifeSatisfactionTabPro
                 counts={chart.counts}
                 unit={chart.unit}
                 stats={chart.stats}
+                block={20}
+                spread={false}
                 marker={ls !== null ? { value: ls, label: 'You', color: '#1d4ed8' } : null}
               />
               <span className="text-[12px] text-stone-600" style={SANS}>One block = {chart.unit} {chart.unit === 1 ? 'citizen' : 'citizens'}.</span>

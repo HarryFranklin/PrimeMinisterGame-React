@@ -16,10 +16,10 @@ export function blockUnit(maxCount: number) {
 }
 
 /** The game's block face: frown at 0–3, flat at 4–6, smile at 7–10. */
-function Face({ ls }: { ls: number }) {
+function Face({ ls, size = S }: { ls: number; size?: number }) {
   const mouth = ls <= 3 ? 'M3.6 8.5 Q6 6.3 8.4 8.5' : ls <= 6 ? 'M3.6 7.7 L8.4 7.7' : 'M3.6 7.2 Q6 9.6 8.4 7.2';
   return (
-    <svg width={S} height={S} viewBox="0 0 12 12" className="block" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 12 12" className="block" aria-hidden="true">
       <rect x=".5" y=".5" width="11" height="11" rx="2" fill={FILLS[ls]} stroke="rgba(0,0,0,.25)" />
       <circle cx="3.7" cy="4.3" r=".9" fill={INK} />
       <circle cx="8.3" cy="4.3" r=".9" fill={INK} />
@@ -36,18 +36,24 @@ export interface SpreadStats { avg: number; min: number; max: number; q1: number
  * (dotted) and, in a strip above, the spread: lowest to highest, with the middle half thick.
  * `ghost` (the start of the term) is drawn as a dashed outline per column.
  */
-export default function BlockHistogram({ counts, ghost = null, unit, stats, marker = null }: {
+export default function BlockHistogram({ counts, ghost = null, unit, stats, marker = null, block = S, spread = true }: {
   counts: number[]; ghost?: number[] | null; unit: number; stats: SpreadStats;
   /** An extra labelled line, e.g. the player's own score on the LS intro. */
   marker?: { value: number; label: string; color: string } | null;
+  /** Block size in px (the newspaper uses 10) and whether to draw the spread strip. */
+  block?: number;
+  spread?: boolean;
 }) {
-  const pitch = S + GAP;
+  const pitch = block + GAP;
+  const big = block >= 16;
+  const lab = big ? 12 : 9.5;
   const H = MAX_ROWS * pitch;
   const x = (v: number) => `${((v + 0.5) / 11) * 100}%`;
   const w = (a: number, b: number) => `${((b - a) / 11) * 100}%`;
   return (
     <div className="flex flex-col gap-[3px] min-w-0">
       {/* Spread: lowest to highest, the middle half thick */}
+      {spread && (
       <div className="relative h-[20px] mb-[2px]">
         <span className="paper-cap absolute left-0 top-[4px] text-[9.5px] text-stone-500">Spread</span>
         <div className="absolute top-[9px] border-t-2 border-stone-900" style={{ left: x(stats.min), width: w(stats.min, stats.max) }} />
@@ -55,6 +61,7 @@ export default function BlockHistogram({ counts, ghost = null, unit, stats, mark
         <div className="absolute top-[5px] h-[10px] border-l-2 border-stone-900" style={{ left: x(stats.max) }} />
         <div className="absolute top-[6px] h-[8px] bg-stone-900" style={{ left: x(stats.q1), width: `max(${w(stats.q1, stats.q3)}, 3px)` }} />
       </div>
+      )}
       <div className="relative grid grid-cols-11 gap-[2px] border-b-[1.5px] border-stone-900">
         {counts.map((c, ls) => {
           const n = blocksFor(c, unit);
@@ -64,7 +71,7 @@ export default function BlockHistogram({ counts, ghost = null, unit, stats, mark
             <div key={ls} className="relative flex flex-col-reverse items-center" style={{ height: H, gap: GAP }}>
               {rows.map((k, r) => (
                 <div key={r} className="flex" style={{ gap: GAP }}>
-                  {Array.from({ length: k }, (_, j) => <Face key={j} ls={ls} />)}
+                  {Array.from({ length: k }, (_, j) => <Face key={j} ls={ls} size={block} />)}
                 </div>
               ))}
               {g > 0 && <div className="absolute inset-x-0 bottom-0 border-[1.5px] border-b-0 border-dashed border-stone-600" style={{ height: g * pitch }} />}
@@ -72,18 +79,18 @@ export default function BlockHistogram({ counts, ghost = null, unit, stats, mark
           );
         })}
         <div className="absolute top-0 bottom-0 border-l-2 border-stone-900" style={{ left: x(stats.avg) }} />
-        <span className="paper-cap absolute top-0 text-[9.5px]" style={{ left: `calc(${x(stats.avg)} + 4px)` }}>average</span>
+        <span className="paper-cap absolute top-0" style={{ fontSize: lab, left: `calc(${x(stats.avg)} + 4px)` }}>average</span>
         <div className="absolute top-0 bottom-0 border-l-2 border-dotted border-[#b45309]" style={{ left: x(stats.min) }} />
-        <span className="paper-cap absolute top-[12px] text-[9.5px] text-[#b45309]" style={{ left: `calc(${x(stats.min)} + 4px)` }}>worst-off</span>
+        <span className="paper-cap absolute text-[#b45309]" style={{ fontSize: lab, top: big ? 16 : 12, left: `calc(${x(stats.min)} + 4px)` }}>worst-off</span>
         {marker && <>
           <div className="absolute top-0 bottom-0 border-l-[3px]" style={{ left: x(marker.value), borderColor: marker.color }} />
-          <span className="paper-cap absolute top-[24px] text-[11px] px-0.5" style={{ left: `calc(${x(marker.value)} + 4px)`, color: marker.color, background: 'rgba(239,231,211,.9)' }}>{marker.label}</span>
+          <span className="paper-cap absolute px-0.5" style={{ fontSize: big ? 13 : 11, top: big ? 34 : 24, left: x(marker.value), transform: marker.value < stats.avg ? 'translateX(calc(-100% - 5px))' : 'translateX(5px)', color: marker.color, background: 'rgba(239,231,211,.9)' }}>{marker.label}</span>
         </>}
       </div>
-      <div className="grid grid-cols-11 gap-[2px] text-[10.5px] font-bold text-stone-700 text-center" style={{ fontFamily: 'var(--font-geist-sans), Arial, sans-serif' }}>
+      <div className="grid grid-cols-11 gap-[2px] font-bold text-stone-700 text-center" style={{ fontSize: big ? 14 : 10.5, fontFamily: 'var(--font-geist-sans), Arial, sans-serif' }}>
         {counts.map((_, i) => <span key={i}>{i}</span>)}
       </div>
-      <span className="text-center text-[11px] font-bold text-stone-700" style={{ fontFamily: 'var(--font-geist-sans), Arial, sans-serif' }}>Life satisfaction (0–10)</span>
+      <span className="text-center font-bold text-stone-700" style={{ fontSize: big ? 13 : 11, fontFamily: 'var(--font-geist-sans), Arial, sans-serif' }}>Life satisfaction (0–10)</span>
     </div>
   );
 }
