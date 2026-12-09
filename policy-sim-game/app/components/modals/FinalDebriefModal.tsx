@@ -1,16 +1,29 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AxisVariable, ElectionCycle, GamePhase, Respondent } from '../../utils/types';
+import { ElectionCycle, GamePhase, Respondent } from '../../utils/types';
 import { CYCLE_COLORS } from '../../utils/uiHelpers';
 import { FRAMEWORK_RULES } from '../../utils/frameworkRules';
 import { getPMProfile } from '../../utils/pmProfiles';
 import { MetricsEngine } from '../../utils/MetricsEngine';
 import { loadPopulation } from '../../utils/dataLoader';
-import D3Chart from '../D3Chart';
-import { ModalContent, ModalHeader, DPMMessage } from './SharedModalComponents';
+import { DeskStage, PlaceLine } from '../desk/CabinetStage';
+import BlockHistogram, { blockRows, blockUnit, type SpreadStats } from '../paper/BlockHistogram';
+import MeasureScale from '../paper/MeasureScale';
 import { useGame } from '../../context/GameStateContext';
 import { track } from '../../client/telemetry';
 import { useDwellTimer } from '../../client/hooks';
+
+// ============================================================================
+// The final debrief, on the desk (Dec 2026 redesign; was a dark modal).
+// The game's version of the wiki's last page, "One Country, Four Verdicts":
+// the four countries the player left behind, side by side, each judged by
+// every measure, with the one scale all four measures sit on, and each
+// measure's pick. Telemetry is unchanged: final_debrief_opened /
+// _lens_changed / _definition_toggled / _closed (marks the participant as
+// completed on the server) / _celebrate_clicked, plus _feature_shown (the
+// "Compare the countries" buttons, Dec 2026). The old line charts'
+// hover events (hoverTrackId "final_debrief") are gone with the charts.
+// ============================================================================
 
 const CONFETTI_COLORS = [...Object.values(CYCLE_COLORS), '#f59e0b'];
 
@@ -22,10 +35,10 @@ const OmniConfetti = ({ triggerKey }: { triggerKey: number }) => {
         const side = i % 4; // 0: top, 1: bottom, 2: left, 3: right
         const randomX = Math.random() * 100;
         const randomY = Math.random() * 100;
-        
+
         let initial = {};
         let animate = {};
-        
+
         if (side === 0) { // Top down
           initial = { top: '-10%', left: `${randomX}vw` };
           animate = { top: '110%', left: `${randomX + (Math.random() * 20 - 10)}vw`, rotate: 720 };
@@ -44,64 +57,87 @@ const OmniConfetti = ({ triggerKey }: { triggerKey: number }) => {
       }), [triggerKey]);
 
   return (
-    <div key={triggerKey} className="fixed inset-0 overflow-hidden pointer-events-none z-[9999]">
-      {pieces.map((p, i) => {
-        return (
-          <motion.div
-            key={i}
-            initial={{ ...p.initial, opacity: 1 }}
-            animate={{ ...p.animate, opacity: [1, 1, 0] }}
-            transition={{ duration: p.duration, ease: 'easeOut', delay: p.delay }}
-            className="absolute w-3 h-3"
-            style={{
-              backgroundColor: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-              borderRadius: i % 3 === 0 ? '50%' : '2px',
-            }}
-          />
-        );
-      })}
+    <div key={triggerKey} className="fixed inset-0 overflow-hidden pointer-events-none z-[10000]">
+      {pieces.map((p, i) => (
+        <motion.div
+          key={i}
+          initial={{ ...p.initial, opacity: 1 }}
+          animate={{ ...p.animate, opacity: [1, 1, 0] }}
+          transition={{ duration: p.duration, ease: 'easeOut', delay: p.delay }}
+          className="absolute w-3 h-3"
+          style={{ backgroundColor: CONFETTI_COLORS[i % CONFETTI_COLORS.length], borderRadius: i % 3 === 0 ? '50%' : '2px' }}
+        />
+      ))}
     </div>
   );
 };
 
-// "Finish" moves on to the "Game complete!" screen (GameCompleteScreen), which
+// "Leave office" moves on to the "Game complete!" screen (GameCompleteScreen), which
 // leads to the post-test questions (shared study screens in /study-kit).
 
 const TEXT = {
-  header: 'Final Debrief: Your Four Terms',
-  dpmTitle: 'Four terms, four ideas of a good society',
-  dpmBody:
-    'You have governed under four different ideas of what makes a society succeed. Every term started from the same society. Here is what each one left behind, and how it was judged.',
-  lensLabel: 'Score every society on:',
-  ownLens: 'Each term’s own measure',
-  lensHint: 'Switch the measure to see how the same four societies are judged by a different idea of success.',
+  place: '10 Downing Street · your last morning in office',
+  kicker: 'Wellbeing Office · final report for the Prime Minister',
+  title: 'Four terms, four ideas of a good society',
+  dek: 'Every term started from the same country. Here is what each one left behind, and how each measure would judge it.',
   term: (n: number) => `Term ${n}`,
-  start: 'Start',
-  end: 'End',
+  judgedBy: 'Judged by',
+  reElected: 'Re-elected',
+  votedOut: 'Voted out',
+  ghost: 'Dashed: the country at the start',
   target: 'Target',
   approval: 'Approval',
-  reElected: 'Re-elected',
-  notReElected: 'Not re-elected',
-  highest: 'Highest of the four',
+  highest: 'Its pick',
   showMeasured: 'What this measured',
   hideMeasured: 'Hide',
-  principle: 'Governing principle',
-  finish: 'Finish',
-  finishing: 'Wrapping up your time in office…',
+  lensLabel: 'Score every term on:',
+  ownLens: 'Each term’s own measure',
+  lensHint: 'Switch the measure to see the same four countries judged by a different idea of success.',
+  compareLabel: 'Compare the countries:',
+  features: { avg: 'Average', min: 'Worst-off', spread: 'Spread' } as Record<Feature, string>,
+  atStart: 'At the start:',
+  best: { avg: 'Highest', min: 'Highest', spread: 'Narrowest' } as Record<Feature, string>,
+  picksTitle: 'Each measure’s pick',
+  picksNote: 'The country each measure rates highest. The same countries, judged four ways.',
+  closing: 'None of the four is neutral. Which one a government should use is a question of values, not maths.',
+  finish: 'Leave office ▸',
   finishedTitle: 'Thank you for playing',
+  finishing: 'Wrapping up your time in office…',
   celebrate: 'Celebrate',
 };
 
-const histogram = (pop: Respondent[]) =>
-  Array.from({ length: 11 }, (_, i) => ({ name: i, count: pop.filter((r) => Math.round(r.currentLS) === i).length }));
+/** "Compare the countries": the three features of a spread the wiki's first page teaches. */
+type Feature = 'avg' | 'min' | 'spread';
+const FEATURES: Feature[] = ['avg', 'min', 'spread'];
+const FEATURE_EVENT: Record<Feature, 'average' | 'worst_off' | 'spread'> = { avg: 'average', min: 'worst_off', spread: 'spread' };
+const FEATURE_INK: Record<Feature, string> = { avg: '#1c1917', min: '#b45309', spread: '#1d4ed8' };
+const featureText = (f: Feature, s: SpreadStats) =>
+  f === 'avg' ? s.avg.toFixed(2) : f === 'min' ? s.min.toFixed(1) : `${s.min.toFixed(1)}–${s.max.toFixed(1)} · middle half ${s.q1.toFixed(1)}–${s.q3.toFixed(1)}`;
+/** Higher is better for average and worst-off; for spread, the narrowest middle half (then range). */
+const featureRank = (f: Feature, s: SpreadStats) =>
+  f === 'avg' ? s.avg : f === 'min' ? s.min : -((s.q3 - s.q1) * 100 + (s.max - s.min));
 
+const CYCLES = [ElectionCycle.Benthamite, ElectionCycle.Rawlsian, ElectionCycle.SocietalUtility, ElectionCycle.PersonalUtility];
+
+const counts = (pop: Respondent[]) => {
+  const c = Array(11).fill(0) as number[];
+  pop.forEach((r) => { c[Math.min(10, Math.max(0, Math.round(r.currentLS)))]++; });
+  return c;
+};
+const stats = (pop: Respondent[]): SpreadStats => {
+  const v = pop.map((r) => r.currentLS).sort((a, b) => a - b);
+  const q = (f: number) => v[Math.min(v.length - 1, Math.floor(f * (v.length - 1)))] ?? 0;
+  return { avg: v.length ? v.reduce((t, x) => t + x, 0) / v.length : 0, min: v[0] ?? 0, max: v[v.length - 1] ?? 0, q1: q(0.25), q3: q(0.75) };
+};
 const fmt = (n: number) => n.toFixed(2);
 const fmtPct = (n: number) => (n.toFixed(1) === '100.0' ? '100' : n.toFixed(1));
+const SANS = { fontFamily: 'var(--font-geist-sans)' } as const;
 
 export default function FinalDebriefModal() {
   const { completedRuns, setGamePhase } = useGame();
   const [confettiKey, setConfettiKey] = useState(0);
   const [lens, setLens] = useState<ElectionCycle | null>(null);
+  const [feature, setFeature] = useState<Feature | null>(null);
   const [openDefs, setOpenDefs] = useState<Record<number, boolean>>({});
   const [finished, setFinished] = useState(false);
   const dwell = useDwellTimer();
@@ -114,31 +150,47 @@ export default function FinalDebriefModal() {
 
   // Every term starts from the same baseline society.
   const baseline = useMemo(() => loadPopulation(), []);
-  const baselineHist = useMemo(() => histogram(baseline), [baseline]);
   const runs = useMemo(() => [...completedRuns].sort((a, b) => a.cycle - b.cycle), [completedRuns]);
 
-  // Same y-axis on every chart so the societies can be compared by eye.
-  const yAxisMax = useMemo(() => {
-    let max = Math.max(...baselineHist.map((d) => d.count), 0);
-    runs.forEach((r) => { max = Math.max(max, ...histogram(r.finalPopulation).map((d) => d.count)); });
-    return Math.max(100, Math.ceil(max / 20) * 20);
-  }, [baselineHist, runs]);
+  // Every run scored by every measure, and each measure's pick (highest; ties share it).
+  const table = useMemo(() => {
+    const score = (pop: Respondent[], c: ElectionCycle) => MetricsEngine.getMetricScore(pop, c);
+    const start = Object.fromEntries(CYCLES.map((c) => [c, score(baseline, c)])) as Record<ElectionCycle, number>;
+    const byRun = runs.map((r) => Object.fromEntries(CYCLES.map((c) => [c, score(r.finalPopulation, c)])) as Record<ElectionCycle, number>);
+    const picks = Object.fromEntries(CYCLES.map((c) => {
+      const best = Math.max(...byRun.map((s) => s[c]));
+      return [c, runs.map((r, i) => (fmt(byRun[i][c]) === fmt(best) ? i : -1)).filter((i) => i >= 0)];
+    })) as Record<ElectionCycle, number[]>;
+    return { start, byRun, picks };
+  }, [runs, baseline]);
 
-  // Scores under the selected lens, and which society comes out highest.
-  const lensScores = useMemo(() => {
-    if (lens === null) return null;
-    const scores = runs.map((r) => MetricsEngine.getMetricScore(r.finalPopulation, lens));
-    const best = Math.max(...scores);
-    return {
-      start: MetricsEngine.getMetricScore(baseline, lens),
-      scores,
-      isBest: scores.map((s) => fmt(s) === fmt(best)),
+  // One block size and chart height for all four charts, so they compare by eye.
+  const charts = useMemo(() => {
+    const start = counts(baseline);
+    const ends = runs.map((r) => counts(r.finalPopulation));
+    const all = [start, ...ends].flat();
+    const unit = blockUnit(Math.max(1, ...all));
+    const runStats = runs.map((r) => stats(r.finalPopulation));
+    const best = (f: Feature) => {
+      const top = Math.max(...runStats.map((s) => featureRank(f, s)));
+      return runStats.map((s) => Math.abs(featureRank(f, s) - top) < 1e-9);
     };
-  }, [lens, runs, baseline]);
+    return {
+      start, ends, unit, rows: blockRows([start, ...ends].flat(), unit), stats: runStats, startStats: stats(baseline),
+      best: { avg: best('avg'), min: best('min'), spread: best('spread') } as Record<Feature, boolean[]>,
+    };
+  }, [runs, baseline]);
 
   const handleLens = (next: ElectionCycle | null) => {
     setLens(next);
     track('final_debrief_lens_changed', { lens: next === null ? 'own' : ElectionCycle[next] });
+  };
+
+  /** Clicking the shown feature again clears it. */
+  const handleFeature = (f: Feature) => {
+    const next = feature === f ? null : f;
+    setFeature(next);
+    track('final_debrief_feature_shown', { feature: next === null ? 'none' : FEATURE_EVENT[next] });
   };
 
   const toggleDef = (cycle: ElectionCycle) => {
@@ -157,165 +209,219 @@ export default function FinalDebriefModal() {
     setTimeout(() => setGamePhase(GamePhase.GameComplete), 1500);
   };
 
-  const lensRule = lens !== null ? FRAMEWORK_RULES[lens] : null;
+  const name = (c: ElectionCycle) => FRAMEWORK_RULES[c].targetMetricName;
 
   return (
-    <ModalContent maxWidth="max-w-6xl">
-      <OmniConfetti triggerKey={confettiKey} />
-      <ModalHeader title={TEXT.header} />
-      <DPMMessage title={TEXT.dpmTitle}>{TEXT.dpmBody}</DPMMessage>
+    <>
+      <DeskStage>
+        <div className="absolute" style={{ left: 60, top: 22 }}><PlaceLine>{TEXT.place}</PlaceLine></div>
 
-      {/* Lens switch */}
-      <div className="flex flex-col gap-2 shrink-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-bold text-zinc-700 mr-1">{TEXT.lensLabel}</span>
-          <button
-            type="button"
-            onClick={() => handleLens(null)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
-              lens === null ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-100'
-            }`}
-          >
-            {TEXT.ownLens}
-          </button>
-          {runs.map((r) => {
-            const rule = FRAMEWORK_RULES[r.cycle];
-            const on = lens === r.cycle;
-            return (
+        <motion.div
+          className="desk-paper absolute flex flex-col text-stone-900"
+          style={{ left: 40, top: 48, width: 1360, height: 830, padding: '22px 30px 20px' }}
+          initial={{ opacity: 0, y: 30, rotate: -0.6 }}
+          animate={{ opacity: 1, y: 0, rotate: -0.3 }}
+          transition={{ duration: 0.5, ease: 'easeOut' }}
+        >
+          {/* Masthead */}
+          <span className="paper-cap text-stone-500">{TEXT.kicker}</span>
+          <h1 className="font-display font-black text-[34px] leading-tight m-0 mt-1">{TEXT.title}</h1>
+          <p className="m-0 mt-1 text-[16px] text-stone-700">{TEXT.dek}</p>
+          <div className="border-t-2 border-stone-900 mt-3 mb-2.5" />
+
+          {/* Compare the countries: average, worst-off or spread, drawn on all four charts */}
+          <div className="flex items-center gap-2 mb-2.5" style={SANS}>
+            <b className="text-[14px] mr-1">{TEXT.compareLabel}</b>
+            {FEATURES.map((f) => (
               <button
-                key={r.cycle}
+                key={f}
                 type="button"
-                onClick={() => handleLens(r.cycle)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
-                  on ? 'text-white' : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-100'
-                }`}
-                style={on ? { backgroundColor: rule.graphColor, borderColor: rule.graphColor } : undefined}
+                onClick={() => handleFeature(f)}
+                className={`paper-btn px-3 py-1 rounded text-[13px] font-bold border-2 border-stone-900 cursor-pointer ${feature === f ? 'bg-stone-900 text-[#f4efe3]' : ''}`}
               >
-                {!on && <span className="w-2 h-2 rounded-full" style={{ backgroundColor: rule.graphColor }} />}
-                {rule.targetMetricName}
+                {TEXT.features[f]}
               </button>
-            );
-          })}
-        </div>
-        <p className="text-xs text-zinc-500">{TEXT.lensHint}</p>
-      </div>
+            ))}
+            {feature && (
+              <span className="text-[13px] text-stone-600 ml-2">
+                {TEXT.atStart} <b className="text-stone-900">{featureText(feature, charts.startStats)}</b>
+              </span>
+            )}
+            <span className="ml-auto text-[12px] text-stone-500">{TEXT.ghost}</span>
+          </div>
 
-      {/* One card per term */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 shrink-0">
-        {runs.map((run, i) => {
-          const profile = getPMProfile(run.cycle);
-          const rule = FRAMEWORK_RULES[run.cycle];
-          const won = run.approvalRating >= 51;
-          const startOwn = MetricsEngine.getMetricScore(baseline, run.cycle);
-          const shownRule = lensRule ?? rule;
-          const shownStart = lensScores ? lensScores.start : startOwn;
-          const shownEnd = lensScores ? lensScores.scores[i] : run.finalScore;
-          const defOpen = !!openDefs[run.cycle];
-          return (
-            <div key={run.cycle} className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-4 flex flex-col gap-3">
-              {/* Who */}
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-full flex items-center justify-center text-2xl shrink-0"
-                  style={{ backgroundColor: `${profile.color}22` }}>{profile.emoji}</div>
-                <div className="min-w-0 flex-1">
-                  <span className="text-xs font-bold text-zinc-400">{TEXT.term(i + 1)}</span>
-                  <h3 className="font-black text-zinc-900 leading-tight truncate">{profile.name}</h3>
-                  <span className={`text-sm font-bold ${profile.colorClass}`}>{profile.philosophy}</span>
-                </div>
-                <span className={`text-xs font-bold px-2 py-1 rounded-full shrink-0 ${won ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
-                  {won ? TEXT.reElected : TEXT.notReElected}
-                </span>
-              </div>
-
-              {/* Before and after */}
-              <div className="grid grid-cols-2 gap-2">
-                {[{ label: TEXT.start, hist: baselineHist, color: '#a1a1aa' },
-                  { label: TEXT.end, hist: histogram(run.finalPopulation), color: rule.graphColor }].map((c) => (
-                  <div key={c.label} className="bg-zinc-50 rounded-lg border border-zinc-200 p-1.5 pt-5 relative h-[150px]">
-                    <span className="absolute top-1 left-2 text-[11px] font-bold text-zinc-500 z-10">{c.label}</span>
-                    <D3Chart hoverTrackId="final_debrief" plotType="1D" chartData={[]} histogramData={c.hist}
-                      xAxisType={AxisVariable.LifeSatisfaction} yAxisType={AxisVariable.LifeSatisfaction}
-                      color={c.color} visualStyle="solid" yAxisMax={yAxisMax} />
-                  </div>
-                ))}
-              </div>
-
-              {/* Score */}
-              <div className="rounded-lg border p-3 flex flex-wrap items-center gap-x-5 gap-y-1"
-                style={{ borderColor: `${shownRule.graphColor}55`, backgroundColor: `${shownRule.graphColor}0d` }}>
-                <div className="flex flex-col">
-                  <span className="text-[11px] font-bold" style={{ color: shownRule.graphColor }}>
-                    {shownRule.targetMetricName}
-                  </span>
-                  <span className="text-lg font-black text-zinc-900 tabular-nums">
-                    {fmt(shownStart)} <span className="text-zinc-400 font-bold">→</span> {fmt(shownEnd)}
-                  </span>
-                </div>
-                {lensScores ? (
-                  lensScores.isBest[i] && (
-                    <span className="text-xs font-bold px-2 py-1 rounded-full text-white" style={{ backgroundColor: shownRule.graphColor }}>
-                      {TEXT.highest}
+          {/* The four countries */}
+          <div className="grid grid-cols-4 gap-4">
+            {runs.map((run, i) => {
+              const profile = getPMProfile(run.cycle);
+              const rule = FRAMEWORK_RULES[run.cycle];
+              const won = run.approvalRating >= 51;
+              const shown = lens ?? run.cycle;
+              const col = CYCLE_COLORS[shown];
+              const start = table.start[shown];
+              const end = lens === null ? run.finalScore : table.byRun[i][shown];
+              const isPick = lens !== null && table.picks[lens].includes(i);
+              const defOpen = !!openDefs[run.cycle];
+              return (
+                <div key={run.cycle} className="relative flex flex-col gap-2 rounded-md p-3" style={{ background: 'rgba(255,255,255,.45)', border: '1px solid rgba(28,25,23,.18)' }}>
+                  {/* Who */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="paper-cap text-stone-500">{TEXT.term(i + 1)}</span>
+                      <div className="font-display font-black text-[19px] leading-tight truncate">{profile.name}</div>
+                      <div className="text-[13px] font-extrabold" style={{ ...SANS, color: CYCLE_COLORS[run.cycle] }}>{TEXT.judgedBy} {name(run.cycle)}</div>
+                    </div>
+                    <span
+                      className="paper-cap shrink-0 px-2 py-1 border-2 rounded-sm"
+                      style={{ color: won ? '#047857' : '#b91c1c', borderColor: won ? '#047857' : '#b91c1c', transform: 'rotate(4deg)' }}
+                    >
+                      {won ? TEXT.reElected : TEXT.votedOut}
                     </span>
-                  )
-                ) : (
-                  <>
-                    <div className="flex flex-col">
-                      <span className="text-[11px] font-bold text-zinc-400">{TEXT.target}</span>
-                      <span className="text-sm font-black text-zinc-700 tabular-nums">{fmt(run.targetScore)}</span>
+                  </div>
+
+                  {/* What it left behind */}
+                  {/* Space for the spread strip is kept, so the cards don't jump when it appears */}
+                  {feature !== 'spread' && <div style={{ height: 29 }} aria-hidden="true" />}
+                  <BlockHistogram
+                    counts={charts.ends[i]}
+                    ghost={charts.start}
+                    unit={charts.unit}
+                    stats={charts.stats[i]}
+                    block={8}
+                    spread={feature === 'spread'}
+                    lines={feature === 'avg' ? 'avg' : feature === 'min' ? 'min' : false}
+                    rows={charts.rows}
+                  />
+                  {/* The compared feature's value (row kept when empty, for the same reason) */}
+                  <div className="h-[22px] flex items-center justify-between gap-2 text-[13px]" style={SANS}>
+                    {feature && <>
+                      <span className="truncate"><b style={{ color: FEATURE_INK[feature] }}>{TEXT.features[feature]}:</b> {featureText(feature, charts.stats[i])}</span>
+                      {charts.best[feature][i] && (
+                        <span className="paper-cap shrink-0 px-1.5 py-0.5 rounded-sm text-white" style={{ background: FEATURE_INK[feature] }}>{TEXT.best[feature]}</span>
+                      )}
+                    </>}
+                  </div>
+
+                  {/* Score under the chosen measure */}
+                  <div className="rounded px-2.5 py-2 flex flex-wrap items-end gap-x-4 gap-y-1" style={{ background: `${col}14`, border: `1.5px solid ${col}66` }}>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-[11px] font-extrabold" style={{ ...SANS, color: col }}>{name(shown)}</span>
+                      <span className="font-display font-black text-[22px] leading-none tabular-nums">
+                        {fmt(start)} <span className="text-stone-400">→</span> {fmt(end)}
+                      </span>
                     </div>
-                    <div className="flex flex-col">
-                      <span className="text-[11px] font-bold text-zinc-400">{TEXT.approval}</span>
-                      <span className={`text-sm font-black tabular-nums ${won ? 'text-emerald-600' : 'text-rose-600'}`}>{fmtPct(run.approvalRating)}%</span>
-                    </div>
-                  </>
-                )}
+                    {lens === null ? (
+                      <>
+                        <div className="flex flex-col">
+                          <span className="text-[11px] font-bold text-stone-500" style={SANS}>{TEXT.target}</span>
+                          <span className="text-[14px] font-black tabular-nums">{fmt(run.targetScore)}</span>
+                        </div>
+                        <div className="flex flex-col">
+                          <span className="text-[11px] font-bold text-stone-500" style={SANS}>{TEXT.approval}</span>
+                          <span className="text-[14px] font-black tabular-nums" style={{ color: won ? '#047857' : '#b91c1c' }}>{fmtPct(run.approvalRating)}%</span>
+                        </div>
+                      </>
+                    ) : isPick ? (
+                      <span className="paper-cap px-2 py-1 rounded-sm text-white" style={{ background: col }}>{TEXT.highest}</span>
+                    ) : null}
+                  </div>
+
+                  {/* Reminder of what this term measured */}
+                  <button type="button" onClick={() => toggleDef(run.cycle)}
+                    className="self-start text-[12px] font-bold text-stone-500 hover:text-stone-900 underline underline-offset-2 cursor-pointer" style={SANS}>
+                    {defOpen ? TEXT.hideMeasured : TEXT.showMeasured}
+                  </button>
+                  <AnimatePresence>
+                    {defOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
+                        className="absolute left-2 right-2 z-10 rounded-md p-3 text-[13px] leading-snug shadow-lg"
+                        style={{ top: 64, background: '#fbf6e9', border: '1px solid rgba(28,25,23,.25)' }}
+                      >
+                        <p className="m-0"><b>{rule.targetMetricName}:</b> {rule.targetMetricDescription}</p>
+                        <p className="m-0 mt-1.5 italic text-stone-700">“{profile.governance}”</p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Lens, scale and each measure's pick */}
+          <div className="grid gap-6 mt-2.5 flex-1 min-h-0" style={{ gridTemplateColumns: '1.15fr 1fr' }}>
+            <div className="flex flex-col gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[14px] font-extrabold mr-1" style={SANS}>{TEXT.lensLabel}</span>
+                <button
+                  type="button"
+                  onClick={() => handleLens(null)}
+                  className={`paper-btn px-3 py-1.5 rounded text-[13px] font-bold border-2 border-stone-900 cursor-pointer ${lens === null ? 'bg-stone-900 text-[#f4efe3]' : ''}`}
+                  style={SANS}
+                >
+                  {TEXT.ownLens}
+                </button>
+                {CYCLES.map((c) => {
+                  const on = lens === c;
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => handleLens(c)}
+                      className="px-3 py-1.5 rounded text-[13px] font-bold border-2 cursor-pointer transition-colors"
+                      style={{ ...SANS, borderColor: CYCLE_COLORS[c], background: on ? CYCLE_COLORS[c] : 'transparent', color: on ? '#ffffff' : '#1c1917' }}
+                    >
+                      {name(c)}
+                    </button>
+                  );
+                })}
               </div>
-
-              {/* Reminder of what this term measured */}
-              <button type="button" onClick={() => toggleDef(run.cycle)}
-                className="self-start text-xs font-bold text-zinc-500 hover:text-zinc-800 underline underline-offset-2 cursor-pointer">
-                {defOpen ? TEXT.hideMeasured : TEXT.showMeasured}
-              </button>
-              <AnimatePresence>
-                {defOpen && (
-                  <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
-                    className="overflow-hidden">
-                    <div className="rounded-lg bg-zinc-50 border border-zinc-200 p-3 flex flex-col gap-2 text-sm text-zinc-700 leading-relaxed">
-                      <p><strong className="text-zinc-900">{rule.targetMetricName}:</strong> {rule.targetMetricDescription}</p>
-                      <p><strong className="text-zinc-900">{TEXT.principle}:</strong> <span className="italic">“{profile.governance}”</span></p>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              <p className="m-0 text-[13px] text-stone-600" style={SANS}>{TEXT.lensHint}</p>
+              <div className="mt-1"><MeasureScale current={lens ?? undefined} /></div>
             </div>
-          );
-        })}
-      </div>
 
-      {/* Finish */}
-      <AnimatePresence mode="wait">
-        {!finished ? (
-          <motion.div key="finish" exit={{ opacity: 0 }} className="flex justify-end shrink-0">
-            <button type="button" onClick={handleFinish}
-              className="px-10 py-3 bg-pink-600 text-white font-bold rounded-xl hover:bg-pink-700 transition-colors shadow-md cursor-pointer">
-              {TEXT.finish}
-            </button>
-          </motion.div>
-        ) : (
-          <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-            className="p-5 bg-zinc-900 rounded-xl flex items-center justify-between gap-4 text-white shadow-xl shrink-0">
-            <div>
-              <h3 className="text-base font-bold mb-1 text-emerald-400">✓ {TEXT.finishedTitle}</h3>
-              <p className="text-zinc-300 text-sm">{TEXT.finishing}</p>
+            <div className="flex flex-col gap-1.5">
+              <span className="paper-cap text-stone-500">{TEXT.picksTitle}</span>
+              {CYCLES.map((c) => (
+                <div key={c} className="flex items-baseline gap-2 text-[14px] leading-snug" style={SANS}>
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0 self-center" style={{ background: CYCLE_COLORS[c] }} />
+                  <b className="shrink-0" style={{ color: CYCLE_COLORS[c] }}>{name(c)}:</b>
+                  <span className="text-stone-800 truncate">
+                    {table.picks[c].length ? table.picks[c].map((i) => `${TEXT.term(i + 1)} (${getPMProfile(runs[i].cycle).name})`).join(' and ') : '–'}
+                  </span>
+                </div>
+              ))}
+              <p className="m-0 mt-1 text-[13px] text-stone-600" style={SANS}>{TEXT.picksNote}</p>
+              <p className="m-0 mt-1 font-display text-[16px] italic leading-snug">{TEXT.closing}</p>
             </div>
-            <button type="button"
-              onClick={() => { track('final_debrief_celebrate_clicked', {}); setConfettiKey((k) => k + 1); }}
-              className="flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 px-4 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0">
-              <span className="text-base">🎉</span> {TEXT.celebrate}
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </ModalContent>
+          </div>
+
+          {/* Leave office */}
+          <div className="flex justify-end items-center gap-3 mt-2">
+            <AnimatePresence mode="wait">
+              {!finished ? (
+                <motion.button key="finish" exit={{ opacity: 0 }} type="button" onClick={handleFinish}
+                  className="paper-btn bg-stone-900 text-[#f4efe3] px-7 py-3 font-display font-black text-[22px] rounded cursor-pointer">
+                  {TEXT.finish}
+                </motion.button>
+              ) : (
+                <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-4">
+                  <div className="text-right">
+                    <div className="font-display font-black text-[20px] text-emerald-800">✓ {TEXT.finishedTitle}</div>
+                    <div className="text-[13px] text-stone-600" style={SANS}>{TEXT.finishing}</div>
+                  </div>
+                  <button type="button"
+                    onClick={() => { track('final_debrief_celebrate_clicked', {}); setConfettiKey((k) => k + 1); }}
+                    className="paper-btn border-2 border-stone-900 px-4 py-2 rounded text-[14px] font-bold cursor-pointer" style={SANS}>
+                    🎉 {TEXT.celebrate}
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </motion.div>
+      </DeskStage>
+      <OmniConfetti triggerKey={confettiKey} />
+    </>
   );
 }

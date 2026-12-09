@@ -708,6 +708,11 @@ export type TelemetryEvent =
       payload: { lens: string };
     }
   | {
+      /** "Compare the countries" on the final debrief: a feature drawn on all four charts. */
+      event: "final_debrief_feature_shown";
+      payload: { feature: 'average' | 'worst_off' | 'spread' | 'none' };
+    }
+  | {
       event: "final_debrief_definition_toggled";
       payload: { cycle: string; open: boolean };
     }

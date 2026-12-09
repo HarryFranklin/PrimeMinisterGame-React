@@ -50,8 +50,9 @@ export default function BlockHistogram({ counts, ghost = null, unit, stats, mark
   spread?: boolean;
   /** Rows of blocks the chart is tall enough for (default MAX_ROWS), plus 24px above for the labels. */
   rows?: number;
-  /** Draw the average and worst-off lines (off to hide the answer to a question about them). */
-  lines?: boolean;
+  /** Draw the average and worst-off lines (off to hide the answer to a question about them);
+   *  'avg' or 'min' draws just that one (the final debrief's "Compare the countries"). */
+  lines?: boolean | 'avg' | 'min';
 }) {
   const pitch = block + GAP;
   const big = block >= 16;
@@ -88,11 +89,13 @@ export default function BlockHistogram({ counts, ghost = null, unit, stats, mark
             </div>
           );
         })}
-        {lines && <>
+        {(lines === true || lines === 'avg') && <>
         <div className="absolute top-0 bottom-0 border-l-2 border-stone-900" style={{ left: x(stats.avg) }} />
         <span className="paper-cap absolute top-0" style={{ fontSize: lab, left: `calc(${x(stats.avg)} + 4px)` }}>average</span>
+        </>}
+        {(lines === true || lines === 'min') && <>
         <div className="absolute top-0 bottom-0 border-l-2 border-dotted border-[#b45309]" style={{ left: x(stats.min) }} />
-        <span className="paper-cap absolute text-[#b45309]" style={{ fontSize: lab, top: big ? 16 : 12, left: `calc(${x(stats.min)} + 4px)` }}>worst-off</span>
+        <span className="paper-cap absolute text-[#b45309]" style={{ fontSize: lab, top: lines === 'min' ? 0 : big ? 16 : 12, left: `calc(${x(stats.min)} + 4px)` }}>worst-off</span>
         </>}
         {marker && <>
           <div className="absolute top-0 bottom-0 border-l-[3px]" style={{ left: x(marker.value), borderColor: marker.color }} />

@@ -346,6 +346,14 @@ export function formatLine(
       return { ts: e.ts, text: "Final Debrief Opened", minor: false };
     case "final_debrief_celebrate_clicked":
       return { ts: e.ts, text: "Clicked Celebrate (Final Debrief)", minor };
+    case "final_debrief_lens_changed":
+      return { ts: e.ts, text: p.lens === 'own' ? "Final Debrief: scored each term on its own measure" : `Final Debrief: scored every term on ${p.lens}`, minor: false };
+    case "final_debrief_feature_shown":
+      return { ts: e.ts, text: p.feature === 'none' ? "Final Debrief: cleared the comparison" : `Final Debrief: compared the countries by ${p.feature === 'worst_off' ? 'worst-off score' : p.feature}`, minor: false };
+    case "final_debrief_definition_toggled":
+      return { ts: e.ts, text: `Final Debrief: ${p.open ? 'opened' : 'closed'} "What this measured" (${p.cycle})`, minor };
+    case "final_debrief_closed":
+      return { ts: e.ts, text: `Final Debrief Closed (${fmtDur(p.dwell_ms)})`, minor: false };
     case "final_debrief_submitted":
       return { ts: e.ts, text: `Final Debrief Submitted — "${p.best_metric}" / "${p.best_society}"`, minor: false };
     case "postgame_finish_clicked":

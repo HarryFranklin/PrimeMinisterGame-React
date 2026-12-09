@@ -16,13 +16,13 @@ const LEVEL_OF: Record<ElectionCycle, number> = {
 /** Intermediate (39%) and Light (28%) sit close together, so Intermediate's label goes above the line. */
 const ABOVE = ElectionCycle.SocietalUtility;
 
-function Label({ c, place, current }: { c: ElectionCycle; place: 'above' | 'below'; current: ElectionCycle }) {
+function Label({ c, place, current }: { c: ElectionCycle; place: 'above' | 'below'; current?: ElectionCycle }) {
   const m = MEASURES[MEASURE_OF[c]];
   const align = m.lean === 0 ? 'translate-x-0 text-left' : m.lean === 100 ? '-translate-x-full text-right' : '-translate-x-1/2 text-center';
   return (
     <span
-      className={`absolute ${place === 'above' ? 'bottom-0' : 'top-0'} whitespace-nowrap text-[13px] leading-tight ${align} ${c === current ? 'font-black' : 'font-bold'}`}
-      style={{ left: `${m.lean}%`, color: CYCLE_COLORS[c], opacity: c === current ? 1 : 0.55 }}
+      className={`absolute ${place === 'above' ? 'bottom-0' : 'top-0'} whitespace-nowrap text-[13px] leading-tight ${align} ${current !== undefined && c === current ? 'font-black' : 'font-bold'}`}
+      style={{ left: `${m.lean}%`, color: CYCLE_COLORS[c], opacity: current === undefined || c === current ? 1 : 0.55 }}
     >
       {m.abbr} <span className="font-bold text-stone-600">{m.lean}%</span>
     </span>
@@ -32,10 +32,11 @@ function Label({ c, place, current }: { c: ElectionCycle; place: 'above' | 'belo
 /** The one scale every measure sits on: how strongly it leans towards worse-off people (0–100%).
  *  Every point is labelled with its name and percentage; the current measure is larger and the
  *  others are faded. Only measures already met are shown. The same scale, labels and words as
- *  the wiki's (study kit: SCALE_COPY, MEASURES[].lean). */
-export default function MeasureScale({ current }: { current: ElectionCycle }) {
-  const shown = CYCLES.filter((c) => LEVEL_OF[c] <= LEVEL_OF[current]);
-  const fade = (c: ElectionCycle) => (c === current ? 1 : 0.55);
+ *  the wiki's (study kit: SCALE_COPY, MEASURES[].lean). With no `current` (the final debrief),
+ *  all four are shown at full strength. */
+export default function MeasureScale({ current }: { current?: ElectionCycle }) {
+  const shown = current === undefined ? CYCLES : CYCLES.filter((c) => LEVEL_OF[c] <= LEVEL_OF[current]);
+  const fade = (c: ElectionCycle) => (current === undefined || c === current ? 1 : 0.55);
 
   return (
     <div
