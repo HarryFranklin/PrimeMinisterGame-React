@@ -84,7 +84,7 @@ export default function LevelSelectTab() {
       // paper straight after it, and the better score counts.
       return {
         cycle: p.cycle, status: won ? 'won' : 'lost', population: run.finalPopulation,
-        result: `${won ? 'Won' : 'Lost'} · ${r.targetMetricAbbreviation} ${run.finalScore.toFixed(2)} vs target ${run.targetScore.toFixed(2)}`,
+        result: `${won ? 'Won' : 'Lost'} · Score ${run.finalScore.toFixed(2)} vs target ${run.targetScore.toFixed(2)}`,
         points: run.points?.total ?? termPoints(run.approvalRating, 0).total,
       };
     }

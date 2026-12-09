@@ -276,7 +276,8 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
       const runWon = (run?.approvalRating ?? 0) >= WIN_THRESHOLD;
       return {
         cycle: p.cycle, status: runWon ? 'won' : 'lost', population: run?.finalPopulation,
-        result: run ? `${runWon ? 'Won' : 'Lost'} · ${r.targetMetricAbbreviation} ${run.finalScore.toFixed(2)} vs target ${run.targetScore.toFixed(2)}` : 'Played',
+        // "line one · line two": the back page shows them on two lines (the measure is named above)
+        result: run ? `${runWon ? 'Won' : 'Lost'} · Score ${run.finalScore.toFixed(2)} vs target ${run.targetScore.toFixed(2)}` : 'Played',
         points: run ? runPoints(run) : undefined,
       };
     }
@@ -287,7 +288,7 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
         onReplay: canRetry ? () => exit('restart') : undefined,
         replayLabel: won ? 'Replay ↺' : 'Try again ↺',
         points: currentTermPoints.total,
-        result: won ? `Re-elected on ${approvalRating.toFixed(1)}% · ${r.targetMetricAbbreviation} ${endMetric.toFixed(2)} vs target ${targetScore.toFixed(2)}` : `Voted out on ${approvalRating.toFixed(1)}%`,
+        result: `${won ? 'Re-elected' : 'Voted out'} on ${approvalRating.toFixed(1)}% · Score ${endMetric.toFixed(2)} vs target ${targetScore.toFixed(2)}`,
       };
     }
     if (i === levelIndex + 1) {

@@ -95,12 +95,6 @@ function RunnerCard({ entry, index }: { entry: RunnerEntry; index: number }) {
             <PMFigure cycle={entry.cycle} scale={figScale} pose={status === 'won' ? 'cheering' : 'standing'} />
           </div>
           <div className="absolute left-2.5 right-2.5 bottom-2 bg-white px-2 py-0.5 text-center font-black text-[12px] tracking-[.04em] uppercase" style={{ color: tone.dark }}>{profile.slogan}</div>
-          {/* Replay sits on the photo, so every "Your term" box below is the same size */}
-          {played && entry.onReplay && (
-            <button type="button" onClick={entry.onReplay} className="paper-btn absolute right-2 top-2 bg-white text-stone-900 text-[11px] font-black px-2 py-0.5 rounded-sm shadow">
-              ↻ {entry.replayLabel ?? 'Replay'}
-            </button>
-          )}
         </div>
         <span className="font-display font-black text-[21px] leading-none">{name}</span>
         <span className="text-[11.5px] font-bold" style={{ color: tone.dark }}>Judged on: {judged.on}</span>
@@ -118,7 +112,11 @@ function RunnerCard({ entry, index }: { entry: RunnerEntry; index: number }) {
             )}
             <div className="mt-auto border-2 border-stone-900 px-2.5 py-1.5 flex flex-col min-w-0">
               <span className="paper-cap">Your term{SHOW_POINTS && entry.points !== undefined ? ` · ${formatPoints(entry.points)} points` : ''}</span>
-              <span className="text-[12px] font-bold leading-snug">{entry.result}</span>
+              {/* Always two lines ("Won" / "Score … vs target …"), so every box is the same size */}
+              {(entry.result ?? '').split(' · ').slice(0, 2).map((line, i) => (
+                <span key={i} className="text-[12px] font-bold leading-snug whitespace-nowrap overflow-hidden text-ellipsis">{line || '\u00a0'}</span>
+              ))}
+              {!(entry.result ?? '').includes(' · ') && <span className="text-[12px] leading-snug">&nbsp;</span>}
             </div>
           </>
         ) : (
@@ -139,14 +137,22 @@ function RunnerCard({ entry, index }: { entry: RunnerEntry; index: number }) {
         )}
       </div>
 
-      {/* Ink stamp on a played term */}
+      {/* Stamp on a played term: white ink on a dark wash, so it reads on every PM's colour */}
       {played && (
         <div
-          className="absolute left-1/2 top-[56px] -translate-x-1/2 -translate-y-1/2 -rotate-[12deg] border-4 px-2.5 py-0.5 font-black text-[20px] tracking-[.12em] mix-blend-multiply pointer-events-none"
-          style={{ borderColor: status === 'won' ? 'rgba(185,28,28,.85)' : 'rgba(68,64,60,.85)', color: status === 'won' ? 'rgba(185,28,28,.85)' : 'rgba(68,64,60,.85)' }}
+          className="absolute left-1/2 top-[56px] -translate-x-1/2 -translate-y-1/2 -rotate-[12deg] border-4 border-white text-white bg-black/30 px-2.5 py-0.5 font-black text-[20px] tracking-[.12em] pointer-events-none shadow-[0_3px_10px_rgba(0,0,0,.35)]"
+          style={{ textShadow: '0 1px 2px rgba(0,0,0,.4)' }}
         >
           {status === 'won' ? 'ELECTED' : 'VOTED OUT'}
         </div>
+      )}
+
+      {/* Replay, on the photo's top-right corner and in front of the stamp, so every "Your term"
+          box below is the same size */}
+      {played && entry.onReplay && (
+        <button type="button" onClick={entry.onReplay} className="paper-btn absolute right-[20px] top-[16px] z-10 bg-white text-stone-900 text-[11px] font-black px-2 py-0.5 rounded-sm shadow">
+          {entry.replayLabel ?? 'Replay ↺'}
+        </button>
       )}
 
       {/* Later candidates: not yet revealed */}
