@@ -140,7 +140,7 @@ function RunnerCard({ entry, index }: { entry: RunnerEntry; index: number }) {
       {/* Stamp on a played term: white ink on a dark wash, so it reads on every PM's colour */}
       {played && (
         <div
-          className="absolute left-1/2 top-[56px] -translate-x-1/2 -translate-y-1/2 -rotate-[12deg] border-4 border-white text-white bg-black/30 px-2.5 py-0.5 font-black text-[20px] tracking-[.12em] pointer-events-none shadow-[0_3px_10px_rgba(0,0,0,.35)]"
+                    className="absolute left-1/2 top-[50px] -translate-x-1/2 -translate-y-1/2 -rotate-[12deg] border-4 border-white text-white bg-stone-900/85 px-2.5 py-0.5 font-black text-[20px] tracking-[.12em] pointer-events-none shadow-[0_3px_10px_rgba(0,0,0,.35)]"
           style={{ textShadow: '0 1px 2px rgba(0,0,0,.4)' }}
         >
           {status === 'won' ? 'ELECTED' : 'VOTED OUT'}
