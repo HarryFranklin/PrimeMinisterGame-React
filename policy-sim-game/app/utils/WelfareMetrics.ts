@@ -1,11 +1,22 @@
 import { Respondent, ElectionCycle } from './types';
 
+/**
+ * The reference curves (0 at LS 2, 1 at LS 10): the SD-weighted average of the game's 261
+ * respondents' curves (supervisor's recipe, 9 Dec 2026). Each curve, rescaled between its own
+ * LS 2 and LS 10 values (flat curves left out), is weighted by 1 / its standard deviation
+ * across LS 2–10, that SD weighted by the UK share at each LS (ONS Table 3, YE March 2023;
+ * LS 3, 5, 7, 9 split half to each neighbour, LS 0–1 counted as 2). Known at LS 2, 4, 6, 8,
+ * 10; odd scores lie on straight lines between them. Notebook:
+ * utility_curve_weighting_step_by_step.ipynb. Used for the scale (38% / 29%), the worth
+ * ratios, the reveal screens, the press conference's towns and flat curves' fallback.
+ * (Earlier values, of unrecorded origin, were within 0.05 (PU) and 0.17 (SU) of these.)
+ */
 const UNIVERSAL_PERSONAL_UTILITY: Record<number, number> = {
-  2: 0.0, 3: 0.275568, 4: 0.551136, 5: 0.664072, 6: 0.777007, 7: 0.841651, 8: 0.906294, 9: 0.953147, 10: 1.0
+  2: 0.0, 3: 0.276898, 4: 0.553797, 5: 0.66784, 6: 0.781884, 7: 0.846002, 8: 0.91012, 9: 0.95506, 10: 1.0
 };
 
 const UNIVERSAL_SOCIETAL_UTILITY: Record<number, number> = {
-  2: 0.0, 3: 0.358417, 4: 0.716835, 5: 0.795576, 6: 0.874317, 7: 0.910711, 8: 0.947105, 9: 0.973553, 10: 1.0
+  2: 0.0, 3: 0.349724, 4: 0.699447, 5: 0.783243, 6: 0.867038, 7: 0.905913, 8: 0.944787, 9: 0.972394, 10: 1.0
 };
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;

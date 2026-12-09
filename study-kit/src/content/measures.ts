@@ -13,12 +13,17 @@
 //
 // Scale positions: 0% (Maximise: not at all) to 100% (Full Safety Net: only
 // the lowest score counts). The middle two sit at their real λ′ = (1−λ)/(1+λ):
-// 39% (Intermediate, deciding for others) and 28% (Light, own lives). From the
-// game's reference curves (WelfareMetrics.ts) at LS 2, 4, 6, 8, 10:
-// λ = (next 2-point gain) / (previous 2-point gain) for the runs 2→4→6,
-// 4→6→8, 6→8→10; lean = mean λ′ of the three runs (social 64%, 37%, 16% →
-// 38.9%; personal 42%, 27%, 16% → 28.3%). Recompute if the reference curves
-// change (method: the "Worse-off Weight Slider" artifact). The ids
+// 38% (Intermediate, deciding for others) and 29% (Light, own lives).
+// Since 9 Dec 2026 (supervisor's recipe) these come from the SD-weighted average
+// curves of the game's 261 respondents, which are also the game's reference
+// curves (WelfareMetrics.ts): each respondent's curve (rescaled 0 at LS 2, 10 at
+// LS 10; flat curves left out) is weighted by 1 / its standard deviation across
+// LS 2–10, that SD weighted by the UK share at each LS (ONS Table 3, YE March
+// 2023; LS 3, 5, 7, 9 split half to each neighbour, LS 0–1 counted as 2).
+// Notebook: "utility_curve_weighting_step_by_step.ipynb". Lean: λ = (next 2-point
+// gain) / (previous 2-point gain) for the runs 2→4→6, 4→6→8, 6→8→10; lean = mean
+// λ′ of the three runs (social 38.3%, personal 29.1%). Before: 39% / 28%, from
+// the earlier hard-coded curves of unrecorded origin. The ids
 // (nals/mwb/nfi/nps) are unchanged, so the data, telemetry and database are
 // unaffected.
 //
@@ -42,7 +47,7 @@ const N = NAMES;
 
 export type MeasureId = 'nals' | 'mwb' | 'nfi' | 'nps';
 
-/** Game level order: L1 Maximise (nals), L2 Full Safety Net (mwb), L3 Intermediate (nfi, 39%), L4 Light (nps, 28%). */
+/** Game level order: L1 Maximise (nals), L2 Full Safety Net (mwb), L3 Intermediate (nfi, 38%), L4 Light (nps, 29%). */
 export const MEASURE_ORDER: MeasureId[] = ['nals', 'mwb', 'nfi', 'nps'];
 
 export interface MeasureCopy {
@@ -107,7 +112,7 @@ export const MEASURES: Record<MeasureId, MeasureCopy> = {
     id: 'nfi',
     abbr: N.nfi,
     name: N.nfi,
-    lean: 39,
+    lean: 38,
     level: 3,
     oneLine: 'gains count more the lower people start, with a lot of extra weight on the worse-off, based on the choices people make when deciding for others',
     calculation: 'Each life satisfaction score is converted with the values people give when deciding for others; the score is the average.',
@@ -122,7 +127,7 @@ export const MEASURES: Record<MeasureId, MeasureCopy> = {
     id: 'nps',
     abbr: N.nps,
     name: N.nps,
-    lean: 28,
+    lean: 29,
     level: 4,
     oneLine: 'gains count more the lower people start, with some extra weight on the worse-off, based on the risks people would take in their own lives',
     calculation: 'Each life satisfaction score is converted with the values people give for risks in their own lives; the score is the average.',
@@ -153,14 +158,15 @@ export const UTILITY_COPY = {
 
 /**
  * How much a 2→3 rise counts against an 8→9 rise, WITHIN one valuer (reference
- * curves, WelfareMetrics.getUtility): deciding for others 3.584 / 0.265 ≈ 13.5;
- * own lives 2.756 / 0.468 ≈ 5.9. Both arms quote these, never a between-person
- * comparison. Recompute if the reference curves change.
+ * curves, WelfareMetrics.getUtility, the SD-weighted averages): deciding for
+ * others 3.497 / 0.276 ≈ 12.7; own lives 2.769 / 0.449 ≈ 6.2 (to the nearest
+ * half: 12½ and 6). Both arms quote these, never a between-person comparison.
+ * Recompute if the reference curves change.
  */
 export const WORTH_RATIO = {
-  others: '13½',
+  others: '12½',
   own: '6',
-  othersLine: 'Deciding for others, people count a rise from 2 to 3 about 13½ times as much as a rise from 8 to 9.',
+  othersLine: 'Deciding for others, people count a rise from 2 to 3 about 12½ times as much as a rise from 8 to 9.',
   ownLine: 'For their own lives, people count a rise from 2 to 3 about 6 times as much as a rise from 8 to 9.',
 };
 
