@@ -640,27 +640,35 @@ export const POSTTEST: Page[] = [
         id: 'lo4_caution',
         type: 'single',
         prompt: 'When deciding for others, most people are…',
+        // q-0.93: asks about willingness to take a risk, so the right answer isn't the
+        // taught sentence word for word ("more cautious"). Answer still c.
         options: opts(
-          'Less cautious than when deciding for themselves',
-          'About as cautious as when deciding for themselves',
-          'More cautious than when deciding for themselves'
+          'More willing to take a risk than when choosing for themselves',
+          'About as willing to take a risk as when choosing for themselves',
+          'Less willing to take a risk than when choosing for themselves'
         ),
       },
       {
         id: 'lo4_tradeoff',
         type: 'single',
-        prompt: 'Which measure is more willing to leave one person at very low life satisfaction, in exchange for raising many other people higher?',
-        // OPEN (q-0.92 onwards): "Light" vs "Intermediate" may give this away from the names.
-        options: opts(N.nfi, N.nps, 'They are equally willing'),
+        // q-0.93: a situation, with the measures described by where their values come from
+        // (the names "Light" / "Intermediate" gave the answer away). Answer still b.
+        prompt: 'A policy gives a big rise to many people in the middle, but drops one person who was already low even lower. Which measure is more likely to rate it as an improvement?',
+        options: opts(
+          'The measure built from choices people make for others',
+          'The measure built from the risks people take in their own lives',
+          'Both are equally likely'
+        ),
       },
       {
         id: 'lo4_why',
         type: 'single',
         prompt: `Why can ${N.nps} and ${N.nfi} prefer different policies?`,
         options: opts(
-          `Because ${N.nfi} counts more people than ${N.nps}, so it gives a bigger total for the same policy`,
-          `Because ${N.nps} ignores people at the bottom completely and only counts people doing well`,
-          `Because people are more cautious when deciding for others, so ${N.nfi} weights very low scores more heavily`
+          // q-0.93: the right answer paraphrases the taught sentence; harder wrong answers. Answer still c.
+          `Because ${N.nfi} only counts people below the average`,
+          'Because the two measures start from different life satisfaction data',
+          `Because people accept less risk of a fall when choosing for others, so the values behind ${N.nfi} count very low scores for more`
         ),
       },
     ],

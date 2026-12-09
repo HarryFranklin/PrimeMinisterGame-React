@@ -1,6 +1,6 @@
 {
   "_readme": "Correct answers for scoring (used by study-worker/scripts/score.mjs during `npm run export`, and by the worker's /results page). Kept OUTSIDE study-kit/src so it is never shipped to participants' browsers. Option letters/values match questions.ts. 'chart' items are worked out from charts.json (highest mean / highest floor / largest spread), so they follow any chart changes automatically. 'explain' = the short explanation shown to participants on their 'See my answers' page. Pilot versions (q-0.5 to q-0.8) are scored with answer-key-q0.8.json.",
-  "version": "key-0.5 (8 Dec 2026, questionnaire q-0.93: lo3_methods middle row is now nfi only; names Light/Intermediate/Full Safety Net) – explanations are DRAFTS, please check",
+  "version": "key-0.5 (9 Dec 2026, questionnaire q-0.93: lo3_methods middle row is now nfi only; names Light/Intermediate/Full Safety Net; LO4 items reworded, letters unchanged) – explanations are DRAFTS, please check",
   "pre": {
     "numeracy": {
       "n1": {"type": "single", "correct": "c", "note": "1 in 10"},
@@ -33,9 +33,9 @@
     },
     "lo4": {
       "lo4_src": {"type": "grid", "correct": {"personal": "own", "social": "others"}, "explain": "Light Safety Net comes from the risks people would take in their own lives. Intermediate Safety Net comes from the choices people make for a society, without knowing where they would fall within it."},
-      "lo4_caution": {"type": "single", "correct": "c", "explain": "Most people are more cautious when deciding for others than when deciding for themselves."},
-      "lo4_tradeoff": {"type": "single", "correct": "b", "explain": "Light Safety Net puts some extra weight on the worse-off, but less than Intermediate Safety Net, so it is more willing to accept one person staying very low if many others gain more."},
-      "lo4_why": {"type": "single", "correct": "c", "explain": "Because people are more cautious when deciding for others, Intermediate Safety Net puts more weight on avoiding very low life satisfaction, so Light Safety Net and Intermediate Safety Net can prefer different policies."}
+      "lo4_caution": {"type": "single", "correct": "c", "explain": "Most people are more cautious when deciding for others than when deciding for themselves: they are less willing to take a risk for others."},
+      "lo4_tradeoff": {"type": "single", "correct": "b", "explain": "The measure built from the risks people take in their own lives (Light Safety Net) puts some extra weight on the worse-off, but less than the one built from choices for others (Intermediate Safety Net), so it is more likely to accept one person falling if many others gain."},
+      "lo4_why": {"type": "single", "correct": "c", "explain": "People accept less risk of a fall when choosing for others, so Intermediate Safety Net puts more weight on avoiding very low life satisfaction than Light Safety Net, and the two can prefer different policies. Neither counts only some people, and both use the same life satisfaction data."}
     }
   }
 }
