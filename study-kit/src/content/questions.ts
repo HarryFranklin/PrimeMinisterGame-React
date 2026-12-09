@@ -565,7 +565,8 @@ export const POSTTEST: Page[] = [
         type: 'single',
         prompt: 'In this study, what does **utility** mean?',
         options: opts(
-          'How much a 1-point rise in life satisfaction is worth, which can depend on where the person starts',
+          // q-0.93: paraphrases the taught definition instead of repeating it. Answer still a.
+          'The value of a gain in life satisfaction, which can be bigger or smaller depending on how high the person’s score already is',
           'How happy someone says they feel today',
           'A society’s total life satisfaction'
         ),

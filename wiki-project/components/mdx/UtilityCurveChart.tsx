@@ -78,7 +78,7 @@ export default function UtilityCurveChart({
   onZoneEnter,
   onZoneLeave,
   onZoneClick,
-  ariaLabel = 'Personal Utility curve',
+  ariaLabel = 'Utility curve',
 }: UtilityCurveChartProps) {
   const curvePoints = Object.entries(PERSONAL_UTILITY_TABLE).map(([ls, u]) => ({ ls: Number(ls), u }));
   const curvePath = curvePoints

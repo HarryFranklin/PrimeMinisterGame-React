@@ -109,7 +109,7 @@ export const MEASURES: Record<MeasureId, MeasureCopy> = {
     name: N.nfi,
     lean: 39,
     level: 3,
-    oneLine: 'gains count more the lower people start, with even more weight on the worse-off, based on the choices people make when deciding for others',
+    oneLine: 'gains count more the lower people start, with a lot of extra weight on the worse-off, based on the choices people make when deciding for others',
     calculation: 'Each life satisfaction score is converted with the values people give when deciding for others; the score is the average.',
     rule: 'A point near the bottom counts far more than a point near the top.',
     rephrasing: 'How people would judge the whole country if they were choosing on behalf of everyone else, with extra weight on the worse-off.',

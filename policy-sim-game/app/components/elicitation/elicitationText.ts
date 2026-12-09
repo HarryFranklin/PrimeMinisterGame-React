@@ -226,7 +226,7 @@ export const REVEAL_TEXT = {
     },
     compare: (self: string, others: string) => `For yourself, you ${self}. For your citizens, you ${others}.`,
     publicPattern: (self: string, others: string) =>
-      `Most people would take a ${self} risk for themselves, but want it down to ${others} before taking it for others. People are more cautious when deciding for others than when deciding for themselves.`,
+      `Most people would take a ${self} risk for themselves, but want it down to ${others} before taking it for others. People are more cautious when deciding for others than when deciding for themselves: in a UK study of about 300 adults, almost three quarters were.`,
     s2Title: 'The same question gives two sets of values',
     /** The key sentence (lo4_why): shown large. */
     why: (term3: string, term4: string) =>

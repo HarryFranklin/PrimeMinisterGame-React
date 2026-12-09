@@ -1,5 +1,5 @@
 import React from 'react';
-import { MEASURES, MEASURE_ORDER, SCALE_COPY, type MeasureId } from '@study';
+import { MEASURES, MEASURE_ORDER, SCALE_COPY, WORTH_RATIO, type MeasureId } from '@study';
 import examples from '@/content/data/examples.json';
 
 // ============================================================================
@@ -354,4 +354,14 @@ export function FourVerdicts({ measures }: { measures?: string }) {
       <p className="mt-3 text-xs text-zinc-500">★ = the society that measure rates best.{ks.length === 4 ? ' Every measure picks a different society.' : ''}</p>
     </div>
   );
+}
+
+/** A measure's place on the scale, e.g. "39%", from the study kit (so the wiki can't drift from the game). */
+export function Lean({ id }: { id: MeasureId }) {
+  return <>{MEASURES[id].lean}%</>;
+}
+
+/** The within-one-valuer worth ratio, e.g. "13½", from the study kit (WORTH_RATIO). */
+export function Worth({ of }: { of: 'others' | 'own' }) {
+  return <>{WORTH_RATIO[of]}</>;
 }

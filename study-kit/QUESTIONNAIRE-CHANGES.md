@@ -25,6 +25,7 @@ answers can always be matched to the wording below.
 | `lo3_4` (Q12) | "For most people, how does a rise from 7 to 8 in their own life satisfaction compare with a rise from 3 to 4?" Options: worth less / the same / more to them (a/b/c, answer still a). Was ambiguous between utility and its slope. |
 | `om1` (Q17) | Maximise (`max`) and Full Safety Net (`full`) are now their own options; options in scale order. `d` now means only "Another point on the scale". a, b, c, e unchanged in meaning. |
 
+| `lo3_def` | Right answer paraphrases the taught definition ("the value of a gain in life satisfaction, which can be bigger or smaller depending on how high the person’s score already is") instead of repeating it. Answer still a. |
 | `lo4_caution` | Options ask about willingness to take a risk ("Less willing…" is right), so the answer isn't the taught "more cautious" word for word. Answer still c. |
 | `lo4_tradeoff` | Now a situation: "A policy gives a big rise to many people in the middle, but drops one person who was already low even lower. Which measure is more likely to rate it as an improvement?" Options name the measures by where their values come from (for others / own lives), not by name, because "Light" vs "Intermediate" gave it away. Answer still b. |
 | `lo4_why` | Right answer paraphrases the taught sentence ("people accept less risk of a fall when choosing for others…"); wrong answers are harder ("only counts people below the average", "different life satisfaction data"). Answer still c. |
