@@ -92,7 +92,7 @@ export default function BriefingModal({ currentCycle, onAcknowledge }: BriefingM
   // On a retry the memo is about the first attempt instead of the full briefing
   const briefingText = isRetryingTerm && previousAttempt
     ? retryMemo(currentCycle, previousAttempt, rule.targetMetricAbbreviation)
-    : `Dear PM,\n\nI know you are very busy, so I'll get right to it.\n\n${rule.briefingText}`;
+      : `Dear PM,\n\n${rule.briefingText}`;
   const tw = useTypewriterTelemetry(briefingText);
   const dwell = useDwellTimer();
   const { displayedText, isTyping, isComplete, skip } = useTypewriter(briefingText, TYPE_SPEED, open);

@@ -13,12 +13,19 @@ const LEVEL_OF: Record<ElectionCycle, number> = {
   [ElectionCycle.Benthamite]: 1, [ElectionCycle.Rawlsian]: 2, [ElectionCycle.SocietalUtility]: 3, [ElectionCycle.PersonalUtility]: 4,
 };
 
-/** Intermediate (39%) and Light (28%) sit close together, so Intermediate's label goes above the line. */
-const ABOVE = ElectionCycle.SocietalUtility;
+/** Where each label sits, so no two collide. Light (29%) and Intermediate (38%) are close, so they
+ *  go on opposite sides of the line; Intermediate starts at its dot so it clears Maximise (also above),
+ *  and Light is centred under its dot, between Maximise's and Full's labels. */
+const PLACE: Record<ElectionCycle, { side: 'above' | 'below'; align: string }> = {
+  [ElectionCycle.Benthamite]: { side: 'above', align: 'translate-x-0 text-left' },
+  [ElectionCycle.SocietalUtility]: { side: 'above', align: '-translate-x-[6px] text-left' },
+  [ElectionCycle.PersonalUtility]: { side: 'below', align: '-translate-x-1/2 text-center' },
+  [ElectionCycle.Rawlsian]: { side: 'below', align: '-translate-x-full text-right' },
+};
 
-function Label({ c, place, current }: { c: ElectionCycle; place: 'above' | 'below'; current?: ElectionCycle }) {
+function Label({ c, current }: { c: ElectionCycle; current?: ElectionCycle }) {
   const m = MEASURES[MEASURE_OF[c]];
-  const align = m.lean === 0 ? 'translate-x-0 text-left' : m.lean === 100 ? '-translate-x-full text-right' : '-translate-x-1/2 text-center';
+  const { side: place, align } = PLACE[c];
   return (
     <span
       className={`absolute ${place === 'above' ? 'bottom-0' : 'top-0'} whitespace-nowrap text-[13px] leading-tight ${align} ${current !== undefined && c === current ? 'font-black' : 'font-bold'}`}
@@ -46,7 +53,7 @@ export default function MeasureScale({ current }: { current?: ElectionCycle }) {
     >
       <span className="paper-cap text-stone-500 mb-1">{SCALE_COPY.question}</span>
       <div className="relative h-5 mx-2">
-        {shown.includes(ABOVE) && <Label c={ABOVE} place="above" current={current} />}
+        {shown.filter((c) => PLACE[c].side === 'above').map((c) => <Label key={c} c={c} current={current} />)}
       </div>
       <div className="relative h-4 mx-2">
         <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-stone-800" />
@@ -65,7 +72,7 @@ export default function MeasureScale({ current }: { current?: ElectionCycle }) {
         })}
       </div>
       <div className="relative h-5 mx-2 mt-0.5">
-        {shown.filter((c) => c !== ABOVE).map((c) => <Label key={c} c={c} place="below" current={current} />)}
+        {shown.filter((c) => PLACE[c].side === 'below').map((c) => <Label key={c} c={c} current={current} />)}
       </div>
     </div>
   );

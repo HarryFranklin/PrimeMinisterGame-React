@@ -137,13 +137,18 @@ const MET: Record<MeasureId, MeasureId[]> = {
 };
 
 function ScaleBar({ highlight, upTo }: { highlight?: MeasureId; upTo?: MeasureId }) {
-  const above: MeasureId = 'nfi'; // 28% and 39% are close: Intermediate's label goes above the line
+  // Same layout as the game: Maximise and Intermediate above the line (Intermediate starting at its
+  // dot), Light centred and Full right-aligned below, so no two labels collide.
+  const PLACE: Record<MeasureId, ['above' | 'below', string]> = {
+    nals: ['above', 'translate-x-0 text-left'], nfi: ['above', '-translate-x-[6px] text-left'],
+    nps: ['below', '-translate-x-1/2 text-center'], mwb: ['below', '-translate-x-full text-right'],
+  };
   const shown = MEASURE_ORDER.filter((k) => (upTo ? MET[upTo].includes(k) : true));
   const fade = (k: MeasureId) => (!highlight || highlight === k ? 1 : 0.5);
-  const label = (k: MeasureId, place: 'above' | 'below') => {
-    const l = MEASURES[k].lean;
-    const pos = l === 0 ? 'translate-x-0 text-left' : l === 100 ? '-translate-x-full text-right' : '-translate-x-1/2 text-center';
-    return (
+  const label = (k: MeasureId) => {
+  const l = MEASURES[k].lean;
+  const [place, pos] = PLACE[k];
+  return (
       <span key={k} className={`absolute ${place === 'above' ? 'bottom-1' : 'top-1'} whitespace-nowrap text-xs font-bold ${pos}`} style={{ left: `${l}%`, color: TONE[k], opacity: fade(k) }}>
         {MEASURES[k].abbr} <span className="font-normal text-zinc-400">{l}%</span>
       </span>
@@ -151,7 +156,7 @@ function ScaleBar({ highlight, upTo }: { highlight?: MeasureId; upTo?: MeasureId
   };
   return (
     <div className="my-5" role="img" aria-label={`${SCALE_COPY.question} ${shown.map((k) => `${MEASURES[k].abbr}: ${MEASURES[k].lean}%`).join(', ')}`}>
-      <div className="relative h-6 mx-3">{shown.includes(above) && label(above, 'above')}</div>
+      <div className="relative h-6 mx-3">{shown.filter((k) => PLACE[k][0] === 'above').map(label)}</div>
       <div className="relative h-4 mx-3">
         <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1.5 rounded-full" style={{ background: `linear-gradient(90deg, ${TONE.nals}, ${TONE.mwb})`, opacity: 0.35 }} />
         <div className="absolute left-0 top-0 bottom-0 border-l-2 border-zinc-500" />
@@ -160,7 +165,7 @@ function ScaleBar({ highlight, upTo }: { highlight?: MeasureId; upTo?: MeasureId
           <div key={k} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-zinc-900" style={{ left: `${MEASURES[k].lean}%`, background: TONE[k], width: highlight === k ? 18 : 12, height: highlight === k ? 18 : 12, opacity: fade(k) }} />
         ))}
       </div>
-      <div className="relative h-6 mx-3">{shown.filter((k) => k !== above).map((k) => label(k, 'below'))}</div>
+      <div className="relative h-6 mx-3">{shown.filter((k) => PLACE[k][0] === 'below').map(label)}</div>
       <p className="text-xs text-zinc-400 mt-1 mb-0"><b className="text-zinc-300">{SCALE_COPY.question}</b> {SCALE_COPY.ends}</p>
     </div>
   );

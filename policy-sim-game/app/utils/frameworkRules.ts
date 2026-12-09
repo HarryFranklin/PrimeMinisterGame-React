@@ -59,7 +59,7 @@ export const FRAMEWORK_RULES: Record<ElectionCycle, FrameworkRule> = {
     yAxisType: AxisVariable.PersonalUtility,
     graphColor: CYCLE_COLORS[ElectionCycle.PersonalUtility],
     winThresholdScalar: 0.92,
-    briefingText: `Level 3 judged you by how cautious people are when deciding for others. Level 4 judges you by how people take risks in their own lives. People take more risk for themselves, so helping the worst-off still counts for more, but by less than before. ${WORTH_RATIO.ownLine} These values come from the risks people chose to take in their own lives, like the treatment choice you just made, not from how many people are at each score.\n\nOn the scale, ${MEASURES.nps.name} sits at ${MEASURES.nps.lean}%: it still leans towards worse-off people, but less than ${MEASURES.nfi.name} (${MEASURES.nfi.lean}%).`,
+        briefingText: `Your citizens faced the same kind of treatment choice you just did. In their own lives, people take more risks than when deciding for others, so lifting the worst-off still counts most, but less than in Level 3. ${WORTH_RATIO.ownLine} (In Level 3 it was about ${WORTH_RATIO.others} times.)`,
   },
   [ElectionCycle.SocietalUtility]: {
     frameworkTitle: MEASURES.nfi.abbr,
@@ -73,6 +73,6 @@ export const FRAMEWORK_RULES: Record<ElectionCycle, FrameworkRule> = {
     graphColor: CYCLE_COLORS[ElectionCycle.SocietalUtility],
     winThresholdScalar: 0.9775,
     // The scale is introduced here (supervisor, 8 Dec), with all three points met so far.
-    briefingText: `Your citizens have told us how they would judge outcomes when deciding for others. ${MEASURES.nfi.name} is built from those choices. Lifting the worst-off counts for more, but helping those already doing well counts for something too. ${WORTH_RATIO.othersLine} These values come from the choices people made between a sure outcome and a gamble, like the one you just made, not from how many people are at each score.\n\nEvery measure in this game sits on one scale. ${SCALE_COPY.question} ${SCALE_COPY.ends} ${MEASURES.nals.name} sits at 0%, ${MEASURES.mwb.name} at 100%, and ${MEASURES.nfi.name} at ${MEASURES.nfi.lean}%. ${SCALE_COPY.notAMix}`,
+        briefingText: `Your citizens answered the same kind of gamble you just did, and their answers now set your score. Lifting the worst-off counts most, but gains higher up still count. ${WORTH_RATIO.othersLine}\n\nOn the scale above, ${SCALE_COPY.ends}`,
   },
 };
