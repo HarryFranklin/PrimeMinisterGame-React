@@ -8,7 +8,7 @@ import { createJiti } from '../node_modules/jiti/lib/jiti.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const jiti = createJiti(import.meta.url);
+const jiti = createJiti(import.meta.url, { jsx: true, alias: { '@study': fileURLToPath(new URL('../.study-kit/index.ts', import.meta.url)) } });
 const app = (p) => fileURLToPath(new URL(`../app/${p}`, import.meta.url));
 const { loadPopulation } = await jiti.import(app('utils/dataLoader.ts'));
 const { PolicyEngine } = await jiti.import(app('utils/PolicyEngine.ts'));
@@ -16,6 +16,7 @@ const { MetricsEngine } = await jiti.import(app('utils/MetricsEngine.ts'));
 const { ElectionCycle: E } = await jiti.import(app('utils/types.ts'));
 const { availablePolicies } = await jiti.import(app('data/policies.ts'));
 const { getLifeSituationLabel } = await jiti.import(app('utils/lifeSituationLabels.ts'));
+const { WelfareMetrics: W } = await jiti.import(app('utils/WelfareMetrics.ts'));
 
 const OUT = fileURLToPath(new URL('../../wiki-project/content/data/examples.json', import.meta.url));
 const BILLS = ['middle-income-tax-cut', 'universal-credit-uplift', 'targeted-hardship-fund', 'working-families-tax-credit', 'infrastructure-bonds', 'capital-gains-relief'];
@@ -42,7 +43,12 @@ const out = {
   population: start.length,
   start: { counts: counts(start), stats: stats(start), scores: scores(start) },
   bills: {},
-  societies: old.societies, // the four small example societies don't depend on the population
+  // The four small example societies (people at LS 2, 4, 6, 8, 10), scored the same way as the game
+  societies: old.societies.map((soc) => {
+    const ls = soc.people.flatMap((n, i) => Array(n).fill(2 + 2 * i));
+    const mean = (f) => r(ls.reduce((t, x) => t + f(x), 0) / ls.length, 2);
+    return { ...soc, scores: { nals: mean((x) => x), mwb: Math.min(...ls), nfi: mean((x) => W.getUtility(x, 'societal')), nps: mean((x) => W.getUtility(x, 'personal')) } };
+  }),
 };
 for (const id of BILLS) {
   const pol = availablePolicies.find((p) => p.id === id);
@@ -62,6 +68,7 @@ for (const id of BILLS) {
 writeFileSync(OUT, JSON.stringify(out));
 console.log('start', out.start.stats, out.start.scores);
 console.log('start counts (copy into wiki-project/components/LSIntroModal.tsx HISTOGRAM_COUNTS):', JSON.stringify(out.start.counts));
+console.log('societies', JSON.stringify(out.societies.map((x) => [x.id, x.scores])));
 for (const [id, b] of Object.entries(out.bills)) {
   const dd = Object.fromEntries(Object.entries(b.scores).map(([k, v]) => [k, r(v - out.start.scores[k], 3)]));
   console.log(id, '| better', b.better, 'worse', b.worse, '| Δ', JSON.stringify(dd), '| avg', b.stats.avg, 'min', b.stats.min, '| groups', b.groups.map((g) => `${g.name}:${g.n}/${g.d}`).join(' '));

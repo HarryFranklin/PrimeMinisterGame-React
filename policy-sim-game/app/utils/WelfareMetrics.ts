@@ -22,13 +22,9 @@ const UNIVERSAL_SOCIETAL_UTILITY: Record<number, number> = {
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 /*
- * How Levels 3 and 4 are scored (checked 9 Dec 2026). Level 3: each citizen judges the
- * WHOLE country's LS with their own "for others" curve, and the judgements are averaged,
- * which equals scoring everyone with the 261 citizens' average curve. Level 4: each
- * citizen's own LS through their own "own life" curve, averaged. Scoring Level 4 on the
- * average curve instead changes little (bill rankings correlate 0.92, no verdict flips).
- * The reference curves above make Levels 3 and 4 much MORE alike, so they are not used
- * for scoring.
+ * How Levels 3 and 4 are scored (from 9 Dec 2026): every citizen's LS through the SD-weighted
+ * average curve of its type (the reference curves above), averaged over citizens. See
+ * getCycleUtility. Before: per-person curves (Level 4) and the unweighted average (Level 3).
  */
 
 export class WelfareMetrics {
@@ -105,10 +101,14 @@ export class WelfareMetrics {
     if (cycle === ElectionCycle.Benthamite || cycle === ElectionCycle.Rawlsian) {
       return flooredLS;
     } else if (cycle === ElectionCycle.PersonalUtility) {
-      return WelfareMetrics.getUtilityForPerson(flooredLS, respondent.personalUtilities);
+      // 9 Dec 2026 (supervisor): Levels 3 and 4 are scored with the SD-weighted average curves
+      // (the reference curves above), the same curves the scale's 38% / 29% describe. Was: each
+      // citizen's own PU curve (Level 4) and each citizen judging everyone with their own SU
+      // curve (Level 3, the same as the unweighted average curve). The per-person functions
+      // below are kept for reference but no longer score anything.
+      return WelfareMetrics.getUtility(flooredLS, 'personal');
     } else if (cycle === ElectionCycle.SocietalUtility) {
-      // Return the individual's own SU curve value so the table can calculate column contributions accurately
-      return WelfareMetrics.getSocietalUtility(respondent, allLS);
+      return WelfareMetrics.getUtility(flooredLS, 'societal');
     }
     return flooredLS;
   }
