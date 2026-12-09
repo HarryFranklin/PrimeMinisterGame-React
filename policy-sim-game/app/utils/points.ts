@@ -20,9 +20,10 @@ export const POINTS = {
   bothPressAnswers: 500,
 } as const;
 
-/** Show points to the player (back page, level select, retry memo). The
- * pilot build (main) sets this to false. */
-export const SHOW_POINTS = true;
+/** Show points to the player (back page, level select, retry memo). Off from Dec 2026:
+ * the score felt bolted on, so it is parked (it may come back as badges later). Points are
+ * still worked out and saved with each run, so turning this back on loses nothing. */
+export const SHOW_POINTS = false;
 
 /** Questions asked at each press conference. */
 export const PRESS_QUESTIONS = 3;

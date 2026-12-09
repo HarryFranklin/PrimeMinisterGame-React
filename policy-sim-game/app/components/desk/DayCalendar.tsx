@@ -64,6 +64,9 @@ export default function DayCalendar({ from, to, turns, color }: DayCalendarProps
         {/* A couple of pages' thickness underneath */}
         <div className="absolute inset-x-1 -bottom-1.5 h-3 bg-[#e7e5e4] rounded-b-sm" />
         <div className="absolute inset-x-0.5 -bottom-[3px] h-3 bg-[#efeeec] rounded-b-sm" />
+        {/* The stubs of pages already torn off, along the binding: fills the perforation's
+            notches so the top edge isn't see-through */}
+        <div className="absolute inset-x-0 top-0 h-[7px] bg-[#d6d3d1] border-b border-[#a8a29e]" />
         {/* Tomorrow, waiting underneath */}
         <Page day={to} turns={turns} color={color} />
         {/* Today: torn off from the right, curls and falls away */}

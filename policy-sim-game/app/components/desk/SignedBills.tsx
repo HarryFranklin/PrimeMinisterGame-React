@@ -3,7 +3,8 @@ import { motion } from 'framer-motion';
 import { track } from '../../client/telemetry';
 import { OverallBar } from './PolicyBars';
 import { Direction } from './deskTheme';
-import { SIGNATURE_PATH } from './BillPaper';
+import { SIGNATURES } from './BillPaper';
+import { ElectionCycle } from '../../utils/types';
 
 /** Hovers shorter than this are ignored (mouse passing through). */
 const HOVER_MIN_MS = 250;
@@ -39,8 +40,10 @@ interface SignedBillsProps {
   bills: SignedBill[];
   hoveredId: string | null;
   metricAbbreviation: string;
-  /** PM's colour (dark tone). */
+  /** PM's colour (dark tone): also the signature's ink. */
   color: string;
+  /** Whose signature. */
+  cycle: ElectionCycle;
   onHover: (policyId: string | null, turn: number | null) => void;
 }
 
@@ -50,7 +53,7 @@ interface SignedBillsProps {
  * before/after on the chart and its rules under it.
  * Tracks enacted_policy_hovered exactly as the old list did.
  */
-export default function SignedBills({ bills, hoveredId, metricAbbreviation, color, onHover }: SignedBillsProps) {
+export default function SignedBills({ bills, hoveredId, metricAbbreviation, color, cycle, onHover }: SignedBillsProps) {
   const hoverStart = useRef<HoverStart>(null);
   const clearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -105,7 +108,7 @@ export default function SignedBills({ bills, hoveredId, metricAbbreviation, colo
               <div className="flex items-center gap-2">
                 <OverallBar directions={bill.directions} height={8} className="flex-1" />
                 <svg width="54" height="14" viewBox="0 0 280 70" aria-label="Signed" role="img" className="opacity-80 shrink-0">
-                  <path d={SIGNATURE_PATH} fill="none" stroke="#1d4ed8" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
+                  <path d={SIGNATURES[cycle]} fill="none" stroke={color} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
             </div>

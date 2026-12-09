@@ -18,7 +18,7 @@ import { getLifeSituationLabel } from '../../../utils/lifeSituationLabels';
 import { MEASURES } from '@study';
 import { MEASURE_OF } from '../../../utils/measureIds';
 import type { PressSummary } from './StagePressConference';
-import { formatPoints, pointsBreakdown, termPoints } from '../../../utils/points';
+import { formatPoints, pointsBreakdown, termPoints, SHOW_POINTS } from '../../../utils/points';
 
 /** Each page of the paper is one of the old election stages, for telemetry. */
 // Four pages (redesign): front → inside spread (what the term did | how it was judged) → back.
@@ -168,7 +168,8 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
     const focus = st === 0 ? n === 1 : n === st + 1;
     return {
       key: anim ? `p${n}-turn-${turnKey}` : `p${n}`,
-      className: `paper-page ${side === LEFT ? 'paper-pl' : 'paper-pr'} ${anim}`,
+      // text-pretty: no single word left alone on the last line of a paragraph
+      className: `paper-page text-pretty ${side === LEFT ? 'paper-pl' : 'paper-pr'} ${anim}`,
       style: { left: side, display: sp === cur || old ? 'flex' : 'none', zIndex: z } as React.CSSProperties,
       dim: focus ? 0 : 0.55,
     };
@@ -322,7 +323,8 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
   const atFloor = pressSwing >= -0.05 && correctCount < asked && pressStart <= 0.05;
   const swingText = atCeiling ? 'There was no room left to climb: the polls were already as high as they go.'
     : atFloor ? 'There was no further to fall.'
-    : pressSwing > 0.05 ? `The answers were worth ${pressSwing.toFixed(1)} points.` : pressSwing < -0.05 ? `The answers cost ${Math.abs(pressSwing).toFixed(1)} points.` : 'The answers left the vote where it was.';
+    // No numbers here (Dec 2026): "worth 5 points" read like the game's score
+    : pressSwing > 0.05 ? 'The answers won voters over.' : pressSwing < -0.05 ? 'The answers cost votes.' : 'The answers left the vote where it was.';
   const pressStory = morningPoll
     ? `${surname} polled at ${formatPollRange(morningPoll)} moments before the press conference, and ${answered}. ${swingText} The final poll put ${surname} on ${formatPollRange(finalPoll)}.${swungIt ? ` Without those answers, ${surname} would have lost.` : costIt ? ` Before them, ${surname} was on course to win.` : ''}`
     : '';
@@ -497,7 +499,16 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
                   </div>
                 </div>
               </div>
-              {/* The other candidates' measures on this same term */}
+              {/* The approach's pros and cons (shared wording with the wiki) */}
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 items-center border-t-4 border-double border-stone-900 pt-2">
+                <span className="paper-cap text-white px-2 py-1 text-center bg-[#15803d]">For</span>
+                <span className="font-display font-black text-[16px] leading-tight">{MEASURES[MEASURE_OF[currentCycle]].pro}</span>
+                <span className="paper-cap text-white px-2 py-1 text-center bg-[#b91c1c]">Against</span>
+                <span className="font-display font-black text-[16px] leading-tight">{MEASURES[MEASURE_OF[currentCycle]].con}</span>
+              </div>
+              {/* The other candidates' measures on this same term, then the next candidate's advert as the
+                  page's footer (Dec 2026: For / Against moved above them) */}
+              <div className="mt-auto flex flex-col gap-2.5">
               <div className="flex flex-col mt-0.5">
                 <span className="paper-cap border-b-2 border-stone-900 pb-0.5">{opponents.length > 1 ? 'The other candidates say' : levelIndex === 0 ? 'Their opponent says' : 'Their predecessor says'}</span>
                 {opponents.map((o) => {
@@ -509,7 +520,7 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
                         <span className="paper-cap tracking-[.04em]">{o.name.split(' ').map((w) => w[0]).join('')}</span>
                       </div>
                       <div className="flex flex-col gap-px min-w-0">
-                        <span className="text-[13.5px] leading-snug italic">“{o.quote}”</span>
+                        <span className="text-[13.5px] leading-snug italic">“{boldParts(o.quote)}”</span>
                         <span className="paper-cap text-[10px]" style={{ color: c }}>{o.name} · judged on {o.abbr}</span>
                       </div>
                       <span className="text-[12.5px] font-bold whitespace-nowrap text-right" style={{ color: vc }}>{o.verdict}</span>
@@ -526,16 +537,11 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
                   <div className="flex flex-col gap-0.5 min-w-0">
                     <span className="paper-cap opacity-75">Advertisement · paid for by the {adName.split(' ').slice(-1)[0]} campaign</span>
                     <span className="font-display font-black text-[24px] leading-none uppercase">{adFor.slogan}</span>
-                    <span className="text-[13.5px] leading-snug opacity-90">“{adQuote}” {adName}, standing next term.</span>
+                    <span className="text-[13.5px] leading-snug opacity-90">“{adQuote}”</span>
+                    <span className="text-[12.5px] leading-snug opacity-80">{adName}, standing next term.</span>
                   </div>
                 </div>
               )}
-              {/* The approach's pros and cons (shared wording with the wiki) */}
-              <div className="mt-auto grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 items-center border-t-4 border-double border-stone-900 pt-2">
-                <span className="paper-cap text-white px-2 py-1 text-center bg-[#15803d]">For</span>
-                <span className="font-display font-black text-[16px] leading-tight">{MEASURES[MEASURE_OF[currentCycle]].pro}</span>
-                <span className="paper-cap text-white px-2 py-1 text-center bg-[#b91c1c]">Against</span>
-                <span className="font-display font-black text-[16px] leading-tight">{MEASURES[MEASURE_OF[currentCycle]].con}</span>
               </div>
               <div className="paper-dim" style={{ opacity: p.dim }} />
             </div>
@@ -548,11 +554,11 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
                 entries={runners}
                 resultsSoFar={levelIndex + 1}
                 score={scoreSoFar}
-                note={
+                note={SHOW_POINTS ? (
                   `This term: ${pointsBreakdown(currentTermPoints)}.` +
                   (previousAttempt ? ` Your first attempt scored ${formatPoints(runPoints(previousAttempt))}; the better one counts.`
                     : canRetry ? ` You can play this term once more: the better score counts.` : '')
-                }
+                ) : canRetry ? 'You can play this term once more if you like.' : undefined}
                 footer={isFinalCycle ? (
                   <button
                     type="button"
@@ -658,28 +664,34 @@ const PAPER_COPY: Record<ElectionCycle, { what: string; piece: (d: PieceData) =>
   },
 };
 
-/** What each candidate says about another term, by whether their own measure rose, fell or stayed put. */
+/** **Bold** in a quote: the key point, in heavier type so it stands out on the page. */
+function boldParts(text: string): React.ReactNode {
+  return text.split('**').map((part, i) => (i % 2 ? <b key={i} className="font-extrabold">{part}</b> : part));
+}
+
+/** What each candidate says about another term, by whether their own measure rose, fell or stayed put.
+ *  The key point is in **bold**. */
 const OPPONENT_QUOTES: Record<ElectionCycle, Record<'up' | 'down' | 'same', string>> = {
   [ElectionCycle.Benthamite]: {
-    up: 'Most people are better off than when this term began. That’s a good term.',
-    same: 'The country as a whole is no better off than when this term began.',
-    down: 'Most people are worse off. The country has gone backwards.',
+    up: '**Most people are better off** than when this term began. That’s a good term.',
+    same: 'The country as a whole is **no better off** than when this term began.',
+    down: '**Most people are worse off.** The country has gone backwards.',
   },
   [ElectionCycle.Rawlsian]: {
-    up: 'The worst-off are a little better off. That’s what matters.',
-    same: 'The worst-off are still struggling. What is being done to protect the most vulnerable?',
-    down: 'The worst-off are worse off than ever. A country is judged by how it treats the people at the bottom.',
+    up: '**The worst-off are a little better off.** That’s what matters.',
+    same: '**The worst-off are still struggling.** What is being done to protect the most vulnerable?',
+    down: '**The worst-off are worse off than ever.** A country should be judged by how it treats the people at the bottom.',
   },
   [ElectionCycle.SocietalUtility]: {
-    up: 'Those at the bottom were lifted. Choosing for the whole country, that’s what people want.',
-    same: 'Little changed for those at the bottom. Choosing for the whole country, that’s not enough.',
-    down: 'More people have been pushed towards the bottom. Choosing for the whole country, nobody would sign up for that.',
+    up: '**Those at the bottom were lifted.** Choosing for the whole country, that’s what people want.',
+    same: '**Little changed for those at the bottom.** Choosing for the whole country, that’s not enough.',
+    down: '**More people have been pushed towards the bottom.** Choosing for the whole country, nobody would sign up for that.',
   },
   [ElectionCycle.PersonalUtility]: {
     // Not "by their own standards" (supervisor, 8 Dec): the measure uses one shared curve.
-    up: 'Judged the way people weigh their own lives, the country is better off. That’s what counts.',
-    same: 'Judged the way people weigh their own lives, the country is no better off.',
-    down: 'Judged the way people weigh their own lives, the country is worse off.',
+    up: 'Judged the way people weigh their own lives, **the country is better off.** That’s what counts.',
+    same: 'Judged the way people weigh their own lives, **the country is no better off.**',
+    down: 'Judged the way people weigh their own lives, **the country is worse off.**',
   },
 };
 

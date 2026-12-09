@@ -357,6 +357,11 @@ export default function D3Chart({
         const unit = perBlock ?? BLOCK_UNITS.find((u) => sFor(u) >= Math.max(10, sMax * 0.7)) ?? BLOCK_UNITS[BLOCK_UNITS.length - 1];
         const s = Math.max(4, Math.floor(sFor(unit)));
         const pitch = s + BLOCK_GAP;
+        // Blocks are usually limited by the column's width, not its height, so a tower of
+        // yAxisMax often leaves room above it. Use that room: a column is only cut off when it
+        // would really reach the top. Fixed for the term (H, unit and s don't change), so block
+        // sizes never jump.
+        const cap = Math.max(yAxisMax, Math.floor((H - 20) / pitch) * 2 * unit); // 20px kept for the count label
         const towerW = 2 * s + BLOCK_GAP;
         const towerX = (name: string | number) => xScale(Number(name)) - towerW / 2;
 
@@ -368,8 +373,8 @@ export default function D3Chart({
         histogramData.forEach((d) => {
           const col = Number(d.name);
           const g = ghostHistogramData?.find((x) => Number(x.name) === col);
-          const nC = blocksFor(Math.min(d.count, yAxisMax), unit);
-          const nG = g ? blocksFor(Math.min(g.count, yAxisMax), unit) : nC;
+          const nC = blocksFor(Math.min(d.count, cap), unit);
+          const nG = g ? blocksFor(Math.min(g.count, cap), unit) : nC;
           const goingUp = (g?.movedUp ?? 0) >= (g?.movedDown ?? 0);
           const n = Math.max(nC, nG);
           towerTop.set(col, H - Math.ceil(nC / 2) * pitch);
@@ -430,8 +435,8 @@ export default function D3Chart({
           const lost: number[] = [];
           newCounts.forEach((n, col) => {
             const was = prevColCounts.current.get(col) ?? 0;
-            if (n > yAxisMax && n > was) gained.push(col);
-            if (was > yAxisMax && n < was) lost.push(col);
+            if (n > cap && n > was) gained.push(col);
+            if (was > cap && n < was) lost.push(col);
           });
           const nearest = (cols: number[], col: number) => cols.reduce((a, c) => (Math.abs(c - col) < Math.abs(a - col) ? c : a));
           if (gained.length) leaving.slice(arriving.length).forEach((b) => intoOverflow.set(b.key, topOf(nearest(gained, b.col))));
@@ -522,13 +527,15 @@ export default function D3Chart({
         histogramData.forEach((d) => {
           const col = Number(d.name);
           if (!countLabels || !d.count || deltaCols.has(col)) return;
-          const capped = d.count > yAxisMax;
-          anno.append('text')
+          const capped = d.count > cap;
+          const label = anno.append('text')
             .attr('x', xScale(col)).attr('y', (towerTop.get(col) ?? H) - 5)
             .attr('text-anchor', 'middle').attr('font-size', capped ? '12px' : '11px').attr('font-weight', capped ? '900' : '700')
             .attr('stroke', 'white').attr('stroke-width', 3).style('paint-order', 'stroke')
             .attr('fill', capped ? '#1c1917' : '#57534e')
-            .text(`${d.count}m${capped ? ' ↑' : ''}`);
+            .text(`${d.count}m`);
+          // Cut off at the top: a big arrow, so it's clear the column carries on past the chart
+          if (capped) label.append('tspan').attr('font-size', '20px').attr('dx', 3).attr('dy', 2).text('▲');
         });
         const key = anno.append('g').attr('transform', `translate(${W},${-margin.top + 4})`);
         const ks = 13;

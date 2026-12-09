@@ -592,7 +592,8 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
         <AnimatePresence>
           {phase === 'q3' && introSequence >= 1 && (() => {
             const cardW = Math.min(620, viewW / 2 - 60 - margin);
-            const rows = blockRows(q3.towns.flatMap((t) => t.counts), 1);
+            // At least four rows of blocks, so the charts never look squashed
+            const rows = Math.max(4, blockRows(q3.towns.flatMap((t) => t.counts), 1));
             const marked = q3Selected !== null && revealed;
             return (
               <motion.div
@@ -602,7 +603,8 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.5, ease: [0.2, 0.8, 0.25, 1] }}
                 className="absolute z-[5] bg-[#faf6ec] text-stone-900 px-5 pt-3 pb-3.5 shadow-[0_24px_50px_rgba(0,0,0,.6)] flex flex-col gap-2"
-                style={{ top: 150, width: cardW, ...(askOnLeft ? { right: margin } : { left: margin }) }}
+                // On the right it starts below the polls box (top-right), so the two never overlap
+                style={{ top: askOnLeft ? 196 : 110, width: cardW, ...(askOnLeft ? { right: margin } : { left: margin }) }}
               >
                 <div className="flex justify-between border-b-2 border-stone-900 pb-1 text-[12px] font-extrabold tracking-[.14em] uppercase text-[#7c5a1d]">
                   <span>{pressPair.third.outlet}</span><span>Two towns</span>
@@ -612,7 +614,7 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
                   {q3.towns.map((t, i) => (
                     <div key={t.label} className="grid grid-cols-[64px_minmax(0,1fr)] gap-2 items-end min-w-0" style={{ outline: marked && (q3.options[q3.correctIndex].pick === 'same' || q3.correctIndex === i) ? '3px solid #22c55e' : 'none', outlineOffset: 4, borderRadius: 4 }}>
                       <span className="font-display font-black text-[20px] leading-tight self-center">{t.label}</span>
-                      <BlockHistogram counts={t.counts} unit={1} stats={townStats(t.counts)} block={16} spread={false} rows={rows} lines={marked} />
+                      <BlockHistogram counts={t.counts} unit={1} stats={townStats(t.counts)} block={18} spread={false} rows={rows} lines={marked} />
                     </div>
                   ))}
                 </div>

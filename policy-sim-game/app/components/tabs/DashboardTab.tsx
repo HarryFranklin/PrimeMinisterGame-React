@@ -389,6 +389,7 @@ export default function DashboardTab() {
                     hoveredId={hoveredEnactedId}
                     metricAbbreviation={rule.targetMetricAbbreviation}
                     color={tone.dark}
+                    cycle={currentCycle}
                     onHover={handleHoverEnacted}
                   />
                 </div>
@@ -423,6 +424,7 @@ export default function DashboardTab() {
                         })}
                         population={population}
                         pmName={pmName}
+                        cycle={currentCycle}
                         signing={signingId === selectedPolicy.id}
                         onSign={signBill}
                         onPutBack={() => pickPolicy(null)}

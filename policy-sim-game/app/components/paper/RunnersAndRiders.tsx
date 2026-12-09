@@ -5,7 +5,7 @@ import { PM_PROFILES } from '../../utils/pmProfiles';
 import { PM_TONES } from '../desk/deskTheme';
 import PMFigure from '../modals/ElectionModal/PMFigure';
 import MiniHistogram from './MiniHistogram';
-import { formatPoints } from '../../utils/points';
+import { formatPoints, SHOW_POINTS } from '../../utils/points';
 
 /**
  * The back cover of The Daily Ledger: "Runners and riders", the level select.
@@ -57,7 +57,7 @@ export default function RunnersAndRiders({ entries, resultsSoFar, footer, score,
       <div className="shrink-0 flex justify-between items-end gap-3 border-b-4 border-double border-stone-900 pb-1.5 whitespace-nowrap">
         <span className="paper-cap">Back page</span>
         <span className="font-display font-black italic text-[30px] leading-none tracking-tight">The Daily Ledger</span>
-        <span className="paper-cap">{resultsSoFar} of 4{score !== undefined ? ` · Score ${formatPoints(score)}` : ''}</span>
+        <span className="paper-cap">{resultsSoFar} of 4{SHOW_POINTS && score !== undefined ? ` · Score ${formatPoints(score)}` : ''}</span>
       </div>
       <div className="shrink-0 flex flex-col gap-0.5">
         <span className="font-display font-black text-[40px] leading-none">Runners and riders</span>
@@ -109,7 +109,7 @@ function RunnerCard({ entry, index }: { entry: RunnerEntry; index: number }) {
             )}
             <div className="mt-auto border-2 border-stone-900 px-2.5 py-1.5 flex justify-between items-center gap-2">
               <div className="flex flex-col min-w-0">
-                <span className="paper-cap">Your term{entry.points !== undefined ? ` · ${formatPoints(entry.points)} points` : ''}</span>
+                <span className="paper-cap">Your term{SHOW_POINTS && entry.points !== undefined ? ` · ${formatPoints(entry.points)} points` : ''}</span>
                 <span className="text-[12px] font-bold leading-snug">{entry.result}</span>
               </div>
               {entry.onReplay && (

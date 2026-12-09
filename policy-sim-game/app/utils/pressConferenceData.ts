@@ -122,8 +122,10 @@ export function buildMetricQuestion(cycle: ElectionCycle): MetricQuestion {
 
 /** Each town: people at LS 0–10, one block per 1,000 residents. */
 const TOWN_PAIRS: Record<ElectionCycle, [number[], number[]]> = {
-  // Same number of people and the same average (6.0), but A is spread from 2 to 10 and B sits at 5–7.
-  [ElectionCycle.Benthamite]: [[0, 0, 2, 1, 1, 1, 2, 0, 2, 2, 1], [0, 0, 0, 0, 0, 3, 6, 3, 0, 0, 0]],
+  // 24 residents each (Dec 2026: was 12, same averages, too subtle and too squashed).
+  // A: high average (7.5) but one resident at 2 and wide inequality. B: floor at 4, bunched
+  // in the middle (4–8), lower average (5.8).
+  [ElectionCycle.Benthamite]: [[0, 0, 1, 1, 1, 1, 2, 3, 6, 6, 3], [0, 0, 0, 0, 3, 6, 8, 6, 1, 0, 0]],
   // A: higher average, one resident at 1. B: lower average, nobody below 4.
   [ElectionCycle.Rawlsian]: [[0, 1, 0, 0, 0, 1, 2, 3, 3, 2, 0], [0, 0, 0, 0, 3, 4, 3, 2, 0, 0, 0]],
   // The same two towns in Terms 3 and 4, on purpose: the two utility measures pick differently.
@@ -145,7 +147,7 @@ export function townScore(counts: number[], cycle: ElectionCycle): number {
 
 /** Why the right answer is right, shown once the answer is marked. */
 const TOWN_WHY: Record<ElectionCycle, string> = {
-  [ElectionCycle.Benthamite]: 'The same. Both towns average 6.0. Town A has people struggling and people thriving, Town B has everyone in the middle, but the average can’t tell them apart.',
+  [ElectionCycle.Benthamite]: 'Town A. It averages 7.5 against Town B’s 5.8. Town A leaves someone at 2 and is far more unequal, while Town B keeps everyone at 4 or above, but your measure only looks at the average.',
   [ElectionCycle.Rawlsian]: 'Town B. Its worst-off resident is at 4. Town A has someone at 1, and that is all this measure looks at, however well everyone else is doing.',
   [ElectionCycle.SocietalUtility]: 'Town A. Your measure uses how people judge when choosing for others, and they are cautious then: leaving two people at 2 counts for more than lifting ten others to 8.',
   [ElectionCycle.PersonalUtility]: 'Town B. Your measure uses how people value their own lives, and they take more risks there: ten people at 8 outweigh the two left at 2. In Term 3, the same towns went the other way.',
