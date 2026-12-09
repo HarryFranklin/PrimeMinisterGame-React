@@ -30,7 +30,7 @@ const TEXT = {
   highLabel: 'Completely',
   explainTitle: (ls: number) => `You answered ${ls}. That is your life satisfaction.`,
   policy:
-    'Governments increasingly use this same question to judge whether their policies work. The Office for National Statistics asks it in the UK’s largest household survey, the Treasury’s guidance for appraising new policies draws on it, and almost 90% of OECD governments now ask it.',
+    'Governments, including the UK’s, use this same question to judge whether their policies work.',
   wiki: 'The pages in this wiki explain how a government can use LS scores like these to judge whether its policies are working.',
   chartTitle: 'Where you would sit in a population with UK-like scores',
   context:
@@ -43,7 +43,9 @@ const SCALE = Array.from({ length: 11 }, (_, i) => i);
 /** The game's starting population (261 citizens) binned by rounded LS, 0-10.
  * Hard-coded from the game's dataLoader so the chart matches the game's
  * exactly without shipping its data files. */
-const HISTOGRAM_COUNTS = [0, 0, 5, 5, 11, 9, 41, 70, 68, 37, 15];
+// Dec 2026: the game's population now follows ONS Table 3 (year ending March 2023; mean 7.45).
+// Re-copy if the game's dataLoader changes (policy-sim-game/scripts/build-wiki-examples.mjs prints it).
+const HISTOGRAM_COUNTS = [0, 0, 4, 5, 4, 22, 28, 48, 81, 38, 31];
 const HISTOGRAM = HISTOGRAM_COUNTS.map((count, name) => ({ name, count }));
 const Y_AXIS_MAX = Math.max(20, Math.ceil(Math.max(...HISTOGRAM_COUNTS) / 20) * 20);
 

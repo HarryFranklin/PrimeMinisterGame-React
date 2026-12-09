@@ -8,15 +8,38 @@ function seededRandom(seed: number): number {
   return x - Math.floor(x);
 }
 
-export function getONSBaselineLS(id: number): number {
-  const bucketSeed = seededRandom(id);
-  const placementSeed = seededRandom(id + 1);
+/**
+ * UK life satisfaction, the share of adults giving each score 0–10 (%).
+ * Source: Office for National Statistics (2023), Annual personal well-being estimates,
+ * April 2022 to March 2023 (released 7 November 2023), UK, Table 3. Mean 7.45. In ONS's
+ * bands: low 0–4 = 5.73%, medium 5–6 = 16.13%, high 7–8 = 53.75%, very high 9–10 = 24.38%.
+ * (Pilots P01–P05 used rough bands instead: 5/10/55/30% across 2–4/4–6/6–8/8–9.8.)
+ */
+export const ONS_LS_SHARES = [0.62, 0.40, 0.85, 1.39, 2.47, 7.49, 8.64, 21.19, 32.56, 13.15, 11.24];
 
-  if (bucketSeed < 0.05) return 2 + (placementSeed * 2);
-  if (bucketSeed < 0.15) return 4 + (placementSeed * 2);
-  if (bucketSeed < 0.70) return 6 + (placementSeed * 2);
-  
-  return 8 + (placementSeed * 1.8); 
+/**
+ * A citizen's starting LS: a seeded draw of a whole score from ONS_LS_SHARES, then jittered
+ * within ±0.5 so scores aren't all whole numbers. The game's scale starts at 2 (the utility
+ * curves run from 2 to 10), so scores 0–1 (1.02%) count as 2. The jitter stays inside 2–10
+ * and inside the score's own rounding range, so rounding gives back the ONS score.
+ * Same id, same score: every term starts from the same population.
+ */
+export function getONSBaselineLS(id: number): number {
+  const scoreSeed = seededRandom(id);
+  const jitterSeed = seededRandom(id + 1);
+
+  const total = ONS_LS_SHARES.reduce((t, s) => t + s, 0);
+  let acc = 0;
+  let score = 10;
+  for (let ls = 0; ls <= 10; ls++) {
+    acc += ONS_LS_SHARES[ls] / total;
+    if (scoreSeed < acc) { score = ls; break; }
+  }
+  score = Math.max(2, score);
+
+  const lo = Math.max(2, score - 0.5);
+  const hi = Math.min(10, score + 0.49);
+  return lo + jitterSeed * (hi - lo);
 }
 
 export function loadPopulation(): Respondent[] {
