@@ -19,6 +19,7 @@ import { MEASURES } from '@study';
 import { MEASURE_OF } from '../../../utils/measureIds';
 import type { PressSummary } from './StagePressConference';
 import { formatPoints, pointsBreakdown, termPoints, SHOW_POINTS } from '../../../utils/points';
+import { inequalityWord, lsSpread, SPREAD_EPS } from '../../../utils/inequality';
 
 /** Each page of the paper is one of the old election stages, for telemetry. */
 // Four pages (redesign): front → inside spread (what the term did | how it was judged) → back.
@@ -206,10 +207,10 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
       .filter((l): l is NonNullable<typeof l> => !!l && l.turns.length > 0)
       .map((l) => ({ a: l.turns[0], b: l.turns[l.turns.length - 1] }));
     const mean = (xs: number[]) => (xs.length ? xs.reduce((t, v) => t + v, 0) / xs.length : 0);
-    const spread = (xs: number[]): SpreadStats & { bottom: number } => {
+    const spread = (xs: number[]): SpreadStats & { bottom: number; sd: number } => {
       const v = [...xs].sort((p, q) => p - q);
       const q = (f: number) => v[Math.min(v.length - 1, Math.floor(f * (v.length - 1)))] ?? 0;
-      return { avg: mean(v), min: v[0] ?? 0, max: v[v.length - 1] ?? 0, q1: q(0.25), q3: q(0.75), bottom: v.length ? v.filter((x) => x < 2.5).length / v.length : 0 };
+      return { avg: mean(v), min: v[0] ?? 0, max: v[v.length - 1] ?? 0, q1: q(0.25), q3: q(0.75), bottom: v.length ? v.filter((x) => x < 2.5).length / v.length : 0, sd: lsSpread(v) };
     };
     const counts = (xs: number[]) => Array.from({ length: 11 }, (_, i) => xs.filter((x) => Math.round(x) === i).length);
     const scores = (k: 'a' | 'b'): Record<ElectionCycle, number> => ({
@@ -413,25 +414,22 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
               <div className="flex justify-between border-b-2 border-stone-900 pb-1"><span className="paper-cap">p2</span><span className="paper-cap">The term in review</span></div>
               <span className="font-display font-black text-[36px] leading-[.95]">What {surname}’s term did</span>
               {[
-                { label: 'Start of term', s: term.start, counts: term.startCounts, ghost: null, prev: undefined },
-                { label: 'End of term', s: term.end, counts: term.endCounts, ghost: term.startCounts, prev: term.start },
+                { label: 'Life satisfaction · start of term', s: term.start, counts: term.startCounts, ghost: null, prev: undefined },
+                { label: 'Life satisfaction · end of term', s: term.end, counts: term.endCounts, ghost: term.startCounts, prev: term.start },
               ].map((c) => (
                 <div key={c.label} className="grid grid-cols-[minmax(0,1fr)_190px] gap-4 border-t-2 border-stone-900 pt-1.5">
                   <div className="flex flex-col gap-0.5 min-w-0">
-                    <div className="flex justify-between items-baseline">
-                      <span className="paper-cap text-stone-500">{c.label}</span>
-                      {c.ghost && <span className="text-[11.5px] text-stone-700">Dashed: the start of the term</span>}
-                    </div>
-                    <BlockHistogram counts={c.counts} ghost={c.ghost} unit={unit} stats={c.s} block={chartBlock} rows={chartRows} />
+                    <span className="paper-cap text-stone-500">{c.label}</span>
+                    <BlockHistogram counts={c.counts} ghost={c.ghost} unit={unit} stats={c.s} block={chartBlock} rows={chartRows} axisTitle={false} />
                   </div>
                   <StatsPanel s={c.s} prev={c.prev} />
                 </div>
               ))}
               <span className="font-display font-black text-[22px] leading-tight border-t-2 border-stone-900 pt-1.5">Who gained and who lost</span>
-              <div className="flex gap-[18px] flex-wrap items-baseline">
+              <div className="flex gap-[18px] flex-wrap items-baseline -mt-1.5 leading-none">
                 {COHORTS.map(({ key, label, colour }) => (
                   <span key={key}>
-                    <span className="font-display font-black text-[24px]" style={{ color: colour }}>{cohorts[key].percentage}</span>{' '}
+                    <span className="font-display font-black text-[24px] leading-none" style={{ color: colour }}>{cohorts[key].percentage}</span>{' '}
                     <span className="paper-cap">{label}</span>
                   </span>
                 ))}
@@ -459,7 +457,6 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
                   );
                 })}
               </div>
-              <span className="text-[12px] text-stone-700">One block = {unit} million {unit === 1 ? 'person' : 'people'}. Bars: each group’s average change, by where they started.</span>
               <div className="paper-dim" style={{ opacity: p.dim }} />
             </div>
           ); })()}
@@ -696,7 +693,7 @@ const OPPONENT_QUOTES: Record<ElectionCycle, Record<'up' | 'down' | 'same', stri
 };
 
 /** p2: the numbers beside each chart. The end of term also shows the change since the start. */
-function StatsPanel({ s, prev }: { s: SpreadStats & { bottom: number }; prev?: SpreadStats & { bottom: number } }) {
+function StatsPanel({ s, prev }: { s: SpreadStats & { bottom: number; sd: number }; prev?: SpreadStats & { bottom: number; sd: number } }) {
   const row = (name: string, value: string, d?: number, opts: { goodUp?: boolean; eps?: number; fmt?: (x: number) => string } = {}) => {
     const { goodUp = true, eps = 0.005, fmt = (x: number) => x.toFixed(2) } = opts;
     let change: React.ReactNode = null;
@@ -719,7 +716,22 @@ function StatsPanel({ s, prev }: { s: SpreadStats & { bottom: number }; prev?: S
     <div className="flex flex-col justify-center min-w-0">
       {row('Average', `LS ${s.avg.toFixed(2)}`, prev && s.avg - prev.avg)}
       {row('Worst-off', `LS ${s.min.toFixed(1)}`, prev && s.min - prev.min, { eps: 0.05, fmt: (x) => x.toFixed(1) })}
-      {row('Spread', `LS ${s.min.toFixed(1)}–${s.max.toFixed(1)}`)}
+      {/* Inequality as a word, with an arrow when it changed (▲ more unequal) */}
+      {(() => {
+        const sd = s.sd, d = prev ? sd - prev.sd : 0;
+        const changed = prev !== undefined && Math.abs(d) >= SPREAD_EPS;
+        return (
+          <div className="flex justify-between items-baseline gap-1.5 border-b border-stone-400 py-1">
+            <span className="text-[13px]">Inequality</span>
+            <span className="flex gap-1.5 items-baseline">
+              <span className="font-display font-black text-[17px]">{inequalityWord(sd)}</span>
+              {prev !== undefined && (changed
+                ? <span className="text-[12px] font-bold" style={{ color: d > 0 ? '#b45309' : '#1d4ed8' }}>{d > 0 ? '▲' : '▼'}</span>
+                : <span className="text-[12px] font-bold text-stone-500">–</span>)}
+            </span>
+          </div>
+        );
+      })()}
     </div>
   );
 }

@@ -41,7 +41,7 @@ export interface SpreadStats { avg: number; min: number; max: number; q1: number
  * (dotted) and, in a strip above, the spread: lowest to highest, with the middle half thick.
  * `ghost` (the start of the term) is drawn as a dashed outline per column.
  */
-export default function BlockHistogram({ counts, ghost = null, unit, stats, marker = null, block = S, spread = true, rows: rowsTall, lines = true }: {
+export default function BlockHistogram({ counts, ghost = null, unit, stats, marker = null, block = S, spread = true, rows: rowsTall, lines = true, axisTitle = true }: {
   counts: number[]; ghost?: number[] | null; unit: number; stats: SpreadStats;
   /** An extra labelled line, e.g. the player's own score on the LS intro. */
   marker?: { value: number; label: string; color: string } | null;
@@ -53,6 +53,8 @@ export default function BlockHistogram({ counts, ghost = null, unit, stats, mark
   /** Draw the average and worst-off lines (off to hide the answer to a question about them);
    *  'avg' or 'min' draws just that one (the final debrief's "Compare the countries"). */
   lines?: boolean | 'avg' | 'min';
+  /** The "Life satisfaction (0–10)" title under the axis (off where the chart's heading says it). */
+  axisTitle?: boolean;
 }) {
   const pitch = block + GAP;
   const big = block >= 16;
@@ -65,8 +67,11 @@ export default function BlockHistogram({ counts, ghost = null, unit, stats, mark
       {/* Spread: lowest to highest, the middle half thick */}
       {spread && (
       <div className="relative h-[24px] mb-[2px]">
-        {/* Label centred over its own line: clear of both ends, wherever they fall */}
-        <span className="paper-cap absolute top-0 text-stone-500 -translate-x-1/2 whitespace-nowrap" style={{ fontSize: lab, left: x((stats.min + stats.max) / 2) }}>Spread</span>
+        {/* Label beside the strip, in the strip's own ink, on whichever side has more room */}
+        <span
+          className="paper-cap absolute top-[11px] text-stone-900 whitespace-nowrap"
+          style={{ fontSize: lab, ...(stats.min >= 10 - stats.max ? { left: x(stats.min), transform: 'translateX(calc(-100% - 6px))' } : { left: `calc(${x(stats.max)} + 6px)` }) }}
+        >Spread</span>
         <div className="absolute top-[17px] border-t-2 border-stone-900" style={{ left: x(stats.min), width: w(stats.min, stats.max) }} />
         <div className="absolute top-[13px] h-[10px] border-l-2 border-stone-900" style={{ left: x(stats.min) }} />
         <div className="absolute top-[13px] h-[10px] border-l-2 border-stone-900" style={{ left: x(stats.max) }} />
@@ -95,7 +100,16 @@ export default function BlockHistogram({ counts, ghost = null, unit, stats, mark
         </>}
         {(lines === true || lines === 'min') && <>
         <div className="absolute top-0 bottom-0 border-l-2 border-dotted border-[#b45309]" style={{ left: x(stats.min) }} />
-        <span className="paper-cap absolute text-[#b45309]" style={{ fontSize: lab, top: lines === 'min' ? 0 : big ? 16 : 12, left: `calc(${x(stats.min)} + 4px)` }}>worst-off</span>
+        {/* Close to the average line: the label goes on the far side of its own line, so they can't overlap */}
+        <span
+          className="paper-cap absolute text-[#b45309] whitespace-nowrap"
+          style={{
+            fontSize: lab,
+            top: lines === 'min' ? 0 : big ? 16 : 12,
+            left: `calc(${x(stats.min)} + 4px)`,
+            ...(lines === true && stats.avg - stats.min < 2.6 && stats.min >= 2 ? { left: x(stats.min), transform: 'translateX(calc(-100% - 4px))' } : {}),
+          }}
+        >worst-off</span>
         </>}
         {marker && <>
           <div className="absolute top-0 bottom-0 border-l-[3px]" style={{ left: x(marker.value), borderColor: marker.color }} />
@@ -105,7 +119,7 @@ export default function BlockHistogram({ counts, ghost = null, unit, stats, mark
       <div className="grid grid-cols-11 gap-[2px] font-bold text-stone-700 text-center" style={{ fontSize: big ? 14 : 10.5, fontFamily: 'var(--font-geist-sans), Arial, sans-serif' }}>
         {counts.map((_, i) => <span key={i}>{i}</span>)}
       </div>
-      <span className="text-center font-bold text-stone-700" style={{ fontSize: big ? 13 : 11, fontFamily: 'var(--font-geist-sans), Arial, sans-serif' }}>Life satisfaction (0–10)</span>
+      {axisTitle && <span className="text-center font-bold text-stone-700" style={{ fontSize: big ? 13 : 11, fontFamily: 'var(--font-geist-sans), Arial, sans-serif' }}>Life satisfaction (0–10)</span>}
     </div>
   );
 }

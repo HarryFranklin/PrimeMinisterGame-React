@@ -57,7 +57,7 @@ export default function RunnersAndRiders({ entries, resultsSoFar, footer, score,
       <div className="shrink-0 flex justify-between items-end gap-3 border-b-4 border-double border-stone-900 pb-1.5 whitespace-nowrap">
         <span className="paper-cap">Back page</span>
         <span className="font-display font-black italic text-[30px] leading-none tracking-tight">The Daily Ledger</span>
-        <span className="paper-cap">{resultsSoFar} of 4{SHOW_POINTS && score !== undefined ? ` · Score ${formatPoints(score)}` : ''}</span>
+        <span className="paper-cap">Terms complete: {resultsSoFar}/4{SHOW_POINTS && score !== undefined ? ` · Score ${formatPoints(score)}` : ''}</span>
       </div>
       <div className="shrink-0 flex flex-col gap-0.5">
         <span className="font-display font-black text-[40px] leading-none">Runners and riders</span>
@@ -95,26 +95,30 @@ function RunnerCard({ entry, index }: { entry: RunnerEntry; index: number }) {
             <PMFigure cycle={entry.cycle} scale={figScale} pose={status === 'won' ? 'cheering' : 'standing'} />
           </div>
           <div className="absolute left-2.5 right-2.5 bottom-2 bg-white px-2 py-0.5 text-center font-black text-[12px] tracking-[.04em] uppercase" style={{ color: tone.dark }}>{profile.slogan}</div>
+          {/* Replay sits on the photo, so every "Your term" box below is the same size */}
+          {played && entry.onReplay && (
+            <button type="button" onClick={entry.onReplay} className="paper-btn absolute right-2 top-2 bg-white text-stone-900 text-[11px] font-black px-2 py-0.5 rounded-sm shadow">
+              ↻ {entry.replayLabel ?? 'Replay'}
+            </button>
+          )}
         </div>
         <span className="font-display font-black text-[21px] leading-none">{name}</span>
         <span className="text-[11.5px] font-bold" style={{ color: tone.dark }}>Judged on: {judged.on}</span>
 
         {played ? (
           <>
+            {/* The chart takes whatever height is left, so it isn't squashed */}
             {entry.population && entry.population.length > 0 && (
-              <div className="flex flex-col">
+              <div className="flex flex-col flex-1 min-h-[56px]">
                 <span className="paper-cap text-stone-500 text-[9.5px]">Final life satisfaction</span>
-                <MiniHistogram counts={lsCounts(entry.population)} max={Math.max(1, ...lsCounts(entry.population))} colour={tone.dark} height={44} />
+                <div className="flex-1 min-h-0">
+                  <MiniHistogram counts={lsCounts(entry.population)} max={Math.max(1, ...lsCounts(entry.population))} colour={tone.dark} />
+                </div>
               </div>
             )}
-            <div className="mt-auto border-2 border-stone-900 px-2.5 py-1.5 flex justify-between items-center gap-2">
-              <div className="flex flex-col min-w-0">
-                <span className="paper-cap">Your term{SHOW_POINTS && entry.points !== undefined ? ` · ${formatPoints(entry.points)} points` : ''}</span>
-                <span className="text-[12px] font-bold leading-snug">{entry.result}</span>
-              </div>
-              {entry.onReplay && (
-                <button type="button" onClick={entry.onReplay} className="paper-btn shrink-0 text-[12px] font-bold underline px-1.5 py-1">{entry.replayLabel ?? 'Replay'}</button>
-              )}
+            <div className="mt-auto border-2 border-stone-900 px-2.5 py-1.5 flex flex-col min-w-0">
+              <span className="paper-cap">Your term{SHOW_POINTS && entry.points !== undefined ? ` · ${formatPoints(entry.points)} points` : ''}</span>
+              <span className="text-[12px] font-bold leading-snug">{entry.result}</span>
             </div>
           </>
         ) : (
@@ -138,7 +142,7 @@ function RunnerCard({ entry, index }: { entry: RunnerEntry; index: number }) {
       {/* Ink stamp on a played term */}
       {played && (
         <div
-          className="absolute right-5 top-[30px] -rotate-[12deg] border-4 px-2.5 py-0.5 font-black text-[20px] tracking-[.12em] mix-blend-multiply pointer-events-none"
+          className="absolute left-1/2 top-[56px] -translate-x-1/2 -translate-y-1/2 -rotate-[12deg] border-4 px-2.5 py-0.5 font-black text-[20px] tracking-[.12em] mix-blend-multiply pointer-events-none"
           style={{ borderColor: status === 'won' ? 'rgba(185,28,28,.85)' : 'rgba(68,64,60,.85)', color: status === 'won' ? 'rgba(185,28,28,.85)' : 'rgba(68,64,60,.85)' }}
         >
           {status === 'won' ? 'ELECTED' : 'VOTED OUT'}

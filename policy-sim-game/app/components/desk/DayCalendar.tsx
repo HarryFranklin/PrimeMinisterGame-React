@@ -12,17 +12,19 @@ const PERFORATION = (() => {
   return `polygon(${pts.join(', ')}, 100% 100%, 0% 100%)`;
 })();
 
-function Page({ day, turns, color }: { day: number | null; turns: number; color: string }) {
+/** `torn`: the page being ripped off, with a perforated top edge. A page still on the pad sits
+ *  flush against the binding, so nothing shows through its top edge. */
+function Page({ day, turns, color, torn = false }: { day: number | null; turns: number; color: string; torn?: boolean }) {
   const left = day === null ? 0 : turns + 1 - day;
   return (
     <div
-      className="absolute inset-0 bg-[#fafaf9] flex flex-col items-center justify-center text-center shadow-[0_2px_4px_rgba(0,0,0,.12)]"
-      style={{ clipPath: PERFORATION }}
+      className="absolute inset-0 bg-[#fafaf9] flex flex-col items-center justify-center text-center pb-4 shadow-[0_2px_4px_rgba(0,0,0,.12)]"
+      style={torn ? { clipPath: PERFORATION } : undefined}
     >
       <span className="text-[11px] font-black tracking-[.18em]" style={{ color }}>
         {day === null ? 'POLLING DAY' : 'TURN'}
       </span>
-      <span className="font-display font-black leading-none text-stone-900" style={{ fontSize: day === null ? 54 : 88 }}>
+      <span className="font-display font-black leading-[.8] text-stone-900 my-1" style={{ fontSize: day === null ? 54 : 88 }}>
         {day === null ? 'VOTE' : day}
       </span>
       <span className="mt-1 text-[12px] font-extrabold text-stone-600">
@@ -64,9 +66,6 @@ export default function DayCalendar({ from, to, turns, color }: DayCalendarProps
         {/* A couple of pages' thickness underneath */}
         <div className="absolute inset-x-1 -bottom-1.5 h-3 bg-[#e7e5e4] rounded-b-sm" />
         <div className="absolute inset-x-0.5 -bottom-[3px] h-3 bg-[#efeeec] rounded-b-sm" />
-        {/* The stubs of pages already torn off, along the binding: fills the perforation's
-            notches so the top edge isn't see-through */}
-        <div className="absolute inset-x-0 top-0 h-[7px] bg-[#d6d3d1] border-b border-[#a8a29e]" />
         {/* Tomorrow, waiting underneath */}
         <Page day={to} turns={turns} color={color} />
         {/* Today: torn off from the right, curls and falls away */}
@@ -82,7 +81,7 @@ export default function DayCalendar({ from, to, turns, color }: DayCalendarProps
             transition: { delay: 0.6, duration: 1.0, times: [0, 0.15, 0.35, 1], ease: 'easeIn' },
           }}
         >
-          <Page day={from} turns={turns} color={color} />
+          <Page day={from} turns={turns} color={color} torn />
         </motion.div>
       </div>
     </motion.div>

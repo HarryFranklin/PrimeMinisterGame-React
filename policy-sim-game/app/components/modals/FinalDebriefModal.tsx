@@ -12,6 +12,7 @@ import MeasureScale from '../paper/MeasureScale';
 import { useGame } from '../../context/GameStateContext';
 import { track } from '../../client/telemetry';
 import { useDwellTimer } from '../../client/hooks';
+import { inequalityWord, lsSpread } from '../../utils/inequality';
 
 // ============================================================================
 // The final debrief, on the desk (Dec 2026 redesign; was a dark modal).
@@ -94,9 +95,9 @@ const TEXT = {
   ownLens: 'Each term’s own measure',
   lensHint: 'Switch the measure to see the same four countries judged by a different idea of success.',
   compareLabel: 'Compare the countries:',
-  features: { avg: 'Average', min: 'Worst-off', spread: 'Spread' } as Record<Feature, string>,
+  features: { avg: 'Average', min: 'Worst-off', spread: 'Inequality' } as Record<Feature, string>,
   atStart: 'At the start:',
-  best: { avg: 'Highest', min: 'Highest', spread: 'Narrowest' } as Record<Feature, string>,
+  best: { avg: 'Highest', min: 'Highest', spread: 'Lowest' } as Record<Feature, string>,
   picksTitle: 'Each measure’s pick',
   picksNote: 'The country each measure rates highest. The same countries, judged four ways.',
   closing: 'None of the four is neutral. Which one a government should use is a question of values, not maths.',
@@ -111,11 +112,13 @@ type Feature = 'avg' | 'min' | 'spread';
 const FEATURES: Feature[] = ['avg', 'min', 'spread'];
 const FEATURE_EVENT: Record<Feature, 'average' | 'worst_off' | 'spread'> = { avg: 'average', min: 'worst_off', spread: 'spread' };
 const FEATURE_INK: Record<Feature, string> = { avg: '#1c1917', min: '#b45309', spread: '#1d4ed8' };
-const featureText = (f: Feature, s: SpreadStats) =>
-  f === 'avg' ? s.avg.toFixed(2) : f === 'min' ? s.min.toFixed(1) : `${s.min.toFixed(1)}–${s.max.toFixed(1)} · middle half ${s.q1.toFixed(1)}–${s.q3.toFixed(1)}`;
-/** Higher is better for average and worst-off; for spread, the narrowest middle half (then range). */
-const featureRank = (f: Feature, s: SpreadStats) =>
-  f === 'avg' ? s.avg : f === 'min' ? s.min : -((s.q3 - s.q1) * 100 + (s.max - s.min));
+type Stats = SpreadStats & { sd: number };
+/** Inequality is a word (utils/inequality.ts), as on the newspaper's page 2. */
+const featureText = (f: Feature, s: Stats) =>
+  f === 'avg' ? s.avg.toFixed(2) : f === 'min' ? s.min.toFixed(1) : inequalityWord(s.sd);
+/** Higher is better for average and worst-off; lower for inequality. */
+const featureRank = (f: Feature, s: Stats) =>
+  f === 'avg' ? s.avg : f === 'min' ? s.min : -s.sd;
 
 const CYCLES = [ElectionCycle.Benthamite, ElectionCycle.Rawlsian, ElectionCycle.SocietalUtility, ElectionCycle.PersonalUtility];
 
@@ -124,10 +127,10 @@ const counts = (pop: Respondent[]) => {
   pop.forEach((r) => { c[Math.min(10, Math.max(0, Math.round(r.currentLS)))]++; });
   return c;
 };
-const stats = (pop: Respondent[]): SpreadStats => {
+const stats = (pop: Respondent[]): SpreadStats & { sd: number } => {
   const v = pop.map((r) => r.currentLS).sort((a, b) => a - b);
   const q = (f: number) => v[Math.min(v.length - 1, Math.floor(f * (v.length - 1)))] ?? 0;
-  return { avg: v.length ? v.reduce((t, x) => t + x, 0) / v.length : 0, min: v[0] ?? 0, max: v[v.length - 1] ?? 0, q1: q(0.25), q3: q(0.75) };
+  return { avg: v.length ? v.reduce((t, x) => t + x, 0) / v.length : 0, min: v[0] ?? 0, max: v[v.length - 1] ?? 0, q1: q(0.25), q3: q(0.75), sd: lsSpread(v) };
 };
 const fmt = (n: number) => n.toFixed(2);
 const fmtPct = (n: number) => (n.toFixed(1) === '100.0' ? '100' : n.toFixed(1));

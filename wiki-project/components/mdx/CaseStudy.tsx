@@ -1,5 +1,5 @@
 import React from 'react';
-import { MEASURES, MEASURE_ORDER, SCALE_COPY, WORTH_RATIO, type MeasureId } from '@study';
+import { MEASURES, MEASURE_ORDER, SCALE_COPY, WORTH_RATIO, inequalityWord, spreadOfCounts, SPREAD_EPS, type MeasureId } from '@study';
 import examples from '@/content/data/examples.json';
 
 // ============================================================================
@@ -97,7 +97,8 @@ function BlockChart({ counts, ghost, stats, label }: { counts: number[]; ghost?:
 }
 
 /** Average and worst-off in a row, with the change from the start if given. */
-function StatLine({ s, prev }: { s: Stats; prev?: Stats }) {
+function StatLine({ s, prev, counts, prevCounts }: { s: Stats; prev?: Stats; counts: number[]; prevCounts?: number[] }) {
+  const sd = spreadOfCounts(counts), dSd = prevCounts ? sd - spreadOfCounts(prevCounts) : undefined;
   const item = (name: string, value: string, d?: number, eps = 0.005, f = (v: number) => v.toFixed(2)) => (
     <span className="flex items-baseline gap-1.5">
       <span className="text-sm text-zinc-400">{name}</span>
@@ -111,6 +112,14 @@ function StatLine({ s, prev }: { s: Stats; prev?: Stats }) {
     <div className="flex flex-wrap gap-x-8 gap-y-2 mt-4">
       {item('Average', s.avg.toFixed(2), prev && s.avg - prev.avg)}
       {item('Worst-off', s.min.toFixed(1), prev && s.min - prev.min, 0.05, (v) => v.toFixed(1))}
+      {/* Inequality as a word, as in the game's newspaper (▲ = more unequal) */}
+      <span className="flex items-baseline gap-1.5">
+        <span className="text-sm text-zinc-400">Inequality</span>
+        <span className="text-lg font-black text-zinc-100">{inequalityWord(sd)}</span>
+        {dSd !== undefined && (Math.abs(dSd) < SPREAD_EPS
+          ? <span className="text-sm font-bold text-zinc-500">–</span>
+          : <span className="text-sm font-bold" style={{ color: dSd > 0 ? DOWN : UP }}>{dSd > 0 ? '▲' : '▼'}</span>)}
+      </span>
     </div>
   );
 }
@@ -185,7 +194,7 @@ export function StartCountry() {
   return (
     <div className={`${card} p-6`}>
       <BlockChart counts={START.counts} stats={START.stats} label="The starting country" />
-      <StatLine s={START.stats} />
+      <StatLine s={START.stats} counts={START.counts} />
       <p className="mt-4 mb-0 text-xs text-zinc-500">{unitNote}</p>
     </div>
   );
@@ -205,7 +214,7 @@ export function BillCase({ measure, bill }: { measure: MeasureId; bill: string }
       </div>
       <p className="text-sm text-zinc-400 mt-0 mb-5">{b.description}</p>
       <BlockChart counts={b.counts} ghost={START.counts} stats={b.stats} label="After the bill (dashed: before)" />
-      <StatLine s={b.stats} prev={START.stats} />
+      <StatLine s={b.stats} prev={START.stats} counts={b.counts} prevCounts={START.counts} />
       <div className="mt-2 text-sm">
         <span className="font-bold" style={{ color: UP }}>{b.better}% better off</span>
         <span className="text-zinc-500"> · </span>
