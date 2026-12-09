@@ -835,11 +835,12 @@ export default function D3Chart({
 
       if (markerLabels === 'axis') {
         // Thin lines through the plot; names as tags under the axis. Pairs sit on
-        // opposite sides of their lines (the lower value's tag to the left), so
-        // they never overlap each other.
+        // opposite sides of their lines (the lower value's tag to the left). If keeping a
+        // tag inside the chart pushes it into the other one (both values near an end), the
+        // pushed tag drops to a second row, joined to its arrow by a short stem.
         const list = markers ?? [];
         const lowest = list.length ? Math.min(...list.map((m) => m.value)) : 0;
-        list.forEach((m) => {
+        const tags = list.map((m) => {
           const mx = xScale(Math.max(-0.5, Math.min(10.5, m.value)));
           const mc = m.color ?? '#3f3f46';
           const left = list.length > 1 && m.value === lowest;
@@ -854,16 +855,33 @@ export default function D3Chart({
           const text = g.append('text')
             .attr('y', H + 43).attr('font-size', '11px').attr('font-weight', '900')
             .attr('fill', m.dashed ? mc : '#ffffff')
-            .attr('text-anchor', left ? 'end' : 'start')
+            .attr('text-anchor', 'start')
             .text(m.label);
-          const tw = (text.node() as SVGTextElement | null)?.getComputedTextLength() ?? 60;
-          // Keep the tag inside the chart.
-          let tx = left ? mx + 4 : mx - 4;
-          if (left) tx = Math.max(tw + 6, tx); else tx = Math.min(W - tw - 6, tx);
-          text.attr('x', left ? tx - 3 : tx + 3);
+          const w = ((text.node() as SVGTextElement | null)?.getComputedTextLength() ?? 60) + 12;
+          // The tag's left edge: beside its arrow, kept inside the chart.
+          const x = Math.max(6, Math.min(W - w - 6, left ? mx + 4 - w : mx - 4));
+          const natural = left ? mx + 4 - w : mx - 4;
+          return { m, mx, mc, g, text, w, x, pushed: x !== natural, row: 0 };
+        });
+        // Two tags that overlap: the one pushed inside the chart (else the higher value) drops a row.
+        if (tags.length === 2) {
+          const [p, q] = tags;
+          if (p.x < q.x + q.w + 4 && q.x < p.x + p.w + 4) {
+            const drop = p.pushed !== q.pushed ? (p.pushed ? p : q) : (p.m.value > q.m.value ? p : q);
+            drop.row = 1;
+          }
+        }
+        tags.forEach(({ m, mx, mc, g, text, w, x, row }) => {
+          const top = H + 31 + row * 21;
+          text.attr('x', x + 6).attr('y', top + 12);
+          if (row) {
+            g.insert('line', 'text')
+              .attr('x1', mx).attr('x2', mx).attr('y1', H + 30).attr('y2', top)
+              .attr('stroke', mc).attr('stroke-width', 2);
+          }
           g.insert('rect', 'text')
-            .attr('x', left ? tx - tw - 9 : tx).attr('y', H + 31)
-            .attr('width', tw + 12).attr('height', 17).attr('rx', 4)
+            .attr('x', x).attr('y', top)
+            .attr('width', w).attr('height', 17).attr('rx', 4)
             .attr('fill', m.dashed ? '#ffffff' : mc)
             .attr('stroke', mc).attr('stroke-width', 1.5)
             .attr('stroke-dasharray', m.dashed ? '4,2' : 'none');
