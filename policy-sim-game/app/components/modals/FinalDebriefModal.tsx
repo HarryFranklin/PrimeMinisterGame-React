@@ -31,45 +31,55 @@ import SignedBillsReport from '../paper/SignedBillsReport';
 
 const CONFETTI_COLORS = [...Object.values(CYCLE_COLORS), '#f59e0b'];
 
-// Multi-directional confetti for the final win state. The random paths are
-// worked out once per burst: re-rolling them on every render (e.g. when the
-// player changes the lens) made the pieces jump mid-flight.
+// Confetti for the final report: two bursts from the bottom corners that arc up and
+// inwards, then flutter down. The paths are worked out once per burst: re-rolling them
+// on every render (e.g. when the player changes the lens) made the pieces jump mid-flight.
 const OmniConfetti = ({ triggerKey }: { triggerKey: number }) => {
-  const pieces = useMemo(() => Array.from({ length: 200 }).map((_, i) => {
-        const side = i % 4; // 0: top, 1: bottom, 2: left, 3: right
-        const randomX = Math.random() * 100;
-        const randomY = Math.random() * 100;
-
-        let initial = {};
-        let animate = {};
-
-        if (side === 0) { // Top down
-          initial = { top: '-10%', left: `${randomX}vw` };
-          animate = { top: '110%', left: `${randomX + (Math.random() * 20 - 10)}vw`, rotate: 720 };
-        } else if (side === 1) { // Bottom up
-          initial = { top: '110%', left: `${randomX}vw` };
-          animate = { top: '-10%', left: `${randomX + (Math.random() * 20 - 10)}vw`, rotate: 720 };
-        } else if (side === 2) { // Left to right
-          initial = { left: '-10%', top: `${randomY}vh` };
-          animate = { left: '110%', top: `${randomY + (Math.random() * 20 - 10)}vh`, rotate: 720 };
-        } else { // Right to left
-          initial = { left: '110%', top: `${randomY}vh` };
-          animate = { left: '-10%', top: `${randomY + (Math.random() * 20 - 10)}vh`, rotate: 720 };
-        }
-        return { initial, animate, duration: 3 + Math.random() * 4, delay: Math.random() * 0.5 };
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      }), [triggerKey]);
+  const pieces = useMemo(() => {
+    if (typeof window === 'undefined') return [];
+    const W = window.innerWidth, H = window.innerHeight;
+    return Array.from({ length: 140 }).map((_, i) => {
+      const left = i % 2 === 0;               // which corner it fires from
+      const dir = left ? 1 : -1;
+      const x0 = left ? -20 : W + 20;
+      const y0 = H + 20;
+      const reach = (0.15 + Math.random() * 0.4) * W;     // how far in it flies
+      const peak = (0.35 + Math.random() * 0.5) * H;      // how high it gets
+      const drift = (Math.random() * 0.12 - 0.02) * W;    // sideways drift on the way down
+      const xs = [x0, x0 + dir * reach, x0 + dir * (reach + drift)];
+      const ys = [y0, y0 - peak, H + 40];
+      const spin = (Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 540);
+      return {
+        xs, ys, spin,
+        w: 7 + Math.random() * 6, h: 4 + Math.random() * 5,
+        round: i % 5 === 0,
+        duration: 2.6 + Math.random() * 1.6,
+        delay: Math.random() * 0.25,
+        flutter: 0.35 + Math.random() * 0.35,
+      };
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [triggerKey]);
 
   return (
     <div key={triggerKey} className="fixed inset-0 overflow-hidden pointer-events-none z-[10000]">
       {pieces.map((p, i) => (
         <motion.div
           key={i}
-          initial={{ ...p.initial, opacity: 1 }}
-          animate={{ ...p.animate, opacity: [1, 1, 0] }}
-          transition={{ duration: p.duration, ease: 'easeOut', delay: p.delay }}
-          className="absolute w-3 h-3"
-          style={{ backgroundColor: CONFETTI_COLORS[i % CONFETTI_COLORS.length], borderRadius: i % 3 === 0 ? '50%' : '2px' }}
+          className="absolute left-0 top-0"
+          style={{ width: p.w, height: p.round ? p.w : p.h, backgroundColor: CONFETTI_COLORS[i % CONFETTI_COLORS.length], borderRadius: p.round ? '50%' : 2 }}
+          initial={{ x: p.xs[0], y: p.ys[0], rotate: 0, opacity: 1 }}
+          animate={{
+            x: p.xs, y: p.ys, rotate: [0, p.spin * 0.4, p.spin],
+            scaleY: [1, p.flutter, 1, p.flutter, 1, p.flutter, 1],
+            opacity: [1, 1, 1, 0],
+          }}
+          transition={{
+            duration: p.duration, delay: p.delay,
+            x: { duration: p.duration, delay: p.delay, times: [0, 0.32, 1], ease: ['easeOut', 'linear'] },
+            y: { duration: p.duration, delay: p.delay, times: [0, 0.32, 1], ease: ['easeOut', 'easeIn'] },
+            opacity: { duration: p.duration, delay: p.delay, times: [0, 0.6, 0.85, 1] },
+          }}
         />
       ))}
     </div>
@@ -88,10 +98,10 @@ const TEXT = {
   judgedBy: 'Judged by',
   reElected: 'Re-elected',
   votedOut: 'Voted out',
-  ghost: 'Dashed: the country at the start',
+  ghost: 'Life satisfaction 0–10 · dashed: the country at the start',
   target: 'Target',
   approval: 'Approval',
-  highest: 'Its pick',
+  highest: 'Rated best',
   showMeasured: 'What this measured',
   hideMeasured: 'Hide',
   lensLabel: 'Score every term on:',
@@ -101,8 +111,9 @@ const TEXT = {
   features: { avg: 'Average', min: 'Worst-off', spread: 'Inequality' } as Record<Feature, string>,
   atStart: 'At the start:',
   best: { avg: 'Highest', min: 'Highest', spread: 'Lowest' } as Record<Feature, string>,
-  picksTitle: 'Each measure’s pick',
-  picksNote: 'The country each measure rates highest. The same countries, judged four ways.',
+  picksTitle: 'Which country each measure rates best',
+  pick: (n: number, pm: string) => `Term ${n}’s country (${pm})`,
+  picksNote: 'Each measure scores all four countries you left behind. Two measures can rate the same country best.',
   closing: 'None of the four is neutral. Which one a government should use is a question of values, not maths.',
   finish: 'Leave office ▸',
   next: 'Next: the bills you signed ▸',
@@ -263,7 +274,7 @@ export default function FinalDebriefModal() {
         <div className="absolute" style={{ left: 60, top: 22 }}><PlaceLine>{TEXT.place}</PlaceLine></div>
 
         <motion.div
-          className="desk-paper absolute flex flex-col text-stone-900"
+          className="absolute flex flex-col text-stone-900 bg-[#faf6ec] shadow-[0_6px_14px_rgba(0,0,0,.2)]"
           style={{ left: 40, top: 48, width: 1360, height: 830, padding: '22px 30px 20px' }}
           initial={{ opacity: 0, y: 30, rotate: -0.6 }}
           animate={{ opacity: 1, y: 0, rotate: -0.3 }}
@@ -313,19 +324,19 @@ export default function FinalDebriefModal() {
               const defOpen = !!openDefs[run.cycle];
               return (
                 <div key={run.cycle} className="relative flex flex-col gap-2 rounded-md p-3" style={{ background: 'rgba(255,255,255,.45)', border: '1px solid rgba(28,25,23,.18)' }}>
-                  {/* Who */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
+                  {/* Who: the stamp sits on the term line, so the name has the full width */}
+                  <div className="flex flex-col">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="paper-cap text-stone-500">{TEXT.term(i + 1)}</span>
-                      <div className="font-display font-black text-[19px] leading-tight truncate">{profile.name}</div>
-                      <div className="text-[13px] font-extrabold" style={{ ...SANS, color: CYCLE_COLORS[run.cycle] }}>{TEXT.judgedBy} {name(run.cycle)}</div>
+                      <span
+                        className="paper-cap shrink-0 px-1.5 py-0.5 border-2 rounded-sm text-[10px]"
+                        style={{ color: won ? '#047857' : '#b91c1c', borderColor: won ? '#047857' : '#b91c1c', transform: 'rotate(3deg)' }}
+                      >
+                        {won ? TEXT.reElected : TEXT.votedOut}
+                      </span>
                     </div>
-                    <span
-                      className="paper-cap shrink-0 px-2 py-1 border-2 rounded-sm"
-                      style={{ color: won ? '#047857' : '#b91c1c', borderColor: won ? '#047857' : '#b91c1c', transform: 'rotate(4deg)' }}
-                    >
-                      {won ? TEXT.reElected : TEXT.votedOut}
-                    </span>
+                    <div className="font-display font-black text-[19px] leading-tight whitespace-nowrap">{profile.name}</div>
+                    <div className="text-[13px] font-extrabold whitespace-nowrap" style={{ ...SANS, color: CYCLE_COLORS[run.cycle] }}>{TEXT.judgedBy} {name(run.cycle)}</div>
                   </div>
 
                   {/* What it left behind */}
@@ -336,10 +347,11 @@ export default function FinalDebriefModal() {
                     ghost={charts.start}
                     unit={charts.unit}
                     stats={charts.stats[i]}
-                    block={8}
+                    block={7}
                     spread={feature === 'spread'}
                     lines={feature === 'avg' ? 'avg' : feature === 'min' ? 'min' : false}
                     rows={charts.rows}
+                    axisTitle={false}
                   />
                   {/* The compared feature's value (row kept when empty, for the same reason) */}
                   <div className="h-[22px] flex items-center justify-between gap-2 text-[13px]" style={SANS}>
@@ -352,7 +364,9 @@ export default function FinalDebriefModal() {
                   </div>
 
                   {/* Score under the chosen measure */}
-                  <div className="rounded px-2.5 py-2 flex flex-wrap items-end gap-x-4 gap-y-1" style={{ background: `${col}14`, border: `1.5px solid ${col}66` }}>
+                  {/* Same height in every card and every view: the measure, start → end, then its target and
+                      approval, or (scoring every term on one measure) whether it rates this country best */}
+                  <div className="h-[58px] rounded px-2.5 flex flex-nowrap items-center gap-x-4" style={{ background: `${col}14`, border: `1.5px solid ${col}66` }}>
                     <div className="flex flex-col min-w-0">
                       <span className="text-[11px] font-extrabold" style={{ ...SANS, color: col }}>{name(shown)}</span>
                       <span className="font-display font-black text-[22px] leading-none tabular-nums">
@@ -371,7 +385,7 @@ export default function FinalDebriefModal() {
                         </div>
                       </>
                     ) : isPick ? (
-                      <span className="paper-cap px-2 py-1 rounded-sm text-white" style={{ background: col }}>{TEXT.highest}</span>
+                      <span className="ml-auto paper-cap px-2 py-1 rounded-sm text-white shrink-0" style={{ background: col }}>{TEXT.highest}</span>
                     ) : null}
                   </div>
 
@@ -436,7 +450,7 @@ export default function FinalDebriefModal() {
                   <span className="w-2.5 h-2.5 rounded-full shrink-0 self-center" style={{ background: CYCLE_COLORS[c] }} />
                   <b className="shrink-0" style={{ color: CYCLE_COLORS[c] }}>{name(c)}:</b>
                   <span className="text-stone-800 truncate">
-                    {table.picks[c].length ? table.picks[c].map((i) => `${TEXT.term(i + 1)} (${getPMProfile(runs[i].cycle).name})`).join(' and ') : '–'}
+                    {table.picks[c].length ? table.picks[c].map((i) => TEXT.pick(i + 1, getPMProfile(runs[i].cycle).name)).join(' and ') : '–'}
                   </span>
                 </div>
               ))}
