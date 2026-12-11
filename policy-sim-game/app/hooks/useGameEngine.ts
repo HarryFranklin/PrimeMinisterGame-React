@@ -569,6 +569,36 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     setCycleAttempts(1);
   }, [elicitation, difficultySeed, startCycle]);
 
+    /** Test/dev only: four made-up terms, then straight to the final debrief (so it can be
+   * checked without playing through). Each turn signs the best of that turn's four bills for
+   * the term's measure; Term 4 signs the worst, so one term is lost. Nothing is saved. */
+  const jumpToFinalDebrief = useCallback(() => {
+    const cycles = [ElectionCycle.Benthamite, ElectionCycle.Rawlsian, ElectionCycle.SocietalUtility, ElectionCycle.PersonalUtility];
+    const runs: CompletedRun[] = cycles.map((cycle, t) => {
+      let pop: Respondent[] = loadPopulation().map(p => ({ ...p, currentLS: getONSBaselineLS(p.id), historicalLedger: [] as CycleLedger[] }));
+      const startScore = MetricsEngine.getMetricScore(pop, cycle);
+      const history: TurnHistory[] = [{ turn: 1, enactedPolicyId: null, enactedPolicyName: 'Took Office', lsAverage: calculateAverage(pop), metricScore: startScore }];
+      MetricsEngine.generateCycleSchedule(cycle, availablePolicies, TURNS_PER_CYCLE, difficultySeed).forEach((hand, k) => {
+        const ranked = hand
+          .map(p => ({ p, s: MetricsEngine.getMetricScore(PolicyEngine.applyPolicy(pop, p), cycle) }))
+          .sort((a, b) => b.s - a.s);
+        const pick = (t === 3 ? ranked[ranked.length - 1] : ranked[0]).p;
+        pop = PolicyEngine.applyPolicy(pop, pick);
+        history.push({ turn: k + 2, enactedPolicyId: pick.id, enactedPolicyName: pick.policyName, lsAverage: calculateAverage(pop), metricScore: MetricsEngine.getMetricScore(pop, cycle) });
+      });
+      const finalScore = MetricsEngine.getMetricScore(pop, cycle);
+      const won = t !== 3;
+      return {
+        cycle, finalPopulation: pop, finalScore,
+        targetScore: won ? finalScore - 0.02 : finalScore + 0.05,
+        approvalRating: won ? 55.5 : 46.5,
+        enactedLegislation: history, attempt: 1, attempts: 1,
+      };
+    });
+    setCompletedRuns(runs);
+    setGamePhase(GamePhase.Debrief);
+  }, [difficultySeed]);
+
   /** Dev panel: open the elicitation block directly (fresh answers). */
   const jumpToElicitation = useCallback((block: GambleBlock = 'social') => {
     const fresh = createElicitationState(difficultySeed);
@@ -715,6 +745,6 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     winScalars, 
     difficultySeed,
     playerLS, handleLifeSatisfactionSubmit,
-    elicitation, updateElicitation, completeElicitation, jumpToElicitation, completeUtilityIntro
+    elicitation, updateElicitation, completeElicitation, jumpToElicitation, completeUtilityIntro, jumpToFinalDebrief
   };
 }

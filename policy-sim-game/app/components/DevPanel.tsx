@@ -8,6 +8,7 @@ interface DevPanelProps {
   setDevMode: (active: boolean) => void;
   jumpToCycle: (cycle: ElectionCycle) => void;
   jumpToElicitation?: (block?: 'social' | 'personal') => void;
+  jumpToFinalDebrief?: () => void;
   setCurrentTurn: React.Dispatch<React.SetStateAction<number>>;
   currentTurn: number;
   turnsPerCycle: number;
@@ -23,6 +24,7 @@ export default function DevPanel({
   setDevMode,
   jumpToCycle,
   jumpToElicitation,
+  jumpToFinalDebrief,
   setCurrentTurn,
   currentTurn,
   turnsPerCycle,
@@ -92,6 +94,16 @@ export default function DevPanel({
                     Elicitation: Personal
                   </button>
                 </>
+              )}
+
+              {jumpToFinalDebrief && (
+                <button
+                  onClick={jumpToFinalDebrief}
+                  className="col-span-2 bg-amber-700/60 hover:bg-amber-600 px-2 py-1.5 rounded-lg text-xs font-bold transition-colors"
+                  title="Four made-up terms (best bills; Term 4 the worst), then the final debrief"
+                >
+                  Final debrief (test terms)
+                </button>
               )}
 
             </div>

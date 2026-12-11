@@ -335,6 +335,7 @@ function GameApp() {
         cycleMAO={game.cycleMAO}
         difficultySeed={game.difficultySeed}
         jumpToElicitation={game.jumpToElicitation}
+        jumpToFinalDebrief={game.jumpToFinalDebrief}
       />}
       
       {showDevTools && <TelemetryDevPanel />}
