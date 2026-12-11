@@ -98,7 +98,7 @@ const TEXT = {
   votedOut: 'Voted out',
   leftBehind: 'The country you left behind',
   ghost: 'Dashed: the country at the start',
-  axis: 'Life satisfaction (0–10)',
+  axis: 'life satisfaction 0–10',
   average: 'Average', worstOff: 'Worst-off', inequality: 'Inequality',
   counts: (m: string) => `what ${m} counts`,
   spreadNote: 'how spread out people are',
@@ -140,9 +140,9 @@ const fmt = (n: number) => n.toFixed(2);
 const fmtPct = (n: number) => (n.toFixed(1) === '100.0' ? '100' : n.toFixed(1));
 const SANS = { fontFamily: 'var(--font-geist-sans)' } as const;
 /** The term pages' big charts: blocks per row, and the most rows (so the unit stays small). */
-const BIG_PER_ROW = 7;
-const BIG_MAX_ROWS = 16;
-const BIG_BLOCK = 14;
+const BIG_PER_ROW = 6;
+const BIG_MAX_ROWS = 18;
+const BIG_BLOCK = 17
 const BOX = { background: 'rgba(255,255,255,.45)', border: '1.5px solid rgba(28,25,23,.2)' } as const;
 
 function Stamp({ won }: { won: boolean }) {
@@ -193,7 +193,7 @@ export default function FinalDebriefModal() {
     const ends = runs.map((r) => counts(r.finalPopulation));
     const all = [start, ...ends].flat();
     const unit = blockUnit(Math.max(1, ...all));
-    // The term pages' big charts run across the page, seven blocks a row, so each block stands
+    // The term pages' big charts run across the page, six blocks a row, so each block stands
     // for as few people as fits (one citizen each, unless a column is very tall).
     const bigUnit = blockUnit(Math.max(1, ...all), BIG_PER_ROW, BIG_MAX_ROWS);
     return {
@@ -276,15 +276,14 @@ export default function FinalDebriefModal() {
         </div>
 
         {/* The country, across the page: one face per citizen where it fits */}
-        <div className="rounded-lg px-5 pt-3 pb-2" style={BOX}>
-          <div className="flex justify-between items-baseline">
-            <span className="paper-cap text-stone-500">{TEXT.leftBehind}</span>
+        <div className="relative rounded-lg px-5 pt-3 pb-2" style={BOX}>
+          {/* The heading sits in the chart's empty top band, so it costs no height */}
+          <div className="absolute left-5 right-5 top-3 flex justify-between items-baseline">
+            <span className="paper-cap text-stone-500">{TEXT.leftBehind} · {TEXT.axis}</span>
             <span className="text-[12px] text-stone-600" style={SANS}>{TEXT.ghost}</span>
           </div>
-          <div className="mt-1">
-            <BlockHistogram counts={charts.ends[i]} ghost={charts.start} unit={charts.bigUnit} stats={s1}
-              block={BIG_BLOCK} perRow={BIG_PER_ROW} spread={false} lines={false} rows={charts.bigRows} axisTitle />
-          </div>
+          <BlockHistogram counts={charts.ends[i]} ghost={charts.start} unit={charts.bigUnit} stats={s1}
+            block={BIG_BLOCK} perRow={BIG_PER_ROW} spread={false} lines={false} rows={charts.bigRows} axisTitle={false} />
         </div>
 
         {/* Underneath, three equal boxes: your measure, three facts, the other three measures */}
