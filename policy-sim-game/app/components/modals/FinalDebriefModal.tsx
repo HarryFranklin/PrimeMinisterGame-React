@@ -113,7 +113,7 @@ const TEXT = {
   best: { avg: 'Highest', min: 'Highest', spread: 'Lowest' } as Record<Feature, string>,
   picksTitle: 'Which country each measure rates best',
   pick: (n: number, pm: string) => `Term ${n}’s country (${pm})`,
-  picksNote: 'Each measure scores all four countries you left behind. Two measures can rate the same country best.',
+  picksNote: 'Each measure scores all four countries. Two can rate the same one best.',
   closing: 'None of the four is neutral. Which one a government should use is a question of values, not maths.',
   finish: 'Leave office ▸',
   next: 'Next: the bills you signed ▸',
@@ -323,7 +323,7 @@ export default function FinalDebriefModal() {
               const isPick = lens !== null && table.picks[lens].includes(i);
               const defOpen = !!openDefs[run.cycle];
               return (
-                <div key={run.cycle} className="relative flex flex-col gap-2 rounded-md p-3" style={{ background: 'rgba(255,255,255,.45)', border: '1px solid rgba(28,25,23,.18)' }}>
+                <div key={run.cycle} className="relative flex flex-col gap-1.5 rounded-md px-3 py-2.5" style={{ background: 'rgba(255,255,255,.45)', border: '1px solid rgba(28,25,23,.18)' }}>
                   {/* Who: the stamp sits on the term line, so the name has the full width */}
                   <div className="flex flex-col">
                     <div className="flex items-center justify-between gap-2">
@@ -336,7 +336,16 @@ export default function FinalDebriefModal() {
                       </span>
                     </div>
                     <div className="font-display font-black text-[19px] leading-tight whitespace-nowrap">{profile.name}</div>
-                    <div className="text-[13px] font-extrabold whitespace-nowrap" style={{ ...SANS, color: CYCLE_COLORS[run.cycle] }}>{TEXT.judgedBy} {name(run.cycle)}</div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[13px] font-extrabold whitespace-nowrap" style={{ ...SANS, color: CYCLE_COLORS[run.cycle] }}>{TEXT.judgedBy} {name(run.cycle)}</span>
+                      {/* What this term measured (was a link under the score) */}
+                      <button type="button" onClick={() => toggleDef(run.cycle)} aria-expanded={defOpen}
+                        aria-label={defOpen ? TEXT.hideMeasured : TEXT.showMeasured} title={TEXT.showMeasured}
+                        className="w-[18px] h-[18px] shrink-0 rounded-full border-[1.5px] border-stone-500 text-stone-600 hover:border-stone-900 hover:text-stone-900 text-[11px] font-black leading-none flex items-center justify-center cursor-pointer"
+                        style={{ ...SANS, background: defOpen ? 'rgba(28,25,23,.08)' : 'transparent' }}>
+                        i
+                      </button>
+                    </div>
                   </div>
 
                   {/* What it left behind */}
@@ -347,7 +356,7 @@ export default function FinalDebriefModal() {
                     ghost={charts.start}
                     unit={charts.unit}
                     stats={charts.stats[i]}
-                    block={7}
+                    block={9}
                     spread={feature === 'spread'}
                     lines={feature === 'avg' ? 'avg' : feature === 'min' ? 'min' : false}
                     rows={charts.rows}
@@ -366,7 +375,7 @@ export default function FinalDebriefModal() {
                   {/* Score under the chosen measure */}
                   {/* Same height in every card and every view: the measure, start → end, then its target and
                       approval, or (scoring every term on one measure) whether it rates this country best */}
-                  <div className="h-[58px] rounded px-2.5 flex flex-nowrap items-center gap-x-4" style={{ background: `${col}14`, border: `1.5px solid ${col}66` }}>
+                  <div className="h-[52px] rounded px-2.5 flex flex-nowrap items-center gap-x-4" style={{ background: `${col}14`, border: `1.5px solid ${col}66` }}>
                     <div className="flex flex-col min-w-0">
                       <span className="text-[11px] font-extrabold" style={{ ...SANS, color: col }}>{name(shown)}</span>
                       <span className="font-display font-black text-[22px] leading-none tabular-nums">
@@ -389,11 +398,6 @@ export default function FinalDebriefModal() {
                     ) : null}
                   </div>
 
-                  {/* Reminder of what this term measured */}
-                  <button type="button" onClick={() => toggleDef(run.cycle)}
-                    className="self-start text-[12px] font-bold text-stone-500 hover:text-stone-900 underline underline-offset-2 cursor-pointer" style={SANS}>
-                    {defOpen ? TEXT.hideMeasured : TEXT.showMeasured}
-                  </button>
                   <AnimatePresence>
                     {defOpen && (
                       <motion.div
@@ -411,39 +415,41 @@ export default function FinalDebriefModal() {
             })}
           </div>
 
-          {/* Lens, scale and each measure's pick */}
-          <div className="grid gap-6 mt-2.5 flex-1 min-h-0" style={{ gridTemplateColumns: '1.15fr 1fr' }}>
-            <div className="flex flex-col gap-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[14px] font-extrabold mr-1" style={SANS}>{TEXT.lensLabel}</span>
+          {/* Score every term on: one row across the page */}
+          <div className="flex flex-nowrap items-center gap-1.5 mt-3">
+            <span className="paper-cap text-stone-500 mr-2 whitespace-nowrap">{TEXT.lensLabel}</span>
+            <button
+              type="button"
+              onClick={() => handleLens(null)}
+              className={`paper-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded text-[13px] font-bold border-2 border-stone-900 cursor-pointer ${lens === null ? 'bg-stone-900 text-[#f4efe3]' : ''}`}
+              style={SANS}
+            >
+              {TEXT.ownLens}
+            </button>
+            {CYCLES.map((c) => {
+              const on = lens === c;
+              return (
                 <button
+                  key={c}
                   type="button"
-                  onClick={() => handleLens(null)}
-                  className={`paper-btn px-3 py-1.5 rounded text-[13px] font-bold border-2 border-stone-900 cursor-pointer ${lens === null ? 'bg-stone-900 text-[#f4efe3]' : ''}`}
-                  style={SANS}
+                  onClick={() => handleLens(c)}
+                  className="shrink-0 whitespace-nowrap px-3 py-1.5 rounded text-[13px] font-bold border-2 cursor-pointer transition-colors"
+                  style={{ ...SANS, borderColor: CYCLE_COLORS[c], background: on ? CYCLE_COLORS[c] : 'transparent', color: on ? '#ffffff' : '#1c1917' }}
                 >
-                  {TEXT.ownLens}
+                  {name(c)}
                 </button>
-                {CYCLES.map((c) => {
-                  const on = lens === c;
-                  return (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => handleLens(c)}
-                      className="px-3 py-1.5 rounded text-[13px] font-bold border-2 cursor-pointer transition-colors"
-                      style={{ ...SANS, borderColor: CYCLE_COLORS[c], background: on ? CYCLE_COLORS[c] : 'transparent', color: on ? '#ffffff' : '#1c1917' }}
-                    >
-                      {name(c)}
-                    </button>
-                  );
-                })}
-              </div>
+              );
+            })}
+          </div>
+
+          {/* Half and half: the scale on the left, which country each measure rates best on the right */}
+          <div className="grid gap-8 mt-3 flex-1 min-h-0" style={{ gridTemplateColumns: '1fr 1fr' }}>
+            <div className="flex flex-col gap-2 min-w-0">
+              <MeasureScale current={lens ?? undefined} />
               <p className="m-0 text-[13px] text-stone-600" style={SANS}>{TEXT.lensHint}</p>
-              <div className="mt-1"><MeasureScale current={lens ?? undefined} /></div>
             </div>
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5 min-w-0">
               <span className="paper-cap text-stone-500">{TEXT.picksTitle}</span>
               {CYCLES.map((c) => (
                 <div key={c} className="flex items-baseline gap-2 text-[14px] leading-snug" style={SANS}>
@@ -455,14 +461,14 @@ export default function FinalDebriefModal() {
                 </div>
               ))}
               <p className="m-0 mt-1 text-[13px] text-stone-600" style={SANS}>{TEXT.picksNote}</p>
-              <p className="m-0 mt-1 font-display text-[16px] italic leading-snug">{TEXT.closing}</p>
             </div>
           </div>
 
-          {/* On to page 2: the bills you signed */}
-          <div className="flex justify-end items-center gap-3 mt-2">
+          {/* The closing line, and on to page 2: the bills you signed */}
+          <div className="flex justify-between items-center gap-6 mt-3 pt-3 border-t border-stone-300">
+            <p className="m-0 font-display text-[17px] italic leading-snug">{TEXT.closing}</p>
             <button type="button" onClick={() => goPage(2)}
-              className="paper-btn bg-stone-900 text-[#f4efe3] px-7 py-3 font-display font-black text-[22px] rounded cursor-pointer">
+              className="paper-btn shrink-0 bg-stone-900 text-[#f4efe3] px-6 py-2.5 font-display font-black text-[20px] rounded cursor-pointer">
               {TEXT.next}
             </button>
           </div>
