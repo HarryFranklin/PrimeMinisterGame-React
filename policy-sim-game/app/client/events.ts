@@ -719,9 +719,10 @@ export type TelemetryEvent =
       payload: { cycle: string; open: boolean };
     }
   | {
-      /** Final debrief: moved between page 1 (the four countries) and page 2 (the bills you signed). */
+      /** Final debrief: moved to another page (v2, Dec 2026: 1–4 = the terms, 5 = all four), with
+       *  the page left and the time spent on it. */
       event: "final_debrief_page_changed";
-      payload: { page: 1 | 2 };
+      payload: { page: number; from: number; dwell_ms: number };
     }
   | {
       /** Page 2: a signed bill's four verdicts opened or closed. */

@@ -359,7 +359,7 @@ export function formatLine(
     case "final_debrief_definition_toggled":
       return { ts: e.ts, text: `Final Debrief: ${p.open ? 'opened' : 'closed'} "What this measured" (${p.cycle})`, minor };
     case "final_debrief_page_changed":
-      return { ts: e.ts, text: p.page === 2 ? "Final Debrief: opened \"The bills you signed\"" : "Final Debrief: back to the four countries", minor: false };
+      return { ts: e.ts, text: `Final Debrief: ${p.page === 5 ? 'All four' : `Term ${p.page}`} (left page ${p.from} after ${fmtDur(p.dwell_ms)})`, minor: false };
     case "final_debrief_bill_opened":
       return { ts: e.ts, text: `Final Debrief: ${p.open ? 'opened' : 'closed'} the verdicts for ${p.policy_id} (${p.cycle})`, minor };
     case "final_debrief_closed":
