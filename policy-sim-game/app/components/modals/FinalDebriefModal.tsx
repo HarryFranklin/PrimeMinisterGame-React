@@ -140,9 +140,9 @@ const fmt = (n: number) => n.toFixed(2);
 const fmtPct = (n: number) => (n.toFixed(1) === '100.0' ? '100' : n.toFixed(1));
 const SANS = { fontFamily: 'var(--font-geist-sans)' } as const;
 /** The term pages' big charts: blocks per row, and the most rows (so the unit stays small). */
-const BIG_PER_ROW = 6;
-const BIG_MAX_ROWS = 18;
-const BIG_BLOCK = 17
+const BIG_PER_ROW = 4;
+const BIG_MAX_ROWS = 14;
+const BIG_BLOCK = 25;
 const BOX = { background: 'rgba(255,255,255,.45)', border: '1.5px solid rgba(28,25,23,.2)' } as const;
 
 function Stamp({ won }: { won: boolean }) {
@@ -193,8 +193,8 @@ export default function FinalDebriefModal() {
     const ends = runs.map((r) => counts(r.finalPopulation));
     const all = [start, ...ends].flat();
     const unit = blockUnit(Math.max(1, ...all));
-    // The term pages' big charts run across the page, six blocks a row, so each block stands
-    // for as few people as fits (one citizen each, unless a column is very tall).
+    // The term pages' big charts run across the page: big faces, four a row, each standing for
+    // as few citizens as fits (usually two).
     const bigUnit = blockUnit(Math.max(1, ...all), BIG_PER_ROW, BIG_MAX_ROWS);
     return {
       start, ends, unit, rows: blockRows(all, unit),
@@ -253,12 +253,12 @@ export default function FinalDebriefModal() {
     const met = run.finalScore >= run.targetScore;
     // One fact about the country, start → end; the end is green if it got better, red if worse.
     const fact = (label: string, a: string, b: string, better: Verdict, note: string, noteColor?: string) => (
-      <div className="flex items-center gap-3 py-2" style={{ borderTop: '1px solid rgba(28,25,23,.12)' }}>
+      <div className="flex items-center gap-3 py-1.5" style={{ borderTop: '1px solid rgba(28,25,23,.12)' }}>
         <div className="flex-1 min-w-0">
           <div className="paper-cap text-[11px] text-stone-600">{label}</div>
-          <div className={`text-[13px] ${noteColor ? 'font-bold' : 'text-stone-600'}`} style={{ ...SANS, color: noteColor }}>{note}</div>
+          <div className={`text-[13px] whitespace-nowrap ${noteColor ? 'font-bold' : 'text-stone-600'}`} style={{ ...SANS, color: noteColor }}>{note}</div>
         </div>
-        <span className="font-display font-black text-[26px] leading-none tabular-nums whitespace-nowrap">
+        <span className="font-display font-black text-[24px] leading-none tabular-nums whitespace-nowrap">
           {a} <span className="text-stone-400">→</span> <span style={{ color: FACT_INK[better] }}>{b}</span>
         </span>
       </div>
@@ -287,7 +287,7 @@ export default function FinalDebriefModal() {
         </div>
 
         {/* Underneath, three equal boxes: your measure, three facts, the other three measures */}
-        <div className="grid grid-cols-3 gap-4 flex-1 min-h-0">
+        <div className="grid gap-4 flex-1 min-h-0" style={{ gridTemplateColumns: '1fr 1.25fr 1fr' }}>
           <div className="rounded-lg px-4 py-3 flex flex-col gap-2" style={{ background: `${col}14`, border: `2px solid ${col}` }}>
             <div className="paper-cap text-[10px]" style={{ color: col }}>{TEXT.yourMeasure} · {name(own)}</div>
             <span className="font-display font-black text-[34px] leading-none tabular-nums">
@@ -319,7 +319,7 @@ export default function FinalDebriefModal() {
             {CYCLES.filter((c) => c !== own).map((c) => {
               const v = verdictOf(table.byRun[i][c] - table.start[c]);
               return (
-                <div key={c} className="flex items-center gap-2.5 py-2 text-[15px]" style={{ ...SANS, borderTop: '1px solid rgba(28,25,23,.12)' }}>
+                <div key={c} className="flex items-center gap-2.5 py-1.5 text-[15px]" style={{ ...SANS, borderTop: '1px solid rgba(28,25,23,.12)' }}>
                   <span className="w-[11px] h-[11px] rounded-full shrink-0" style={{ background: CYCLE_COLORS[c] }} />
                   <b className="flex-1 min-w-0" style={{ color: CYCLE_COLORS[c] }}>{name(c)}</b>
                   <span className="font-black text-[18px]" style={{ color: INK[v] }}>{ARROW[v]}</span>
