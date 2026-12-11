@@ -719,6 +719,16 @@ export type TelemetryEvent =
       payload: { cycle: string; open: boolean };
     }
   | {
+      /** Final debrief: moved between page 1 (the four countries) and page 2 (the bills you signed). */
+      event: "final_debrief_page_changed";
+      payload: { page: 1 | 2 };
+    }
+  | {
+      /** Page 2: a signed bill's four verdicts opened or closed. */
+      event: "final_debrief_bill_opened";
+      payload: { cycle: string; policy_id: string; open: boolean };
+    }
+  | {
       event: "final_debrief_celebrate_clicked";
       payload: {};
     }

@@ -358,6 +358,10 @@ export function formatLine(
       return { ts: e.ts, text: p.feature === 'none' ? "Final Debrief: cleared the comparison" : `Final Debrief: compared the countries by ${p.feature === 'worst_off' ? 'worst-off score' : p.feature}`, minor: false };
     case "final_debrief_definition_toggled":
       return { ts: e.ts, text: `Final Debrief: ${p.open ? 'opened' : 'closed'} "What this measured" (${p.cycle})`, minor };
+    case "final_debrief_page_changed":
+      return { ts: e.ts, text: p.page === 2 ? "Final Debrief: opened \"The bills you signed\"" : "Final Debrief: back to the four countries", minor: false };
+    case "final_debrief_bill_opened":
+      return { ts: e.ts, text: `Final Debrief: ${p.open ? 'opened' : 'closed'} the verdicts for ${p.policy_id} (${p.cycle})`, minor };
     case "final_debrief_closed":
       return { ts: e.ts, text: `Final Debrief Closed (${fmtDur(p.dwell_ms)})`, minor: false };
     case "final_debrief_submitted":

@@ -13,6 +13,7 @@ import { useGame } from '../../context/GameStateContext';
 import { track } from '../../client/telemetry';
 import { useDwellTimer } from '../../client/hooks';
 import { inequalityWord, lsSpread } from '../../utils/inequality';
+import SignedBillsReport from '../paper/SignedBillsReport';
 
 // ============================================================================
 // The final debrief, on the desk (Dec 2026 redesign; was a dark modal).
@@ -24,6 +25,8 @@ import { inequalityWord, lsSpread } from '../../utils/inequality';
 // completed on the server) / _celebrate_clicked, plus _feature_shown (the
 // "Compare the countries" buttons, Dec 2026). The old line charts'
 // hover events (hoverTrackId "final_debrief") are gone with the charts.
+// Page 2 (Dec 2026): "The bills you signed" (paper/SignedBillsReport), which every player
+// passes through before "Leave office"; final_debrief_page_changed logs the moves.
 // ============================================================================
 
 const CONFETTI_COLORS = [...Object.values(CYCLE_COLORS), '#f59e0b'];
@@ -102,6 +105,8 @@ const TEXT = {
   picksNote: 'The country each measure rates highest. The same countries, judged four ways.',
   closing: 'None of the four is neutral. Which one a government should use is a question of values, not maths.',
   finish: 'Leave office ▸',
+  next: 'Next: the bills you signed ▸',
+  back: '◂ Back to the four countries',
   finishedTitle: 'Thank you for playing',
   finishing: 'Wrapping up your time in office…',
   celebrate: 'Celebrate',
@@ -143,6 +148,7 @@ export default function FinalDebriefModal() {
   const [feature, setFeature] = useState<Feature | null>(null);
   const [openDefs, setOpenDefs] = useState<Record<number, boolean>>({});
   const [finished, setFinished] = useState(false);
+  const [page, setPage] = useState<1 | 2>(1);
   const dwell = useDwellTimer();
 
   useEffect(() => {
@@ -213,6 +219,43 @@ export default function FinalDebriefModal() {
   };
 
   const name = (c: ElectionCycle) => FRAMEWORK_RULES[c].targetMetricName;
+  
+  const goPage = (next: 1 | 2) => {
+    setPage(next);
+    track('final_debrief_page_changed', { page: next });
+  };
+
+  // Page 2's buttons: back to the countries, and leave office.
+  const finishArea = (
+    <div className="flex justify-between items-center gap-3 mt-3">
+      {!finished ? (
+        <button type="button" onClick={() => goPage(1)}
+          className="paper-btn border-2 border-stone-900 px-4 py-2 rounded text-[14px] font-bold cursor-pointer" style={SANS}>
+          {TEXT.back}
+        </button>
+      ) : <span />}
+      <AnimatePresence mode="wait">
+        {!finished ? (
+          <motion.button key="finish" exit={{ opacity: 0 }} type="button" onClick={handleFinish}
+            className="paper-btn bg-stone-900 text-[#f4efe3] px-7 py-3 font-display font-black text-[22px] rounded cursor-pointer">
+            {TEXT.finish}
+          </motion.button>
+        ) : (
+          <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-4">
+            <div className="text-right">
+              <div className="font-display font-black text-[20px] text-emerald-800">✓ {TEXT.finishedTitle}</div>
+              <div className="text-[13px] text-stone-600" style={SANS}>{TEXT.finishing}</div>
+            </div>
+            <button type="button"
+              onClick={() => { track('final_debrief_celebrate_clicked', {}); setConfettiKey((k) => k + 1); }}
+              className="paper-btn border-2 border-stone-900 px-4 py-2 rounded text-[14px] font-bold cursor-pointer" style={SANS}>
+              🎉 {TEXT.celebrate}
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
 
   return (
     <>
@@ -226,6 +269,9 @@ export default function FinalDebriefModal() {
           animate={{ opacity: 1, y: 0, rotate: -0.3 }}
           transition={{ duration: 0.5, ease: 'easeOut' }}
         >
+          {page === 2 ? (
+            <SignedBillsReport runs={runs} baseline={baseline} footer={finishArea} />
+          ) : (<>
           {/* Masthead */}
           <span className="paper-cap text-stone-500">{TEXT.kicker}</span>
           <h1 className="font-display font-black text-[34px] leading-tight m-0 mt-1">{TEXT.title}</h1>
@@ -399,29 +445,14 @@ export default function FinalDebriefModal() {
             </div>
           </div>
 
-          {/* Leave office */}
+          {/* On to page 2: the bills you signed */}
           <div className="flex justify-end items-center gap-3 mt-2">
-            <AnimatePresence mode="wait">
-              {!finished ? (
-                <motion.button key="finish" exit={{ opacity: 0 }} type="button" onClick={handleFinish}
-                  className="paper-btn bg-stone-900 text-[#f4efe3] px-7 py-3 font-display font-black text-[22px] rounded cursor-pointer">
-                  {TEXT.finish}
-                </motion.button>
-              ) : (
-                <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-4">
-                  <div className="text-right">
-                    <div className="font-display font-black text-[20px] text-emerald-800">✓ {TEXT.finishedTitle}</div>
-                    <div className="text-[13px] text-stone-600" style={SANS}>{TEXT.finishing}</div>
-                  </div>
-                  <button type="button"
-                    onClick={() => { track('final_debrief_celebrate_clicked', {}); setConfettiKey((k) => k + 1); }}
-                    className="paper-btn border-2 border-stone-900 px-4 py-2 rounded text-[14px] font-bold cursor-pointer" style={SANS}>
-                    🎉 {TEXT.celebrate}
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <button type="button" onClick={() => goPage(2)}
+              className="paper-btn bg-stone-900 text-[#f4efe3] px-7 py-3 font-display font-black text-[22px] rounded cursor-pointer">
+              {TEXT.next}
+            </button>
           </div>
+          </>)}
         </motion.div>
       </DeskStage>
       <OmniConfetti triggerKey={confettiKey} />
