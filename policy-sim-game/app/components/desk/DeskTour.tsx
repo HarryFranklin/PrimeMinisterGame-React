@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MEASURES } from '@study';
+import { MEASURES, getStudyState, isStudyTestMode } from '@study';
 import { track } from '../../client/telemetry';
 
 /**
@@ -15,7 +15,8 @@ import { track } from '../../client/telemetry';
  *   B · once the player has pulled their first bill: what each part now shows, the
  *       "Compare with today" box (the player ticks it themselves to carry on), signing,
  *       and a reminder to compare bills first.
- * Skipping in part A skips both. Steps point at real parts of the desk by selector
+ * Skipping is offered in test and pilot mode only (never to live participants);
+ * skipping in part A skips both. Steps point at real parts of the desk by selector
  * (data-tour="…" or an existing data-telemetry-id), so the tour follows the layout.
  * Telemetry: tour_step_viewed (each step) and tour_finished (completed or skipped,
  * last step, time).
@@ -171,6 +172,11 @@ function placeCard(rects: Rect[], cardH: number): { left: number; top: number } 
 
 const ALL = [...PART_A, ...PART_B];
 
+/** "Skip tour" only for testing and piloting: live participants always see the whole tour. */
+function canSkipTour(): boolean {
+  return isStudyTestMode() || getStudyState().session?.mode === 'pilot';
+}
+
 export default function DeskTour({ active, billOpen, compareToggles, delayMs = 1300 }: {
   active: boolean;
   billOpen: boolean;
@@ -319,7 +325,7 @@ export default function DeskTour({ active, billOpen, compareToggles, delayMs = 1
               )}
               {waiting && <span className="text-[13px] font-bold text-[#b45309]">Waiting for you to open a bill…</span>}
               {compareStep && !compareDone && <span className="text-[13px] font-bold text-[#b45309]">Tick the box to carry on…</span>}
-              {!last && (
+              {!last && canSkipTour() && (
                 <button type="button" onClick={() => finish(false)}
                   className="ml-auto text-[12px] font-bold underline text-stone-600 cursor-pointer">
                   Skip tour
