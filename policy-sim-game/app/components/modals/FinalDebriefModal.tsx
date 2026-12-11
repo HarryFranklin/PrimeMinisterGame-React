@@ -12,16 +12,16 @@ import MeasureScale from '../paper/MeasureScale';
 import { useGame } from '../../context/GameStateContext';
 import { track } from '../../client/telemetry';
 import { useDwellTimer } from '../../client/hooks';
-import { inequalityWord, lsSpread } from '../../utils/inequality';
-import { MEASURE_CYCLES as CYCLES, replaySignedBills, verdictOf, type Verdict } from '../../utils/signedBills';
+import { inequalityWord, lsSpread, SPREAD_EPS } from '../../utils/inequality';
+import { MEASURE_CYCLES as CYCLES, verdictOf, type Verdict } from '../../utils/signedBills';
 
 // ============================================================================
 // The final debrief, on the desk: the game's version of the wiki's last page,
 // "One Country, Four Verdicts". Five pages (Dec 2026 v2; one crowded page before):
-//   1–4 · one term each: the country it left behind (dashed: the start), its average,
-//         worst-off and inequality, start → end; the term's own measure vs its target;
-//         how the other three measures judge the same country; the bills it signed,
-//         each helped / hurt its measure (replayed: utils/signedBills).
+//   1–4 · one term each: the country it left behind, across the page (dashed: the start);
+//         under it, the term's own measure vs its target; its average, worst-off and
+//         inequality, start → end (the end green if better, red if worse); and how the
+//         other three measures judge it.
 //   5   · all four side by side (no start outline), each tagged with the measures that
 //         rate it best; the scale; the closing line; "Leave office".
 // Telemetry: final_debrief_opened; final_debrief_page_changed (page 1–5, the page left
@@ -104,11 +104,9 @@ const TEXT = {
   spreadNote: 'how spread out people are',
   yourMeasure: 'Your measure',
   target: 'Target', met: '✓ met', missed: '✗ missed', approval: 'Approval',
-  othersTitle: 'How the other three measures judge this country',
-  vsStart: { up: 'better than at the start', down: 'worse than at the start', flat: 'about the same as at the start' } as Record<Verdict, string>,
-  billsTitle: 'The bills you signed',
-  billWord: { up: 'helped', down: 'hurt', flat: 'barely moved' } as Record<Verdict, string>,
-  noBills: 'No bills were signed this term.',
+  othersTitle: 'The other three measures, compared with the start',
+  vsStart: { up: 'better', down: 'worse', flat: 'about the same' } as Record<Verdict, string>,
+  factsTitle: 'The country, start → end',
   allTitle: 'All four, side by side',
   allDek: (k: number) => `The same starting country, four ideas of success. ${k === 4 ? 'Each measure rates a different country best.' : k === 1 ? 'All four measures rate the same country best.' : `The four measures split their vote between ${k} countries.`}`,
   ratedBy: 'Rated best by',
@@ -125,6 +123,8 @@ const TEXT = {
 
 const ARROW: Record<Verdict, string> = { up: '↑', down: '↓', flat: '→' };
 const INK: Record<Verdict, string> = { up: '#047857', down: '#b91c1c', flat: '#57534e' };
+/** A fact's end value: green if the country got better on it, red if worse, ink if about the same. */
+const FACT_INK: Record<Verdict, string> = { up: '#047857', down: '#b91c1c', flat: '#1c1917' };
 
 const counts = (pop: Respondent[]) => {
   const c = Array(11).fill(0) as number[];
@@ -140,8 +140,9 @@ const fmt = (n: number) => n.toFixed(2);
 const fmtPct = (n: number) => (n.toFixed(1) === '100.0' ? '100' : n.toFixed(1));
 const SANS = { fontFamily: 'var(--font-geist-sans)' } as const;
 /** The term pages' big charts: blocks per row, and the most rows (so the unit stays small). */
-const BIG_PER_ROW = 4;
-const BIG_MAX_ROWS = 14;
+const BIG_PER_ROW = 7;
+const BIG_MAX_ROWS = 16;
+const BIG_BLOCK = 14;
 const BOX = { background: 'rgba(255,255,255,.45)', border: '1.5px solid rgba(28,25,23,.2)' } as const;
 
 function Stamp({ won }: { won: boolean }) {
@@ -192,7 +193,8 @@ export default function FinalDebriefModal() {
     const ends = runs.map((r) => counts(r.finalPopulation));
     const all = [start, ...ends].flat();
     const unit = blockUnit(Math.max(1, ...all));
-    // The term pages' big charts: four blocks a row, so each block stands for fewer people.
+    // The term pages' big charts run across the page, seven blocks a row, so each block stands
+    // for as few people as fits (one citizen each, unless a column is very tall).
     const bigUnit = blockUnit(Math.max(1, ...all), BIG_PER_ROW, BIG_MAX_ROWS);
     return {
       start, ends, unit, rows: blockRows(all, unit),
@@ -200,8 +202,6 @@ export default function FinalDebriefModal() {
       startStats: stats(baseline), stats: runs.map((r) => stats(r.finalPopulation)),
     };
   }, [runs, baseline]);
-
-  const bills = useMemo(() => runs.map((r) => replaySignedBills(r, baseline)), [runs, baseline]);
 
   const name = (c: ElectionCycle) => FRAMEWORK_RULES[c].targetMetricName;
 
@@ -251,13 +251,19 @@ export default function FinalDebriefModal() {
     const won = run.approvalRating >= 51;
     const s0 = charts.startStats, s1 = charts.stats[i];
     const met = run.finalScore >= run.targetScore;
-    const chip = (label: string, a: string, b: string, note: string, noteColor?: string) => (
-      <div className="flex-1 rounded-md px-3 py-2.5" style={BOX}>
-        <div className="paper-cap text-[10px] text-stone-500">{label}</div>
-        <div className="font-display font-black text-[24px] leading-tight mt-1 tabular-nums">{a} <span className="text-stone-400">→</span> {b}</div>
-        <div className={`text-[12px] mt-0.5 ${noteColor ? 'font-bold' : 'text-stone-600'}`} style={{ ...SANS, color: noteColor }}>{note}</div>
+    // One fact about the country, start → end; the end is green if it got better, red if worse.
+    const fact = (label: string, a: string, b: string, better: Verdict, note: string, noteColor?: string) => (
+      <div className="flex items-center gap-3 py-2" style={{ borderTop: '1px solid rgba(28,25,23,.12)' }}>
+        <div className="flex-1 min-w-0">
+          <div className="paper-cap text-[11px] text-stone-600">{label}</div>
+          <div className={`text-[13px] ${noteColor ? 'font-bold' : 'text-stone-600'}`} style={{ ...SANS, color: noteColor }}>{note}</div>
+        </div>
+        <span className="font-display font-black text-[26px] leading-none tabular-nums whitespace-nowrap">
+          {a} <span className="text-stone-400">→</span> <span style={{ color: FACT_INK[better] }}>{b}</span>
+        </span>
       </div>
     );
+    const ineqBetter: Verdict = s1.sd < s0.sd - SPREAD_EPS ? 'up' : s1.sd > s0.sd + SPREAD_EPS ? 'down' : 'flat';
     return (
       <>
         <div className="flex justify-between items-end gap-4 border-b-2 border-stone-900 pb-2.5">
@@ -269,75 +275,59 @@ export default function FinalDebriefModal() {
           <Stamp won={won} />
         </div>
 
-        <div className="grid gap-6 flex-1 min-h-0" style={{ gridTemplateColumns: '7fr 5fr' }}>
-          {/* Left: the country, and three plain facts about it */}
-          <div className="flex flex-col gap-3.5 min-w-0">
-            <div className="rounded-lg px-5 pt-4 pb-3" style={BOX}>
-              <div className="flex justify-between items-baseline">
-                <span className="paper-cap text-stone-500">{TEXT.leftBehind}</span>
-                <span className="text-[12px] text-stone-600" style={SANS}>{TEXT.ghost}</span>
+        {/* The country, across the page: one face per citizen where it fits */}
+        <div className="rounded-lg px-5 pt-3 pb-2" style={BOX}>
+          <div className="flex justify-between items-baseline">
+            <span className="paper-cap text-stone-500">{TEXT.leftBehind}</span>
+            <span className="text-[12px] text-stone-600" style={SANS}>{TEXT.ghost}</span>
+          </div>
+          <div className="mt-1">
+            <BlockHistogram counts={charts.ends[i]} ghost={charts.start} unit={charts.bigUnit} stats={s1}
+              block={BIG_BLOCK} perRow={BIG_PER_ROW} spread={false} lines={false} rows={charts.bigRows} axisTitle />
+          </div>
+        </div>
+
+        {/* Underneath, three equal boxes: your measure, three facts, the other three measures */}
+        <div className="grid grid-cols-3 gap-4 flex-1 min-h-0">
+          <div className="rounded-lg px-4 py-3 flex flex-col gap-2" style={{ background: `${col}14`, border: `2px solid ${col}` }}>
+            <div className="paper-cap text-[10px]" style={{ color: col }}>{TEXT.yourMeasure} · {name(own)}</div>
+            <span className="font-display font-black text-[34px] leading-none tabular-nums">
+              {fmt(table.start[own])} <span className="text-stone-400">→</span> {fmt(run.finalScore)}
+            </span>
+            <div className="flex gap-6 mt-1" style={SANS}>
+              <div className="flex flex-col">
+                <span className="text-[11px] font-bold text-stone-500">{TEXT.target}</span>
+                <span className="text-[17px] font-black tabular-nums">
+                  {fmt(run.targetScore)} <span style={{ color: met ? '#047857' : '#b91c1c' }}>{met ? TEXT.met : TEXT.missed}</span>
+                </span>
               </div>
-              <div className="mt-2">
-                <BlockHistogram counts={charts.ends[i]} ghost={charts.start} unit={charts.bigUnit} stats={s1}
-                  block={12} perRow={BIG_PER_ROW} spread={false} lines={false} rows={charts.bigRows} axisTitle />
+              <div className="flex flex-col">
+                <span className="text-[11px] font-bold text-stone-500">{TEXT.approval}</span>
+                <span className="text-[17px] font-black tabular-nums" style={{ color: won ? '#047857' : '#b91c1c' }}>{fmtPct(run.approvalRating)}%</span>
               </div>
-            </div>
-            <div className="flex gap-2.5">
-              {chip(TEXT.average, s0.avg.toFixed(2), s1.avg.toFixed(2), TEXT.counts(name(ElectionCycle.Benthamite)), CYCLE_COLORS[ElectionCycle.Benthamite])}
-              {chip(TEXT.worstOff, s0.min.toFixed(1), s1.min.toFixed(1), TEXT.counts(name(ElectionCycle.Rawlsian)), CYCLE_COLORS[ElectionCycle.Rawlsian])}
-              {chip(TEXT.inequality, inequalityWord(s0.sd), inequalityWord(s1.sd), TEXT.spreadNote)}
             </div>
           </div>
 
-          {/* Right: your measure, the other three, and the bills */}
-          <div className="flex flex-col gap-3 min-w-0">
-            <div className="rounded-lg px-4 py-3" style={{ background: `${col}14`, border: `2px solid ${col}` }}>
-              <div className="paper-cap text-[10px]" style={{ color: col }}>{TEXT.yourMeasure} · {name(own)}</div>
-              <div className="flex items-end gap-6 mt-1.5">
-                <span className="font-display font-black text-[34px] leading-none tabular-nums">
-                  {fmt(table.start[own])} <span className="text-stone-400">→</span> {fmt(run.finalScore)}
-                </span>
-                <div className="flex flex-col" style={SANS}>
-                  <span className="text-[11px] font-bold text-stone-500">{TEXT.target}</span>
-                  <span className="text-[17px] font-black tabular-nums">
-                    {fmt(run.targetScore)} <span style={{ color: met ? '#047857' : '#b91c1c' }}>{met ? TEXT.met : TEXT.missed}</span>
-                  </span>
-                </div>
-                <div className="flex flex-col" style={SANS}>
-                  <span className="text-[11px] font-bold text-stone-500">{TEXT.approval}</span>
-                  <span className="text-[17px] font-black tabular-nums" style={{ color: won ? '#047857' : '#b91c1c' }}>{fmtPct(run.approvalRating)}%</span>
-                </div>
-              </div>
-            </div>
+          <div className="rounded-lg px-4 pt-2.5 pb-1" style={BOX}>
+            <div className="paper-cap text-[10px] text-stone-500 mb-0.5">{TEXT.factsTitle}</div>
+            {fact(TEXT.average, s0.avg.toFixed(2), s1.avg.toFixed(2), verdictOf(s1.avg - s0.avg), TEXT.counts(name(ElectionCycle.Benthamite)), CYCLE_COLORS[ElectionCycle.Benthamite])}
+            {fact(TEXT.worstOff, s0.min.toFixed(1), s1.min.toFixed(1), verdictOf(s1.min - s0.min), TEXT.counts(name(ElectionCycle.Rawlsian)), CYCLE_COLORS[ElectionCycle.Rawlsian])}
+            {fact(TEXT.inequality, inequalityWord(s0.sd), inequalityWord(s1.sd), ineqBetter, TEXT.spreadNote)}
+          </div>
 
-            <div className="rounded-lg px-4 py-2.5" style={BOX}>
-              <div className="paper-cap text-[10px] text-stone-500 mb-1">{TEXT.othersTitle}</div>
-              {CYCLES.filter((c) => c !== own).map((c) => {
-                const v = verdictOf(table.byRun[i][c] - table.start[c]);
-                return (
-                  <div key={c} className="flex items-center gap-2.5 py-1.5 text-[15px]" style={{ ...SANS, borderTop: '1px solid rgba(28,25,23,.12)' }}>
-                    <span className="w-[11px] h-[11px] rounded-full shrink-0" style={{ background: CYCLE_COLORS[c] }} />
-                    <b className="flex-1" style={{ color: CYCLE_COLORS[c] }}>{name(c)}</b>
-                    <span className="font-black text-[18px]" style={{ color: INK[v] }}>{ARROW[v]}</span>
-                    <span className="font-bold w-[200px]" style={{ color: INK[v] }}>{TEXT.vsStart[v]}</span>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="rounded-lg px-4 py-2.5" style={BOX}>
-              <div className="paper-cap text-[10px] text-stone-500 mb-1">{TEXT.billsTitle}</div>
-              {bills[i].length === 0 && <div className="text-[14px] text-stone-600 py-1" style={SANS}>{TEXT.noBills}</div>}
-              {bills[i].map((b, j) => {
-                const v = verdictOf(b.d[own]);
-                return (
-                  <div key={j} className="flex items-center gap-2.5 py-1.5" style={{ borderTop: '1px solid rgba(28,25,23,.12)' }}>
-                    <span className="font-display font-black text-[15px] flex-1 min-w-0 truncate">{b.name}</span>
-                    <span className="text-[13px] font-extrabold shrink-0" style={{ ...SANS, color: INK[v] }}>{ARROW[v]} {TEXT.billWord[v]} {name(own)}</span>
-                  </div>
-                );
-              })}
-            </div>
+          <div className="rounded-lg px-4 py-2.5" style={BOX}>
+            <div className="paper-cap text-[10px] text-stone-500 mb-1">{TEXT.othersTitle}</div>
+            {CYCLES.filter((c) => c !== own).map((c) => {
+              const v = verdictOf(table.byRun[i][c] - table.start[c]);
+              return (
+                <div key={c} className="flex items-center gap-2.5 py-2 text-[15px]" style={{ ...SANS, borderTop: '1px solid rgba(28,25,23,.12)' }}>
+                  <span className="w-[11px] h-[11px] rounded-full shrink-0" style={{ background: CYCLE_COLORS[c] }} />
+                  <b className="flex-1 min-w-0" style={{ color: CYCLE_COLORS[c] }}>{name(c)}</b>
+                  <span className="font-black text-[18px]" style={{ color: INK[v] }}>{ARROW[v]}</span>
+                  <span className="font-bold whitespace-nowrap" style={{ color: INK[v] }}>{TEXT.vsStart[v]}</span>
+                </div>
+              );
+            })}
           </div>
         </div>
 
