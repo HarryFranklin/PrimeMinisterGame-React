@@ -1,5 +1,6 @@
 import React from 'react';
-import { MEASURES, MEASURE_ORDER, SCALE_COPY, WORTH_RATIO, inequalityWord, spreadOfCounts, SPREAD_EPS, type MeasureId } from '@study';
+import { MEASURES, MEASURE_ORDER, SCALE_COPY, WORTH_RATIO, inequalityWord, spreadOfCounts, SPREAD_EPS, plusOneWorth, worthLabels, WORTH_STRIP_COPY, type MeasureId } from '@study';
+import { SOCIETAL_UTILITY_TABLE, PERSONAL_UTILITY_TABLE } from '@/lib/utility';
 import examples from '@/content/data/examples.json';
 
 // ============================================================================
@@ -176,6 +177,37 @@ export function MeasureScale() {
   return <div className={card}><span className={`${cap} text-zinc-400`}>One scale, four measures</span><ScaleBar /></div>;
 }
 
+// ── WorthStrip: what a +1 is worth from each score (as the game's strip) ────
+/** One bar per score, labelled as a multiple of a rise from 8 to 9 ("12½×" … "1×"): the same
+ *  values and labels as the strip under the game's chart in Levels 3 and 4 (study kit). */
+function WorthStrip({ id }: { id: 'nfi' | 'nps' }) {
+  const curve = id === 'nfi' ? SOCIETAL_UTILITY_TABLE : PERSONAL_UTILITY_TABLE;
+  const v = plusOneWorth(curve);
+  const labels = worthLabels(curve, id === 'nfi' ? 'others' : 'own');
+  const top = Math.max(...v);
+  return (
+    <div className="my-5" role="img" aria-label={`${WORTH_STRIP_COPY.title}, from each score: ${labels.slice(0, 10).map((l, ls) => `${ls} to ${ls + 1}: ${l}`).join(', ')}. ${WORTH_STRIP_COPY.base}.`}>
+      <div className="flex flex-wrap items-baseline gap-x-2 mb-1">
+        <span className={`${cap} text-zinc-400`}>{WORTH_STRIP_COPY.title}</span>
+        <span className="text-xs text-zinc-500">{WORTH_STRIP_COPY.base}</span>
+      </div>
+      <div className="flex items-end h-14 border-b border-zinc-600 mx-3">
+        {v.map((x, ls) => (
+          <div key={ls} className="flex-1 h-full flex items-end justify-center px-[2px]">
+            <div className="w-full rounded-t-sm" style={{ height: `${x > 0 ? Math.max(6, (x / top) * 100) : 0}%`, background: TONE[id] }} />
+          </div>
+        ))}
+      </div>
+      <div className="flex mx-3 mt-1">
+        {labels.map((l, ls) => <span key={ls} className="flex-1 text-center text-[10px] font-black tabular-nums" style={{ color: TONE[id] }}>{l}</span>)}
+      </div>
+      <div className="flex mx-3 text-[10px] text-zinc-500">
+        {v.map((_, ls) => <span key={ls} className="flex-1 text-center">{ls}</span>)}
+      </div>
+    </div>
+  );
+}
+
 // ── MeasureCard: what the measure is (the briefing) ─────────────────────────
 export function MeasureCard({ id }: { id: MeasureId }) {
   const m = MEASURES[id];
@@ -186,6 +218,7 @@ export function MeasureCard({ id }: { id: MeasureId }) {
       <p className="text-zinc-300 mb-4">A measure that {m.oneLine}.</p>
       {/* The scale only appears from the first middle measure on (as in the game). */}
       {(id === 'nfi' || id === 'nps') && <ScaleBar highlight={id} upTo={id} />}
+      {(id === 'nfi' || id === 'nps') && <WorthStrip id={id} />}
       <div className="grid sm:grid-cols-2 gap-4 text-sm">
         <div><span className={`${cap} text-zinc-500`}>How it is calculated</span><p className="mt-1 text-zinc-200 leading-snug">{m.calculation}</p></div>
         <div><span className={`${cap} text-zinc-500`}>How it counts a 1-point rise</span><p className="mt-1 text-zinc-200 leading-snug">{m.rule}</p></div>

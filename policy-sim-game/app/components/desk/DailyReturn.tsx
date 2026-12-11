@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AxisVariable, ElectionCycle, PolicyRule, Respondent } from '../../utils/types';
 import { FrameworkRule } from '../../utils/frameworkRules';
 import D3Chart, { ChartMarker } from '../D3Chart';
-import PointsStrip from '../PointsStrip';
+import PointsStrip, { worthWeights }from '../PointsStrip';
 import type { HistogramBin } from '../../hooks/useDashboardHistograms';
 import { PolicyStrips } from './PolicyBars';
 
@@ -181,6 +181,7 @@ export default function DailyReturn({
           highlightFloor={cycle === ElectionCycle.Rawlsian}
           yAxisMax={yAxisMax}
           bands={false}
+          bandWeights={worthWeights(cycle)}
           markerLabels="axis"
         />
       </div>

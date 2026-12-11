@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ElectionCycle, PolicyRule, Respondent } from '../utils/types';
-import { WelfareMetrics } from '../utils/WelfareMetrics';
+import { WelfareMetrics, UNIVERSAL_PERSONAL_UTILITY, UNIVERSAL_SOCIETAL_UTILITY } from '../utils/WelfareMetrics';
+import { plusOneWorth, worthLabels, WORTH_STRIP_COPY } from '@study';
 import { IMPACT_COLORS } from '../utils/uiHelpers';
 
 /**
@@ -17,6 +18,10 @@ import { IMPACT_COLORS } from '../utils/uiHelpers';
  * With "View details" open, bars take the same blue/amber as the population
  * chart's highlight: blue where the policy lifts people, amber where it
  * pushes them down, faded where it does nothing.
+ *
+ * Levels 3/4 (Dec 2026): each bar is labelled as a multiple of a rise from 8 to 9
+ * ("12½×", "3×", "1.4×", "1×"), from the same reference curves the score uses. The wiki's
+ * case studies show the same labels (study kit: worthLabels).
  */
 
 /** Must match the 1D histogram in D3Chart (margin.left / margin.right). */
@@ -24,18 +29,32 @@ const CHART_MARGIN = { left: 20, right: 15 };
 /** Matches the chart wrapper's p-2. */
 const CARD_PADDING_PX = 8;
 const LEVELS = Array.from({ length: 11 }, (_, i) => i);
-/** Scoring floors LS at 2, so a +1 below 2 is shown as a +1 from 2. */
-const SCORE_FLOOR = 2;
 
 const CAPTIONS: Record<ElectionCycle, string> = {
   [ElectionCycle.Benthamite]: 'Every +1 counts the same.',
   [ElectionCycle.Rawlsian]: 'Only a +1 for the worst-off counts.',
-  [ElectionCycle.SocietalUtility]: 'A +1 counts most at the bottom.',
-  [ElectionCycle.PersonalUtility]: 'A +1 counts more at the bottom.',
+  [ElectionCycle.SocietalUtility]: `A +1 counts most at the bottom. ${WORTH_STRIP_COPY.base}.`,
+  [ElectionCycle.PersonalUtility]: `A +1 counts more at the bottom. ${WORTH_STRIP_COPY.base}.`,
 };
 
-/** Average utility of one person at this LS, across respondents' own curves
- * (the same calculation the score uses). */
+/** The reference curve a utility level is scored on (null for Levels 1/2). */
+export function curveFor(cycle: ElectionCycle) {
+  return cycle === ElectionCycle.SocietalUtility ? UNIVERSAL_SOCIETAL_UTILITY
+    : cycle === ElectionCycle.PersonalUtility ? UNIVERSAL_PERSONAL_UTILITY : null;
+}
+
+/** Levels 3/4: how much a +1 counts in each column, 0–1 (1 = the most), for the chart's
+ *  shading. Null for Levels 1/2. */
+export function worthWeights(cycle: ElectionCycle): number[] | null {
+  const curve = curveFor(cycle);
+  if (!curve) return null;
+  const v = plusOneWorth(curve);
+  const top = Math.max(...v);
+  return v.map((x) => x / top);
+}
+
+/** Average utility of one person at this LS (the score's own calculation; since Dec 2026 every
+ * respondent is scored on the same reference curve, so this is that curve). */
 export function averageUtilityAt(cycle: ElectionCycle, ls: number, population: Respondent[]): number {
   if (population.length === 0) return 0;
   const allLS = new Array(population.length).fill(ls);
@@ -56,38 +75,36 @@ interface PointsStripProps {
   cycle: ElectionCycle;
   /** The population histogram's bins (name = LS column, count = people). */
   histogramData: { name: number | string; count: number }[];
-  /** Needed for Levels 3/4, where each respondent has their own curve. */
-  population: Respondent[];
+  /** Unused since Dec 2026 (Levels 3/4 score on one reference curve); kept so callers needn't change. */
+  population?: Respondent[];
   color: string;
   /** The selected policy's rules while "View details" is open. */
   activePolicyRules?: PolicyRule[] | null;
 }
 
-export default function PointsStrip({ cycle, histogramData, population, color, activePolicyRules }: PointsStripProps) {
+export default function PointsStrip({ cycle, histogramData, color, activePolicyRules }: PointsStripProps) {
   const counts = new Map(histogramData.map((b) => [Number(b.name), b.count]));
   const occupied = LEVELS.filter((ls) => (counts.get(ls) ?? 0) > 0);
   const lowestOccupied = occupied.length ? occupied[0] : null;
-  const isUtility = cycle === ElectionCycle.SocietalUtility || cycle === ElectionCycle.PersonalUtility;
 
-  // Each respondent's curve is fixed, so the averages only change with the
-  // level (population changes every turn, but its size doesn't).
-  const utilityByLevel = useMemo(
-    () => (isUtility ? LEVELS.map((ls) => averageUtilityAt(cycle, ls, population)) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cycle, population.length],
+  // Levels 3/4: the +1 values and their "N×" labels, from the curve the score uses.
+  const curve = curveFor(cycle);
+  const worth = useMemo(() => (curve ? plusOneWorth(curve) : null), [curve]);
+  const labels = useMemo(
+    () => (curve ? worthLabels(curve, cycle === ElectionCycle.SocietalUtility ? 'others' : 'own') : null),
+    [curve, cycle],
   );
 
   /** Score added by lifting one person in this column by one point. */
   const plusOneValue = (ls: number): number => {
     if (ls >= 10) return 0;
-    const from = Math.max(ls, SCORE_FLOOR);
     switch (cycle) {
       case ElectionCycle.Benthamite:
         return 1;
       case ElectionCycle.Rawlsian:
         return ls === lowestOccupied ? 1 : 0;
       default:
-        return utilityByLevel ? utilityByLevel[Math.min(from + 1, 10)] - utilityByLevel[from] : 0;
+        return worth ? worth[ls] : 0;
     }
   };
 
@@ -110,6 +127,7 @@ export default function PointsStrip({ cycle, histogramData, population, color, a
 
   const tipText = (ls: number) => {
     if (ls >= 10) return { label: 'LS 10:', body: 'top of the scale, no +1 possible' };
+    if (labels) return { label: `LS ${ls} → ${ls + 1}:`, body: `counts ${labels[ls]} as much as 8 → 9` };
     return {
       label: `LS ${ls} → ${ls + 1}:`,
       body: `+${values[ls].toFixed(1)} points per person`,
@@ -175,6 +193,21 @@ export default function PointsStrip({ cycle, histogramData, population, color, a
           );
         })}
       </div>
+
+      {/* Levels 3/4: each bar as a multiple of a rise from 8 to 9 */}
+      {labels && (
+        <div
+          className="flex"
+          style={{ paddingLeft: CARD_PADDING_PX + CHART_MARGIN.left, paddingRight: CARD_PADDING_PX + CHART_MARGIN.right }}
+          aria-hidden="true"
+        >
+          {LEVELS.map((ls) => (
+            <span key={ls} className="flex-1 text-center text-[10px] font-black leading-none tabular-nums" style={{ color }}>
+              {labels[ls]}
+            </span>
+          ))}
+        </div>
+      )}
 
       {mounted && createPortal(
         <AnimatePresence>

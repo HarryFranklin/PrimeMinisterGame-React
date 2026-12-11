@@ -11,11 +11,11 @@ import { Respondent, ElectionCycle } from './types';
  * ratios, the reveal screens, the press conference's towns and flat curves' fallback.
  * (Earlier values, of unrecorded origin, were within 0.05 (PU) and 0.17 (SU) of these.)
  */
-const UNIVERSAL_PERSONAL_UTILITY: Record<number, number> = {
+export const UNIVERSAL_PERSONAL_UTILITY: Record<number, number> = {
   2: 0.0, 3: 0.276898, 4: 0.553797, 5: 0.66784, 6: 0.781884, 7: 0.846002, 8: 0.91012, 9: 0.95506, 10: 1.0
 };
 
-const UNIVERSAL_SOCIETAL_UTILITY: Record<number, number> = {
+export const UNIVERSAL_SOCIETAL_UTILITY: Record<number, number> = {
   2: 0.0, 3: 0.349724, 4: 0.699447, 5: 0.783243, 6: 0.867038, 7: 0.905913, 8: 0.944787, 9: 0.972394, 10: 1.0
 };
 

@@ -9,3 +9,4 @@ export {
 export { WORKER_URL, PROLIFIC, CONTACT } from './config';
 export { MEASURES, MEASURE_ORDER, NAMES, UTILITY_COPY, SCALE_COPY, WORTH_RATIO, MEASURE_CHECK_PROMPT, MEASURE_CHECK_WRONG, type MeasureId, type MeasureCopy } from './content/measures';
 export { lsSpread, inequalityWord, spreadOfCounts, SPREAD_EPS, type InequalityWord } from './content/inequality';
+export { plusOneWorth, worthLabels, WORTH_STRIP_COPY, type UtilityCurve } from './content/worth';

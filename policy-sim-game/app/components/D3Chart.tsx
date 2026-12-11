@@ -54,6 +54,9 @@ interface D3ChartProps {
   ghostHistogramData?: HistogramEntry[] | null;
   /** Alternate shaded column bands behind the faces (off on the desk's graph paper). */
   bands?: boolean;
+  /** Levels 3/4: shade each column (0–1 per LS 0–10) in the chart colour, darker where a +1
+   * counts more. Overrides `bands`; a policy's blue/amber highlight still wins. */
+  bandWeights?: number[] | null;
   /** Where marker names go: 'top' (default: above the plot) or 'axis' (tags under the
    * x-axis, so they never clash with the columns or the preview counts). */
   markerLabels?: 'top' | 'axis';
@@ -124,7 +127,7 @@ function calcFaceSize(bw: number, cols: number) {
 export default function D3Chart({
   plotType, chartData, histogramData, xAxisType, yAxisType, color,
   markers, yAxisMax = 80, visualStyle = 'faces', faceCols = 2,
-  activePolicyRules = null, theme = 'light', hoverTrackId, ghostHistogramData = null, bands = true, markerLabels = 'top',
+  activePolicyRules = null, theme = 'light', hoverTrackId, ghostHistogramData = null, bands = true, bandWeights = null, markerLabels = 'top',
   perBlock, highlightFloor = false, countLabels = false, tooltip: showTooltip = true,
 }: D3ChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -163,6 +166,7 @@ export default function D3Chart({
   }, [chartId]);
 
   const markersJson = JSON.stringify(markers);
+  const bandsJson = JSON.stringify(bandWeights);
   const rulesJson   = JSON.stringify(activePolicyRules);
   const ghostJson   = JSON.stringify(ghostHistogramData);
 
@@ -289,6 +293,10 @@ export default function D3Chart({
             if (net > 0) return 'rgba(59, 130, 246, 0.22)';
             if (net < 0) return 'rgba(245, 158, 11, 0.22)';
             return 'rgba(212,212,216,0.3)';
+          }
+          if (bandWeights) {
+            const c = d3.color(color ?? '#3f3f46');
+            if (c) { c.opacity = 0.04 + 0.22 * (bandWeights[d] ?? 0); return c.toString(); }
           }
           if (!bands) return 'transparent';
           return d % 2 === 0 ? (theme === 'dark' ? 'rgba(255,255,255,0.04)' : '#f4f4f5') : 'transparent';
@@ -928,7 +936,7 @@ export default function D3Chart({
         .attr('cy', (d: any) => yScale(d.y))
         .attr('r', 5).style('fill', baseColor).style('opacity', 0.7);
     }
-  }, [plotType, chartData, histogramData, xAxisType, yAxisType, color, markersJson, rulesJson, ghostJson, bands, markerLabels, visualStyle, dims, faceCols, theme, perBlock, highlightFloor, countLabels, showTooltip]);
+  }, [plotType, chartData, histogramData, xAxisType, yAxisType, color, markersJson, rulesJson, ghostJson, bands, bandsJson, markerLabels, visualStyle, dims, faceCols, theme, perBlock, highlightFloor, countLabels, showTooltip]);
 
   return <div ref={containerRef} className="w-full h-full relative"><svg ref={svgRef} /></div>;
 }
