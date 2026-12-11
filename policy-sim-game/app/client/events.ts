@@ -602,7 +602,19 @@ export type TelemetryEvent =
   // ---- Final Debrief ----
   | {
       event: "final_debrief_opened";
-      payload: { dwell_ms?: never };
+      payload: {
+        /** What each term's page showed: the country as left, its own score vs target, and its
+         *  score on every measure (keys are ElectionCycle names). */
+        terms?: {
+          term: number; measure: string; won: boolean; approval: number; target: number;
+          scores: Record<string, number>; average: number; worst_off: number; inequality_sd: number; inequality: string;
+        }[];
+        start_scores?: Record<string, number>;
+        /** The term numbers (1–4) each measure rates best; ties share. */
+        rated_best?: Record<string, number[]>;
+        /** How many different countries the four measures rate best (1–4). */
+        countries_rated_best?: number;
+      };
     }
   | {
       /** Final debrief: moved to another page (v2, Dec 2026: 1–4 = the terms, 5 = all four), with
@@ -616,7 +628,12 @@ export type TelemetryEvent =
     }
   | {
       event: "final_debrief_closed";
-      payload: { dwell_ms: number };
+      payload: {
+        dwell_ms: number;
+        /** Total ms on each page: term1–term4 and all (a page visited twice adds up). */
+        page_ms?: Record<string, number>;
+        pages_seen?: number;
+      };
     };
 
 // Note: Layer 0 (raw) and Layer 1 (derived) events are NOT part of this union.

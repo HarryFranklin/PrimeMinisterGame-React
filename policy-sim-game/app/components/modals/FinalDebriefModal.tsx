@@ -24,9 +24,11 @@ import { MEASURE_CYCLES as CYCLES, verdictOf, type Verdict } from '../../utils/s
 //         other three measures judge it.
 //   5   · all four side by side (no start outline), each tagged with the measures that
 //         rate it best; the scale; the closing line; "Leave office".
-// Telemetry: final_debrief_opened; final_debrief_page_changed (page 1–5, the page left
-// and the time on it); final_debrief_closed (marks the participant as completed on the
-// server); final_debrief_celebrate_clicked.
+// Telemetry: final_debrief_opened (what the report showed: each term's country and scores,
+// and which term each measure rates best); final_debrief_page_changed (page 1–5, the page
+// left and the time on it); final_debrief_closed (marks the participant as completed on the
+// server; with the total time on each page and how many pages were seen);
+// final_debrief_celebrate_clicked.
 // ============================================================================
 
 const CONFETTI_COLORS = [...Object.values(CYCLE_COLORS), '#f59e0b'];
@@ -160,10 +162,12 @@ export default function FinalDebriefModal() {
   const [finished, setFinished] = useState(false);
   const [page, setPage] = useState(0); // 0–3: the terms; 4: all four
   const pageStarted = useRef(0);
+  /** Total time on each page (a page visited twice adds up), for final_debrief_closed. */
+  const pageMs = useRef<number[]>([]);
+  const seen = useRef<Set<number>>(new Set([0]));
   const dwell = useDwellTimer();
 
   useEffect(() => {
-    track('final_debrief_opened', {});
     dwell.start();
     pageStarted.current = Date.now();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -205,18 +209,59 @@ export default function FinalDebriefModal() {
 
   const name = (c: ElectionCycle) => FRAMEWORK_RULES[c].targetMetricName;
 
+  // What the report showed this player, logged once on opening, so it can be linked to their
+  // answers afterwards: each term's country (won or lost, its own score vs target, its score on
+  // every measure, average / worst-off / inequality), and which term each measure rates best.
+  useEffect(() => {
+    const r3 = (x: number) => Math.round(x * 1000) / 1000;
+    const byName = (rec: Record<ElectionCycle, number>) => Object.fromEntries(CYCLES.map((c) => [ElectionCycle[c], r3(rec[c])]));
+    track('final_debrief_opened', {
+      terms: runs.map((r, i) => ({
+        term: i + 1,
+        measure: ElectionCycle[r.cycle],
+        won: r.approvalRating >= 51,
+        approval: r3(r.approvalRating),
+        target: r3(r.targetScore),
+        scores: byName(table.byRun[i]),
+        average: r3(charts.stats[i].avg),
+        worst_off: r3(charts.stats[i].min),
+        inequality_sd: r3(charts.stats[i].sd),
+        inequality: inequalityWord(charts.stats[i].sd),
+      })),
+      start_scores: byName(table.start),
+      rated_best: Object.fromEntries(CYCLES.map((c) => [ElectionCycle[c], table.picks[c].map((i) => i + 1)])),
+      countries_rated_best: table.winners,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Adds the time since the last page change to the page being left. */
+  const notePageTime = () => {
+    const now = Date.now();
+    const ms = now - pageStarted.current;
+    pageMs.current[page] = (pageMs.current[page] ?? 0) + ms;
+    pageStarted.current = now;
+    return ms;
+  };
+
   const goPage = (next: number) => {
     if (next === page) return;
-    const now = Date.now();
-    track('final_debrief_page_changed', { page: next + 1, from: page + 1, dwell_ms: now - pageStarted.current });
-    pageStarted.current = now;
+    const ms = notePageTime();
+    track('final_debrief_page_changed', { page: next + 1, from: page + 1, dwell_ms: ms });
+    seen.current.add(next);
     setPage(next);
   };
 
   const handleFinish = () => {
     if (finished) return;
     // This event is what marks the participant as completed on the server.
-    track('final_debrief_closed', { dwell_ms: dwell.stop() });
+    notePageTime();
+    const pageKey = (i: number) => (i < last ? `term${i + 1}` : 'all');
+    track('final_debrief_closed', {
+      dwell_ms: dwell.stop(),
+      page_ms: Object.fromEntries(Array.from({ length: last + 1 }, (_, i) => [pageKey(i), pageMs.current[i] ?? 0])),
+      pages_seen: seen.current.size,
+    });
     setFinished(true);
     // Short pause so the player sees the confirmation, then the "Game complete!"
     // screen (which leads on to the final questions).

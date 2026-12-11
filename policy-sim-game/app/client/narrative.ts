@@ -326,13 +326,23 @@ export function formatLine(
 
     // ---- Final debrief / postgame ----
     case "final_debrief_opened":
-      return { ts: e.ts, text: "Final Debrief Opened", minor: false };
+      return {
+        ts: e.ts,
+        text: p.rated_best
+          ? `Final Debrief Opened — rated best: ${Object.entries(p.rated_best as Record<string, number[]>).map(([m, t]) => `${m} → Term ${t.join('/')}`).join(', ')}`
+          : "Final Debrief Opened",
+        minor: false,
+      };
     case "final_debrief_celebrate_clicked":
       return { ts: e.ts, text: "Clicked Celebrate (Final Debrief)", minor };
     case "final_debrief_page_changed":
       return { ts: e.ts, text: `Final Debrief: ${p.page === 5 ? 'All four' : `Term ${p.page}`} (left page ${p.from} after ${fmtDur(p.dwell_ms)})`, minor: false };
     case "final_debrief_closed":
-      return { ts: e.ts, text: `Final Debrief Closed (${fmtDur(p.dwell_ms)})`, minor: false };
+      return {
+        ts: e.ts,
+        text: `Final Debrief Closed (${fmtDur(p.dwell_ms)}${p.page_ms ? `; ${Object.entries(p.page_ms as Record<string, number>).map(([k, ms]) => `${k} ${fmtDur(ms)}`).join(', ')}` : ''})`,
+        minor: false,
+      };
 
     // ---- Level lifecycle ----
     case "level_completed":
