@@ -173,6 +173,12 @@ export function formatLine(
       return { ts: e.ts, text: "Welcome Modal Skipped Typing", minor };
     case "intro_proceeded":
       return { ts: e.ts, text: `Welcome Modal Proceeded (${fmtDur(p.dwell_ms)})`, minor };
+    
+    // ---- Desk tour ----
+    case "tour_step_viewed":
+      return { ts: e.ts, text: `Desk Tour Step ${p.step}/${p.steps} (${p.step_id})`, minor: true };
+    case "tour_finished":
+      return { ts: e.ts, text: `Desk Tour ${p.completed ? "Completed" : `Skipped at Step ${p.last_step}`} (${fmtDur(p.total_ms)})`, minor: false };
 
     // ---- Level select ----
     case "level_select_viewed":

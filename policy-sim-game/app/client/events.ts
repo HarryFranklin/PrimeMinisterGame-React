@@ -230,6 +230,8 @@ export type TelemetryEvent =
         target_score?: number; max_score?: number; win_scalar?: number;
       };
     }
+  | { event: "tour_step_viewed"; payload: { step: number; step_id: string; steps: number } }
+  | { event: "tour_finished"; payload: { completed: boolean; last_step: number; steps: number; total_ms: number } }
   | {
       event: "policy_options_presented";
       payload: { turn: number; level_id: string; options: string[] };

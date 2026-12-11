@@ -231,7 +231,12 @@ function GameApp() {
 
           <AnimatePresence mode="wait">
             {game.gamePhase !== GamePhase.Playing && game.gamePhase !== GamePhase.LevelSelect && game.gamePhase !== GamePhase.Setup && game.gamePhase !== GamePhase.LifeSatisfaction && game.gamePhase !== GamePhase.Title && game.gamePhase !== GamePhase.GameComplete && (
-              <ModalOverlay exitDelay={1.0}>
+              // Leaving a briefing, the desk starts to show while the memo is still sliding off,
+              // so there is no empty dark pause between the two (Dec 2026).
+              <ModalOverlay
+                exitDelay={game.gamePhase === GamePhase.Briefing ? 0.3 : 1.0}
+                exitDuration={game.gamePhase === GamePhase.Briefing ? 0.75 : 0.625}
+              >
                 {/* propagate: when the whole overlay leaves, the document inside still
                     plays its exit (briefings slide off to the right). */}
                 <AnimatePresence mode="wait" propagate>

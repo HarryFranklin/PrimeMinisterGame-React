@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useGame } from "../../context/GameStateContext";
 import { FRAMEWORK_RULES } from "../../utils/frameworkRules";
-import { ElectionCycle, Policy } from "../../utils/types";
+import { ElectionCycle, GamePhase, Policy } from "../../utils/types";
 import { availablePolicies } from "../../data/policies";
 import { PM_PROFILES } from "../../utils/pmProfiles";
 import { useDashboardHistograms } from "../../hooks/useDashboardHistograms";
@@ -14,6 +14,7 @@ import InTray from "../desk/InTray";
 import BillPaper, { SIGN_SEQUENCE_MS, BillSheet, BILL_PAPER_CLASS } from "../desk/BillPaper";
 import { useCarriedBill, useHoldToDrag, BillEnter } from "../desk/billDrag";
 import DayCalendar from "../desk/DayCalendar";
+import DeskTour, { tourSeen } from "../desk/DeskTour";
 import { PM_TONES, termStatus, directionsFromChange, overallByBin } from "../desk/deskTheme";
 import { track, startTimer, stopTimer } from "../../client/telemetry";
 import { useTooltipTelemetry } from "../../client/hooks";
@@ -39,8 +40,11 @@ export default function DashboardTab() {
     turnApprovalRating: approvalRating, isAgendaUnlocked, yAxisMax, isEnacting,
     population, previewPopulation, isParliamentDissolved, history, handleFaceElectorate,
     lastTurnSummary, clearLastTurnSummary, TURNS_PER_CYCLE, termPollError, approvalForScore, cycleAttempts,
-    cycleTargetScore,
+    cycleTargetScore, gamePhase,
   } = useGame();
+
+  // First-morning tour: Level 1, first attempt, turn 1, once per browser (decided once, on mount).
+  const [tourWanted] = useState(() => !tourSeen());
 
   const rule = FRAMEWORK_RULES[currentCycle];
   const tone = PM_TONES[currentCycle];
@@ -316,6 +320,7 @@ export default function DashboardTab() {
 
   return (
     <div className="desk-wood -m-4 h-[calc(100%+2rem)] flex flex-col relative overflow-hidden">
+      <DeskTour active={tourWanted && gamePhase === GamePhase.Playing && currentCycle === ElectionCycle.Benthamite && cycleAttempts === 1 && currentTurn === 1} />
       <DeskTopBar
         cycle={currentCycle}
         turn={currentTurn}
@@ -370,7 +375,7 @@ export default function DashboardTab() {
             </div>
 
             {/* Right flap: the bill, the Deputy PM's note, or the term's bills */}
-            <div ref={folderRef} className="relative min-h-0 min-w-0">
+            <div ref={folderRef} data-tour="folder" className="relative min-h-0 min-w-0">
               {/* A bill carried from the in-tray is over the folder: drop it here */}
               {carried?.over === "folder" && (
                 <div className="pointer-events-none absolute inset-0 z-20 rounded-sm shadow-[inset_0_0_0_3px_rgba(92,66,20,.55)] bg-[rgba(255,248,230,.18)]" />
@@ -438,7 +443,7 @@ export default function DashboardTab() {
         </div>
 
         {/* The in-tray */}
-        <div ref={trayRef} className="w-[clamp(200px,18vw,270px)] shrink-0 min-h-0">
+        <div ref={trayRef} data-tour="tray" className="w-[clamp(200px,18vw,270px)] shrink-0 min-h-0">
           {isParliamentDissolved ? (
             <div className="h-full flex flex-col gap-3">
               <span className="text-[10px] font-extrabold tracking-[.14em] uppercase text-[#f5e9d6]">In-tray · empty</span>

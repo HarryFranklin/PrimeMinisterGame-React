@@ -109,7 +109,8 @@ export default function DeskTopBar({
       <div className="absolute inset-[5px] border-[1.5px] border-dashed border-[rgba(214,178,94,.35)] rounded-md pointer-events-none" />
 
       {/* Brass nameplate: the office, the same for every PM */}
-      <div className="h-14 px-5 rounded-md shrink-0 flex flex-col items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,.6)] bg-[linear-gradient(180deg,#e9cf86,#b8923f_55%,#8f6c25)]">
+      <div className="h-14 px-5 rounded-md shrink-0 flex flex-col items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,.6)] bg-[linear-gradient(180deg,#e9cf86,#b8923f_55%,#8f6c25)]" data-tour="nameplate"
+      >
         <span className="font-display font-black text-[clamp(14px,1.35vw,19px)] tracking-[.1em] text-[#3b2a0c] whitespace-nowrap">{name}</span>
         <span className="text-[10px] font-extrabold tracking-[.2em] uppercase text-[#5c4214]">“{profile?.slogan}”</span>
       </div>
@@ -119,6 +120,7 @@ export default function DeskTopBar({
         type="button"
         onClick={toggleObjective}
         aria-expanded={objectiveOpen}
+        data-tour="objective"
         className="h-14 w-[74px] -ml-2 shrink-0 rounded-md border-2 border-[#b8923f] flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors hover:bg-[#b8923f]/20"
         style={{ backgroundColor: objectiveOpen ? 'rgba(184,146,63,.28)' : 'transparent' }}
       >
@@ -128,7 +130,7 @@ export default function DeskTopBar({
 
       {/* What you're judged on, and how it's going */}
       {/* (room kept on the right for the day's stamp) */}
-      <div className="relative flex flex-col gap-1 min-w-0 pr-[112px]">
+      <div className="relative flex flex-col gap-1 min-w-0 pr-[112px]" data-tour="judged">
         <span className="text-[10px] font-extrabold tracking-[.14em] uppercase truncate" style={{ color: tone.light }}>Judged on · {abbr}</span>
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="text-[15px] font-extrabold truncate">{rule.targetMetricName}</span>
@@ -167,7 +169,7 @@ export default function DeskTopBar({
       </div>
 
       {/* Polls: a range around the real approval, never the exact number */}
-      <div className="flex flex-col gap-[3px] shrink-0 ml-auto w-[clamp(230px,19vw,300px)]">
+      <div className="flex flex-col gap-[3px] shrink-0 ml-auto w-[clamp(230px,19vw,300px)]" data-tour="polls">
         <div className="flex justify-between items-baseline gap-3">
           <span className="text-[10px] font-extrabold tracking-[.14em] uppercase" style={{ color: tone.light }}>Polls</span>
           <span className="text-[12px] font-black whitespace-nowrap" style={{ color: POLL_STATUS_COLOURS[poll.status].onDark }}>{poll.status}</span>
@@ -192,7 +194,7 @@ export default function DeskTopBar({
       </div>
 
       {/* Countdown to the vote */}
-      <div className="flex flex-col gap-1.5 shrink-0">
+      <div className="flex flex-col gap-1.5 shrink-0" data-tour="countdown">
         <span className="text-[10px] font-extrabold tracking-[.14em] uppercase" style={{ color: tone.light }}>
           {isDissolved ? 'Polling day' : `Turn ${turn} of ${turnsPerCycle}`}
         </span>
@@ -221,6 +223,7 @@ export default function DeskTopBar({
         type="button"
         onClick={onContinue}
         disabled={!enabled}
+        data-tour="sign"
         className={`h-[54px] px-[22px] rounded-lg font-black text-[15px] tracking-[.08em] uppercase flex flex-col items-center justify-center gap-px shrink-0 transition-colors ${
           enabled ? 'cursor-pointer' : 'cursor-not-allowed'
         } ${continueState === 'busy' ? 'animate-pulse' : ''}`}

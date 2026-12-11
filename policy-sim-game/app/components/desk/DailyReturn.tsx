@@ -196,7 +196,7 @@ export default function DailyReturn({
         />
       )}
 
-      <div ref={stripsRef} className="flex-1 min-h-0 overflow-hidden flex flex-col pt-1">
+      <div ref={stripsRef} className="flex-1 min-h-0 overflow-hidden flex flex-col pt-1" data-tour="moves">
         {activeRules ? (
           <PolicyStrips rules={activeRules} padX={CHART_PAD} density={density} />
         ) : (

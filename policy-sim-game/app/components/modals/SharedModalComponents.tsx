@@ -131,13 +131,15 @@ interface InteractiveDPMEmailProps {
   onOpen?: () => void;
 }
 
-export const ModalOverlay = ({ children, exitDelay = 0 }: { children: React.ReactNode; exitDelay?: number }) => (
+/** The dark, blurred layer behind every modal. The blur is animated with the fade (not left
+ * to the class), so it eases away instead of snapping off at the end. */
+export const ModalOverlay = ({ children, exitDelay = 0, exitDuration = 0.625 }: { children: React.ReactNode; exitDelay?: number; exitDuration?: number }) => (
   <motion.div
     key="overlay"
-    initial={{ opacity: 0 }}
-    animate={{ opacity: 1 }}
-    exit={{ opacity: 0, transition: { duration: 0.625, delay: exitDelay } }}
-    className="fixed inset-0 z-[60] flex items-center justify-center bg-zinc-900/80 backdrop-blur-md p-2 md:p-4"
+    initial={{ opacity: 0, backdropFilter: 'blur(0px)' }}
+    animate={{ opacity: 1, backdropFilter: 'blur(12px)' }}
+    exit={{ opacity: 0, backdropFilter: 'blur(0px)', transition: { duration: exitDuration, delay: exitDelay, ease: 'easeInOut' } }}
+    className="fixed inset-0 z-[60] flex items-center justify-center bg-zinc-900/80 p-2 md:p-4"
   >
     {children}
   </motion.div>
