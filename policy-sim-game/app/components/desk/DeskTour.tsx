@@ -13,7 +13,8 @@ import { track } from '../../client/telemetry';
  *   A · the desk before any bill is open, ending with "pull a bill out" (the desk is
  *       usable for that step only);
  *   B · once the player has pulled their first bill: what each part now shows, the
- *       "Compare with today" box, signing, and a reminder to compare bills first.
+ *       "Compare with today" box (the player ticks it themselves to carry on), signing,
+ *       and a reminder to compare bills first.
  * Skipping in part A skips both. Steps point at real parts of the desk by selector
  * (data-tour="…" or an existing data-telemetry-id), so the tour follows the layout.
  * Telemetry: tour_step_viewed (each step) and tour_finished (completed or skipped,
@@ -38,8 +39,11 @@ interface Step {
   targets: string[];
   title: string;
   body: string;
-  /** The tour waits here until the player pulls a bill out (the desk stays usable). */
-  waitForBill?: boolean;
+  /** Shown instead of `body` once the player has done what the step asks. */
+  doneBody?: string;
+  /** The tour waits here until the player opens a bill, or ticks "Compare with today".
+   *  The desk stays usable on these steps. */
+  waitFor?: 'bill' | 'compare';
 }
 
 const T = (id: string) => `[data-tour="${id}"]`;
@@ -72,7 +76,7 @@ const PART_A: Step[] = [
     body: 'Your bills wait here. The strip on each shows who it helps (blue) and who it hurts (striped orange), from 0 on the left to 10 on the right.',
   },
   {
-    id: 'pull', targets: [T('tray')], waitForBill: true,
+    id: 'pull', targets: [T('tray')], waitFor: 'bill',
     title: 'Open a bill',
     body: 'Click a bill, or drag it onto the desk, to open it. Nothing happens until you sign.',
   },
@@ -90,9 +94,10 @@ const PART_B: Step[] = [
     body: 'The chart now plays out what would happen if you signed it: watch people move to their new scores.',
   },
   {
-    id: 'compare', targets: [T('compare')],
+    id: 'compare', targets: [T('compare'), CHART], waitFor: 'compare',
     title: 'Compare with today',
-    body: 'Tick this to hold the picture still. Dashed faces show where people would arrive. Faded faces show where they would leave from.',
+    body: 'Tick “Compare with today” to hold the picture still and see it side by side with today.',
+    doneBody: 'Dashed faces show where people would arrive. Faded faces show where they would leave from. Untick it to watch the bill play out again: use whichever helps.',
   },
   {
     id: 'moves', targets: [T('moves')],
@@ -166,11 +171,18 @@ function placeCard(rects: Rect[], cardH: number): { left: number; top: number } 
 
 const ALL = [...PART_A, ...PART_B];
 
-export default function DeskTour({ active, billOpen, delayMs = 1300 }: { active: boolean; billOpen: boolean; delayMs?: number }) {
+export default function DeskTour({ active, billOpen, compareToggles, delayMs = 1300 }: {
+  active: boolean;
+  billOpen: boolean;
+  /** How many times "Compare with today" has been toggled (counted by the desk). */
+  compareToggles: number;
+  delayMs?: number;
+}) {
   const [open, setOpen] = useState(false);
   const [i, setI] = useState(0); // index into ALL
   const [rects, setRects] = useState<Rect[]>([]);
   const [cardH, setCardH] = useState(200);
+  const [togglesAtStep, setTogglesAtStep] = useState(0);
   const cardRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const started = useRef(0);
@@ -188,7 +200,10 @@ export default function DeskTour({ active, billOpen, delayMs = 1300 }: { active:
 
   const step = ALL[i];
   const inB = i >= PART_A.length;
-  const waiting = !!step.waitForBill;
+  const waiting = step.waitFor === 'bill';
+  const compareStep = step.waitFor === 'compare';
+  const compareDone = compareStep && compareToggles > togglesAtStep;
+  const passThrough = waiting || compareStep; // the desk stays usable on these steps
 
   // Part B starts once the first bill has been pulled out and has landed.
   useEffect(() => {
@@ -203,11 +218,12 @@ export default function DeskTour({ active, billOpen, delayMs = 1300 }: { active:
     if (cardRef.current) setCardH(cardRef.current.offsetHeight);
   }, [open, i]);
 
-  // Measure on the next frame, once the step's layout has painted.
+  // Measure on the next frame, once the step's layout has painted (and again when the
+  // note's text changes, as it does once the box has been ticked).
   useEffect(() => {
     const r = requestAnimationFrame(measure);
     return () => cancelAnimationFrame(r);
-  }, [measure]);
+  }, [measure, compareDone]);
   useEffect(() => {
     if (!open) return;
     window.addEventListener('resize', measure);
@@ -230,8 +246,9 @@ export default function DeskTour({ active, billOpen, delayMs = 1300 }: { active:
   };
 
   const go = (d: number) => {
-    if (i + d >= ALL.length) finish(true);
-    else setI(Math.max(inB ? PART_A.length : 0, i + d)); // Back never leaves part B
+    if (i + d >= ALL.length) { finish(true); return; }
+    setTogglesAtStep(compareToggles); // a step that waits for the box counts from here
+    setI(Math.max(inB ? PART_A.length : 0, i + d)); // Back never leaves part B
   };
 
   const pos = typeof window !== 'undefined' ? placeCard(rects, cardH) : { left: 0, top: 0 };
@@ -245,17 +262,17 @@ export default function DeskTour({ active, billOpen, delayMs = 1300 }: { active:
       {open && (
         <motion.div
           key="desk-tour"
-          className={`fixed inset-0 z-[80] ${waiting ? 'pointer-events-none' : ''}`}
+          className={`fixed inset-0 z-[80] ${passThrough ? 'pointer-events-none' : ''}`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.35 }}
           role="dialog"
-          aria-modal={!waiting}
+          aria-modal={!passThrough}
           aria-labelledby="desk-tour-title"
         >
           {/* The dimmed desk, with a hole over each lit part. Clicks on the desk are blocked,
-              except on the "open a bill" step. */}
+              except on the steps that ask the player to do something. */}
           <svg className="absolute inset-0 w-full h-full" aria-hidden="true">
             <defs>
               <mask id="desk-tour-mask">
@@ -266,7 +283,7 @@ export default function DeskTour({ active, billOpen, delayMs = 1300 }: { active:
                 ))}
               </mask>
             </defs>
-            <rect x="0" y="0" width="100%" height="100%" fill={waiting ? 'rgba(12,8,4,.45)' : 'rgba(12,8,4,.68)'} mask="url(#desk-tour-mask)" />
+            <rect x="0" y="0" width="100%" height="100%" fill={passThrough ? 'rgba(12,8,4,.45)' : 'rgba(12,8,4,.68)'} mask="url(#desk-tour-mask)" />
             {rects.map((r, k) => (
               <motion.rect key={k} rx={10} fill="none" stroke="#fbbf24" strokeWidth={3} initial={false}
                 animate={{ x: r.x, y: r.y, width: r.w, height: r.h }} transition={{ duration: 0.4, ease: [0.2, 0.8, 0.25, 1] }} />
@@ -286,7 +303,7 @@ export default function DeskTour({ active, billOpen, delayMs = 1300 }: { active:
               {inB ? 'Your first bill' : 'First morning'} · {n} of {of}
             </span>
             <span id="desk-tour-title" className="font-display font-black text-[22px] leading-tight">{step.title}</span>
-            <p className="m-0 text-[15px] leading-snug">{step.body}</p>
+            <p className="m-0 text-[15px] leading-snug">{compareDone && step.doneBody ? step.doneBody : step.body}</p>
             <div className="mt-2 flex items-center gap-2 min-h-[40px]">
               {!firstOfPart && !waiting && (
                 <button type="button" onClick={() => go(-1)}
@@ -294,13 +311,14 @@ export default function DeskTour({ active, billOpen, delayMs = 1300 }: { active:
                   ◂ Back
                 </button>
               )}
-              {!waiting && (
+              {!waiting && (!compareStep || compareDone) && (
                 <button ref={nextRef} type="button" onClick={() => go(1)}
                   className="min-h-[40px] px-4 rounded-[3px] bg-[#2a1f0e] text-[#f5e9d6] text-[13px] font-extrabold cursor-pointer">
                   {i === 0 ? 'Show me ▸' : last ? 'Got it ▸' : 'Next ▸'}
                 </button>
               )}
               {waiting && <span className="text-[13px] font-bold text-[#b45309]">Waiting for you to open a bill…</span>}
+              {compareStep && !compareDone && <span className="text-[13px] font-bold text-[#b45309]">Tick the box to carry on…</span>}
               {!last && (
                 <button type="button" onClick={() => finish(false)}
                   className="ml-auto text-[12px] font-bold underline text-stone-600 cursor-pointer">

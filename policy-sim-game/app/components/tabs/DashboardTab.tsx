@@ -46,6 +46,9 @@ export default function DashboardTab() {
   // First-morning tour: Level 1, first attempt, turn 1, once per browser (decided once, on mount).
   const [tourWanted] = useState(() => !tourSeen());
 
+  // Counted for the tour's "Compare with today" step, which waits for the player to tick it.
+  const [compareToggles, setCompareToggles] = useState(0);
+
   const rule = FRAMEWORK_RULES[currentCycle];
   const tone = PM_TONES[currentCycle];
   const profile = PM_PROFILES.find((p) => p.cycle === currentCycle);
@@ -323,6 +326,7 @@ export default function DashboardTab() {
       <DeskTour
         active={tourWanted && gamePhase === GamePhase.Playing && currentCycle === ElectionCycle.Benthamite && cycleAttempts === 1 && currentTurn === 1}
         billOpen={!!billOpen}
+        compareToggles={compareToggles}
       />
       <DeskTopBar
         cycle={currentCycle}
@@ -367,6 +371,7 @@ export default function DashboardTab() {
                 compare={compareWithToday}
                 onCompareChange={(on) => {
                   setCompareWithToday(on);
+                  setCompareToggles((n) => n + 1);
                   if (selectedPolicy) track("preview_compare_toggled", { on, policy_id: selectedPolicy.id, turn: currentTurn });
                 }}
                 emptyHint={
