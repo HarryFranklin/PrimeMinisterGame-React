@@ -113,7 +113,7 @@ const TEXT = {
   allDek: (k: number) => `The same starting country, four ideas of success. ${k === 4 ? 'Each measure rates a different country best.' : k === 1 ? 'All four measures rate the same country best.' : `The four measures split their vote between ${k} countries.`}`,
   ratedBy: 'Rated best by',
   ratedNone: 'No measure rates it best',
-  closing: 'None of the four is neutral. Which one a government should use is a question of values, not maths.',
+  ratedNote: 'Each measure scores all four countries you left behind. The tags show which country each one rates best: where they differ, they disagree about what a good society is.',
   back: '◂ Back',
   next: (n: number, last: boolean) => (last ? 'Next: all four ▸' : `Next: Term ${n} ▸`),
   pillAll: 'All four',
@@ -139,6 +139,9 @@ const stats = (pop: Respondent[]): SpreadStats & { sd: number } => {
 const fmt = (n: number) => n.toFixed(2);
 const fmtPct = (n: number) => (n.toFixed(1) === '100.0' ? '100' : n.toFixed(1));
 const SANS = { fontFamily: 'var(--font-geist-sans)' } as const;
+/** The term pages' big charts: blocks per row, and the most rows (so the unit stays small). */
+const BIG_PER_ROW = 4;
+const BIG_MAX_ROWS = 14;
 const BOX = { background: 'rgba(255,255,255,.45)', border: '1.5px solid rgba(28,25,23,.2)' } as const;
 
 function Stamp({ won }: { won: boolean }) {
@@ -187,9 +190,13 @@ export default function FinalDebriefModal() {
   const charts = useMemo(() => {
     const start = counts(baseline);
     const ends = runs.map((r) => counts(r.finalPopulation));
-    const unit = blockUnit(Math.max(1, ...start, ...ends.flat()));
+    const all = [start, ...ends].flat();
+    const unit = blockUnit(Math.max(1, ...all));
+    // The term pages' big charts: four blocks a row, so each block stands for fewer people.
+    const bigUnit = blockUnit(Math.max(1, ...all), BIG_PER_ROW, BIG_MAX_ROWS);
     return {
-      start, ends, unit, rows: blockRows([start, ...ends].flat(), unit),
+      start, ends, unit, rows: blockRows(all, unit),
+      bigUnit, bigRows: blockRows(all, bigUnit, BIG_PER_ROW),
       startStats: stats(baseline), stats: runs.map((r) => stats(r.finalPopulation)),
     };
   }, [runs, baseline]);
@@ -244,11 +251,11 @@ export default function FinalDebriefModal() {
     const won = run.approvalRating >= 51;
     const s0 = charts.startStats, s1 = charts.stats[i];
     const met = run.finalScore >= run.targetScore;
-    const chip = (label: string, a: string, b: string, note: string) => (
+    const chip = (label: string, a: string, b: string, note: string, noteColor?: string) => (
       <div className="flex-1 rounded-md px-3 py-2.5" style={BOX}>
         <div className="paper-cap text-[10px] text-stone-500">{label}</div>
         <div className="font-display font-black text-[24px] leading-tight mt-1 tabular-nums">{a} <span className="text-stone-400">→</span> {b}</div>
-        <div className="text-[12px] text-stone-600 mt-0.5" style={SANS}>{note}</div>
+        <div className={`text-[12px] mt-0.5 ${noteColor ? 'font-bold' : 'text-stone-600'}`} style={{ ...SANS, color: noteColor }}>{note}</div>
       </div>
     );
     return (
@@ -271,13 +278,13 @@ export default function FinalDebriefModal() {
                 <span className="text-[12px] text-stone-600" style={SANS}>{TEXT.ghost}</span>
               </div>
               <div className="mt-2">
-                <BlockHistogram counts={charts.ends[i]} ghost={charts.start} unit={charts.unit} stats={s1}
-                  block={18} spread={false} lines={false} rows={charts.rows} axisTitle />
+                <BlockHistogram counts={charts.ends[i]} ghost={charts.start} unit={charts.bigUnit} stats={s1}
+                  block={12} perRow={BIG_PER_ROW} spread={false} lines={false} rows={charts.bigRows} axisTitle />
               </div>
             </div>
             <div className="flex gap-2.5">
-              {chip(TEXT.average, s0.avg.toFixed(2), s1.avg.toFixed(2), TEXT.counts(name(ElectionCycle.Benthamite)))}
-              {chip(TEXT.worstOff, s0.min.toFixed(1), s1.min.toFixed(1), TEXT.counts(name(ElectionCycle.Rawlsian)))}
+              {chip(TEXT.average, s0.avg.toFixed(2), s1.avg.toFixed(2), TEXT.counts(name(ElectionCycle.Benthamite)), CYCLE_COLORS[ElectionCycle.Benthamite])}
+              {chip(TEXT.worstOff, s0.min.toFixed(1), s1.min.toFixed(1), TEXT.counts(name(ElectionCycle.Rawlsian)), CYCLE_COLORS[ElectionCycle.Rawlsian])}
               {chip(TEXT.inequality, inequalityWord(s0.sd), inequalityWord(s1.sd), TEXT.spreadNote)}
             </div>
           </div>
@@ -384,7 +391,7 @@ export default function FinalDebriefModal() {
 
       <div className="grid gap-8 items-center mt-auto" style={{ gridTemplateColumns: '1fr 1fr' }}>
         <MeasureScale />
-        <p className="m-0 font-display text-[20px] italic leading-snug">{TEXT.closing}</p>
+        <p className="m-0 text-[14px] text-stone-600 leading-snug" style={SANS}>{TEXT.ratedNote}</p>
       </div>
 
       <div className="flex justify-between items-center gap-3">

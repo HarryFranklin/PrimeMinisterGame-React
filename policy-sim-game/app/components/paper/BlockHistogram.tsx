@@ -10,14 +10,15 @@ const S = 10; // block size (px)
 const GAP = 1.5;
 const blocksFor = (count: number, unit: number) => (count > 0 ? Math.max(1, Math.round(count / unit)) : 0);
 
-/** One citizen in this many per block, for a set of charts drawn to the same scale. */
-export function blockUnit(maxCount: number) {
-  return UNITS.find((u) => Math.ceil(blocksFor(maxCount, u) / 2) <= MAX_ROWS) ?? UNITS[UNITS.length - 1];
+/** One citizen in this many per block, for a set of charts drawn to the same scale.
+ *  `perRow` blocks side by side in a column (default 2), at most `maxRows` rows tall. */
+export function blockUnit(maxCount: number, perRow = 2, maxRows = MAX_ROWS) {
+  return UNITS.find((u) => Math.ceil(blocksFor(maxCount, u) / perRow) <= maxRows) ?? UNITS[UNITS.length - 1];
 }
 
 /** Rows of two needed for the tallest of these columns (for `rows`, so charts drawn together share a height). */
-export function blockRows(counts: number[], unit: number) {
-  return Math.max(1, ...counts.map((c) => Math.ceil(blocksFor(c, unit) / 2)));
+export function blockRows(counts: number[], unit: number, perRow = 2) {
+  return Math.max(1, ...counts.map((c) => Math.ceil(blocksFor(c, unit) / perRow)));
 }
 
 /** The game's block face: frown at 0–3, flat at 4–6, smile at 7–10. */
@@ -41,7 +42,7 @@ export interface SpreadStats { avg: number; min: number; max: number; q1: number
  * (dotted) and, in a strip above, the spread: lowest to highest, with the middle half thick.
  * `ghost` (the start of the term) is drawn as a dashed outline per column.
  */
-export default function BlockHistogram({ counts, ghost = null, unit, stats, marker = null, block = S, spread = true, rows: rowsTall, lines = true, axisTitle = true }: {
+export default function BlockHistogram({ counts, ghost = null, unit, stats, marker = null, block = S, spread = true, rows: rowsTall, lines = true, axisTitle = true, perRow = 2 }: {
   counts: number[]; ghost?: number[] | null; unit: number; stats: SpreadStats;
   /** An extra labelled line, e.g. the player's own score on the LS intro. */
   marker?: { value: number; label: string; color: string } | null;
@@ -55,6 +56,8 @@ export default function BlockHistogram({ counts, ghost = null, unit, stats, mark
   lines?: boolean | 'avg' | 'min';
   /** The "Life satisfaction (0–10)" title under the axis (off where the chart's heading says it). */
   axisTitle?: boolean;
+  /** Blocks side by side in each column (default 2; the final report's big charts use 4). */
+  perRow?: number;
 }) {
   const pitch = block + GAP;
   const big = block >= 16;
@@ -81,8 +84,8 @@ export default function BlockHistogram({ counts, ghost = null, unit, stats, mark
       <div className="relative grid grid-cols-11 gap-[2px] border-b-[1.5px] border-stone-900">
         {counts.map((c, ls) => {
           const n = blocksFor(c, unit);
-          const rows = Array.from({ length: Math.ceil(n / 2) }, (_, r) => (r * 2 + 2 <= n ? 2 : 1));
-          const g = ghost ? Math.ceil(blocksFor(ghost[ls], unit) / 2) : 0;
+          const rows = Array.from({ length: Math.ceil(n / perRow) }, (_, r) => Math.min(perRow, n - r * perRow));
+          const g = ghost ? Math.ceil(blocksFor(ghost[ls], unit) / perRow) : 0;
           return (
             <div key={ls} className="relative flex flex-col-reverse items-center" style={{ height: H, gap: GAP }}>
               {rows.map((k, r) => (
