@@ -320,7 +320,10 @@ export default function DashboardTab() {
 
   return (
     <div className="desk-wood -m-4 h-[calc(100%+2rem)] flex flex-col relative overflow-hidden">
-      <DeskTour active={tourWanted && gamePhase === GamePhase.Playing && currentCycle === ElectionCycle.Benthamite && cycleAttempts === 1 && currentTurn === 1} />
+      <DeskTour
+        active={tourWanted && gamePhase === GamePhase.Playing && currentCycle === ElectionCycle.Benthamite && cycleAttempts === 1 && currentTurn === 1}
+        billOpen={!!billOpen}
+      />
       <DeskTopBar
         cycle={currentCycle}
         turn={currentTurn}

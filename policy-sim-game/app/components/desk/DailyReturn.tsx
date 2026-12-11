@@ -133,7 +133,7 @@ export default function DailyReturn({
             chart doesn't jump down when a bill is opened */}
         <span className="font-display font-black text-[clamp(18px,1.7vw,24px)] leading-tight text-[#2a1f0e] min-w-0 whitespace-pre-line min-h-[2lh]">{title}</span>
         {previewing && (
-          <label className="shrink-0 flex items-center gap-1.5 text-[12px] font-bold text-stone-700 cursor-pointer select-none">
+            <label data-tour="compare" className="shrink-0 flex items-center gap-1.5 text-[12px] font-bold text-stone-700 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={compare}

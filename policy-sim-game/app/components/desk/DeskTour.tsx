@@ -8,9 +8,16 @@ import { track } from '../../client/telemetry';
 /**
  * The first-morning tour of the desk (Level 1, first attempt, turn 1, once per browser).
  * Everything is dimmed except the part being explained; a note beside it says what it is.
- * Steps point at real parts of the desk by selector (data-tour="…" or an existing
- * data-telemetry-id), so the tour follows the layout if it changes. Telemetry:
- * tour_step_viewed (each step) and tour_finished (completed or skipped, last step, time).
+ *
+ * Two parts:
+ *   A · the desk before any bill is open, ending with "pull a bill out" (the desk is
+ *       usable for that step only);
+ *   B · once the player has pulled their first bill: what each part now shows, the
+ *       "Compare with today" box, signing, and a reminder to compare bills first.
+ * Skipping in part A skips both. Steps point at real parts of the desk by selector
+ * (data-tour="…" or an existing data-telemetry-id), so the tour follows the layout.
+ * Telemetry: tour_step_viewed (each step) and tour_finished (completed or skipped,
+ * last step, time).
  */
 
 export const TOUR_KEY = 'pmg_desk_tour_v1';
@@ -31,20 +38,23 @@ interface Step {
   targets: string[];
   title: string;
   body: string;
+  /** The tour waits here until the player pulls a bill out (the desk stays usable). */
+  waitForBill?: boolean;
 }
 
 const T = (id: string) => `[data-tour="${id}"]`;
+const CHART = '[data-telemetry-id="population_graph_current"]';
 
-const STEPS: Step[] = [
+const PART_A: Step[] = [
   {
     id: 'desk', targets: [],
     title: 'Your desk, Prime Minister',
-    body: 'Before your first turn, a quick look at what is on it. Seven stops, under a minute.',
+    body: 'Before your first turn, a quick look at what is on it. Then you will open your first bill.',
   },
   {
     id: 'judged', targets: [T('nameplate'), T('objective'), T('judged')],
     title: 'Who you are, and what you are judged on',
-    body: `This term you are judged on ${MEASURES.nals.name}: the national average. Your score now and the target to beat by election day are here. Objective reminds you of the goal.`,
+    body: `This term you are judged on ${MEASURES.nals.name}: the national average. Your score now, and the target to beat by election day, are here. Objective reminds you of the goal.`,
   },
   {
     id: 'polls', targets: [T('polls'), T('countdown')],
@@ -52,35 +62,79 @@ const STEPS: Step[] = [
     body: 'The polls show your chances of winning, as a range. You get four turns, one bill each, then the country votes.',
   },
   {
-    id: 'country', targets: ['[data-telemetry-id="population_graph_current"]'],
+    id: 'country', targets: [CHART],
     title: 'The country today',
-    body: 'Each face is a group of citizens, stacked at their life satisfaction from 0 to 10. The solid line is your score now; the dashed line is the target.',
+    body: 'Each face is a group of citizens, stacked at their life satisfaction from 0 to 10. The solid line is your score now. The dashed line is the target.',
   },
   {
     id: 'tray', targets: [T('tray')],
     title: 'The in-tray',
-    body: 'Your bills wait here. The strip on each shows who it lifts (blue) and who it pushes down (striped orange), from 0 on the left to 10 on the right.',
+    body: 'Your bills wait here. The strip on each shows who it helps (blue) and who it hurts (striped orange), from 0 on the left to 10 on the right.',
   },
   {
-    id: 'reading', targets: [T('folder'), T('moves')],
-    title: 'Reading a bill',
-    body: 'Pull a bill out and it lands on the right to read. The chart previews what it would do, and the panel under the chart lines up who it moves.',
+    id: 'pull', targets: [T('tray')], waitForBill: true,
+    title: 'Open a bill',
+    body: 'Click a bill, or drag it onto the desk, to open it. Nothing happens until you sign.',
+  },
+];
+
+const PART_B: Step[] = [
+  {
+    id: 'bill', targets: [T('folder')],
+    title: 'The bill',
+    body: 'This is the bill you opened. It says what it does, and its strip shows who it helps and who it hurts.',
   },
   {
-    id: 'sign', targets: [T('folder'), T('sign')],
-    title: 'Signing',
-    body: 'Chosen one? Press “Sign this bill” at the bottom of the paper. Signing ends the turn. Changed your mind? “Put it back” and pull out another.',
+    id: 'preview', targets: [CHART],
+    title: 'What it would do',
+    body: 'The chart now plays out what would happen if you signed it: watch people move to their new scores.',
   },
   {
-    id: 'go', targets: [T('tray')],
-    title: 'Your move',
-    body: 'Pull your first bill out of the in-tray.',
+    id: 'compare', targets: [T('compare')],
+    title: 'Compare with today',
+    body: 'Tick this to hold the picture still. Dashed faces show where people would arrive. Faded faces show where they would leave from.',
+  },
+  {
+    id: 'moves', targets: [T('moves')],
+    title: 'Who it moves',
+    body: 'Each part of the bill gets its own strip here, lined up under the scores it touches, so you can see exactly who gains and who loses.',
+  },
+  {
+    id: 'sign', targets: [T('sign-bill'), T('put-back')],
+    title: 'Sign it, or put it back',
+    body: '“Sign this bill” makes it law and ends the turn. “Put it back” returns it to the in-tray, with no harm done.',
+  },
+  {
+    id: 'others', targets: [T('tray')],
+    title: 'Compare before you sign',
+    body: 'Read the other bills too. Put this one back, open another, and compare what each would do to the country before you sign.',
   },
 ];
 
 type Rect = { x: number; y: number; w: number; h: number };
-const PAD = 8;
+const PAD = 6;
 const CARD_W = 360;
+
+/** Rectangles that touch or overlap become one, so outlines never cross. */
+function mergeRects(rects: Rect[]): Rect[] {
+  const out = rects.map((r) => ({ ...r }));
+  let merged = true;
+  while (merged) {
+    merged = false;
+    for (let a = 0; a < out.length && !merged; a++) {
+      for (let b = a + 1; b < out.length && !merged; b++) {
+        const A = out[a], B = out[b];
+        if (A.x <= B.x + B.w && B.x <= A.x + A.w && A.y <= B.y + B.h && B.y <= A.y + A.h) {
+          const x = Math.min(A.x, B.x), y = Math.min(A.y, B.y);
+          out[a] = { x, y, w: Math.max(A.x + A.w, B.x + B.w) - x, h: Math.max(A.y + A.h, B.y + B.h) - y };
+          out.splice(b, 1);
+          merged = true;
+        }
+      }
+    }
+  }
+  return out;
+}
 
 function rectsFor(step: Step): Rect[] {
   const out: Rect[] = [];
@@ -91,7 +145,7 @@ function rectsFor(step: Step): Rect[] {
     if (r.width === 0 && r.height === 0) continue;
     out.push({ x: r.left - PAD, y: r.top - PAD, w: r.width + PAD * 2, h: r.height + PAD * 2 });
   }
-  return out;
+  return mergeRects(out);
 }
 
 /** Where the note goes: beside the lit parts on whichever side has room, else in the middle. */
@@ -110,9 +164,11 @@ function placeCard(rects: Rect[], cardH: number): { left: number; top: number } 
   return { left: (W - CARD_W) / 2, top: (H - cardH) / 2 };
 }
 
-export default function DeskTour({ active, delayMs = 1300 }: { active: boolean; delayMs?: number }) {
+const ALL = [...PART_A, ...PART_B];
+
+export default function DeskTour({ active, billOpen, delayMs = 1300 }: { active: boolean; billOpen: boolean; delayMs?: number }) {
   const [open, setOpen] = useState(false);
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(0); // index into ALL
   const [rects, setRects] = useState<Rect[]>([]);
   const [cardH, setCardH] = useState(200);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -130,11 +186,20 @@ export default function DeskTour({ active, delayMs = 1300 }: { active: boolean; 
     return () => clearTimeout(t);
   }, [active, delayMs]);
 
-  const step = STEPS[i];
+  const step = ALL[i];
+  const inB = i >= PART_A.length;
+  const waiting = !!step.waitForBill;
+
+  // Part B starts once the first bill has been pulled out and has landed.
+  useEffect(() => {
+    if (!open || !waiting || !billOpen) return;
+    const t = setTimeout(() => setI(PART_A.length), 700);
+    return () => clearTimeout(t);
+  }, [open, waiting, billOpen]);
 
   const measure = useCallback(() => {
     if (!open) return;
-    setRects(rectsFor(STEPS[i]));
+    setRects(rectsFor(ALL[i]));
     if (cardRef.current) setCardH(cardRef.current.offsetHeight);
   }, [open, i]);
 
@@ -146,47 +211,51 @@ export default function DeskTour({ active, delayMs = 1300 }: { active: boolean; 
   useEffect(() => {
     if (!open) return;
     window.addEventListener('resize', measure);
-    const t = setTimeout(measure, 450); // the in-tray deals its bills in: measure again once it has
+    const t = setTimeout(measure, 450); // bills deal in and glide: measure again once they have
     return () => { window.removeEventListener('resize', measure); clearTimeout(t); };
   }, [open, measure]);
 
   useEffect(() => {
     if (!open) return;
-    track('tour_step_viewed', { step: i + 1, step_id: STEPS[i].id, steps: STEPS.length });
+    track('tour_step_viewed', { step: i + 1, step_id: ALL[i].id, steps: ALL.length });
     nextRef.current?.focus();
   }, [open, i]);
 
   const finish = (completed: boolean) => {
     if (done.current) return;
     done.current = true;
-    track('tour_finished', { completed, last_step: i + 1, steps: STEPS.length, total_ms: Date.now() - started.current });
+    track('tour_finished', { completed, last_step: i + 1, steps: ALL.length, total_ms: Date.now() - started.current });
     try { localStorage.setItem(TOUR_KEY, '1'); } catch { /* storage full or blocked: the tour may show again */ }
     setOpen(false);
   };
 
   const go = (d: number) => {
-    if (i + d >= STEPS.length) finish(true);
-    else setI(Math.max(0, i + d));
+    if (i + d >= ALL.length) finish(true);
+    else setI(Math.max(inB ? PART_A.length : 0, i + d)); // Back never leaves part B
   };
 
   const pos = typeof window !== 'undefined' ? placeCard(rects, cardH) : { left: 0, top: 0 };
-  const last = i === STEPS.length - 1;
+  const last = i === ALL.length - 1;
+  const n = inB ? i - PART_A.length + 1 : i + 1;
+  const of = inB ? PART_B.length : PART_A.length;
+  const firstOfPart = i === 0 || i === PART_A.length;
 
   return (
     <AnimatePresence>
       {open && (
         <motion.div
           key="desk-tour"
-          className="fixed inset-0 z-[80]"
+          className={`fixed inset-0 z-[80] ${waiting ? 'pointer-events-none' : ''}`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.35 }}
           role="dialog"
-          aria-modal="true"
+          aria-modal={!waiting}
           aria-labelledby="desk-tour-title"
         >
-          {/* The dimmed desk, with a hole over each lit part. Clicks on the desk are blocked. */}
+          {/* The dimmed desk, with a hole over each lit part. Clicks on the desk are blocked,
+              except on the "open a bill" step. */}
           <svg className="absolute inset-0 w-full h-full" aria-hidden="true">
             <defs>
               <mask id="desk-tour-mask">
@@ -197,7 +266,7 @@ export default function DeskTour({ active, delayMs = 1300 }: { active: boolean; 
                 ))}
               </mask>
             </defs>
-            <rect x="0" y="0" width="100%" height="100%" fill="rgba(12,8,4,.68)" mask="url(#desk-tour-mask)" />
+            <rect x="0" y="0" width="100%" height="100%" fill={waiting ? 'rgba(12,8,4,.45)' : 'rgba(12,8,4,.68)'} mask="url(#desk-tour-mask)" />
             {rects.map((r, k) => (
               <motion.rect key={k} rx={10} fill="none" stroke="#fbbf24" strokeWidth={3} initial={false}
                 animate={{ x: r.x, y: r.y, width: r.w, height: r.h }} transition={{ duration: 0.4, ease: [0.2, 0.8, 0.25, 1] }} />
@@ -207,28 +276,31 @@ export default function DeskTour({ active, delayMs = 1300 }: { active: boolean; 
           {/* The note */}
           <motion.div
             ref={cardRef}
-            className="absolute desk-paper rounded-sm shadow-[0_24px_50px_rgba(0,0,0,.55)] text-[#2a1f0e] px-6 pt-5 pb-4 flex flex-col gap-2"
+            className="absolute pointer-events-auto rounded-md bg-[#faf6ec] shadow-[0_24px_50px_rgba(0,0,0,.55)] text-[#2a1f0e] px-6 pt-5 pb-4 flex flex-col gap-2"
             style={{ width: CARD_W }}
             initial={false}
             animate={{ left: pos.left, top: pos.top }}
             transition={{ duration: 0.4, ease: [0.2, 0.8, 0.25, 1] }}
           >
             <span className="text-[10px] font-extrabold tracking-[.14em] uppercase text-[#b45309]">
-              First morning · {i + 1} of {STEPS.length}
+              {inB ? 'Your first bill' : 'First morning'} · {n} of {of}
             </span>
             <span id="desk-tour-title" className="font-display font-black text-[22px] leading-tight">{step.title}</span>
             <p className="m-0 text-[15px] leading-snug">{step.body}</p>
-            <div className="mt-2 flex items-center gap-2">
-              {i > 0 && (
+            <div className="mt-2 flex items-center gap-2 min-h-[40px]">
+              {!firstOfPart && !waiting && (
                 <button type="button" onClick={() => go(-1)}
                   className="min-h-[40px] px-3 rounded-[3px] border-[1.5px] border-[#2a1f0e] text-[13px] font-extrabold cursor-pointer">
                   ◂ Back
                 </button>
               )}
-              <button ref={nextRef} type="button" onClick={() => go(1)}
-                className="min-h-[40px] px-4 rounded-[3px] bg-[#2a1f0e] text-[#f5e9d6] text-[13px] font-extrabold cursor-pointer">
-                {i === 0 ? 'Show me ▸' : last ? 'Start ▸' : 'Next ▸'}
-              </button>
+              {!waiting && (
+                <button ref={nextRef} type="button" onClick={() => go(1)}
+                  className="min-h-[40px] px-4 rounded-[3px] bg-[#2a1f0e] text-[#f5e9d6] text-[13px] font-extrabold cursor-pointer">
+                  {i === 0 ? 'Show me ▸' : last ? 'Got it ▸' : 'Next ▸'}
+                </button>
+              )}
+              {waiting && <span className="text-[13px] font-bold text-[#b45309]">Waiting for you to open a bill…</span>}
               {!last && (
                 <button type="button" onClick={() => finish(false)}
                   className="ml-auto text-[12px] font-bold underline text-stone-600 cursor-pointer">

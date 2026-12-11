@@ -121,7 +121,7 @@ export default function DeskTopBar({
         onClick={toggleObjective}
         aria-expanded={objectiveOpen}
         data-tour="objective"
-        className="h-14 w-[74px] -ml-2 shrink-0 rounded-md border-2 border-[#b8923f] flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors hover:bg-[#b8923f]/20"
+        className="h-14 w-[74px] shrink-0 rounded-md border-2 border-[#b8923f] flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors hover:bg-[#b8923f]/20"
         style={{ backgroundColor: objectiveOpen ? 'rgba(184,146,63,.28)' : 'transparent' }}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e9cf86" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.2" fill="#e9cf86" /></svg>

@@ -89,6 +89,7 @@ export function BillSheet({ policy, billNumber, population, pmName, cycle = Elec
           type="button"
           onClick={onPutBack}
           disabled={signing}
+          data-tour="put-back"
           className="text-[12px] font-extrabold border border-stone-300 rounded-lg px-2.5 py-1.5 hover:bg-stone-100 disabled:opacity-40"
         >
           Put it back
@@ -141,6 +142,7 @@ export function BillSheet({ policy, billNumber, population, pmName, cycle = Elec
           type="button"
           onClick={onSign}
           disabled={signing}
+          data-tour="sign-bill"
           className="bg-stone-900 text-[#faf6ec] rounded-[10px] px-5 py-3.5 font-black text-[15px] hover:bg-stone-800 disabled:cursor-default"
         >
           {signing ? 'Signed ✓' : 'Sign this bill ✒'}
