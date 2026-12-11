@@ -95,11 +95,6 @@ export type TelemetryEvent =
       event: "level_select_continue_clicked";
       payload: { level_id: string; dwell_ms: number; opened_details: boolean };
     }
-  | {
-      /** Player clicked a completed-cycle graph or metric from a previous cycle on the level-select screen */
-      event: "level_select_history_explored";
-      payload: { source_cycle: string; lens_cycle: string };
-    }
 
   // ---- Briefing (per cycle — fires every time, including retries) ----
   | {
@@ -287,15 +282,6 @@ export type TelemetryEvent =
     }
 
   // ---- Policy impact pop-up ----
-  | {
-      event: "policy_impact_popup_interacted";
-      payload: {
-        policy_id: string;
-        turn: number;
-        /** "hover" | "click" */
-        interaction_type: "hover" | "click";
-      };
-    }
 
   // ---- Press Conference ----
   | {
@@ -336,20 +322,6 @@ export type TelemetryEvent =
         time_to_answer_ms: number;
         text_was_skipped: boolean;
       };
-    }
-  | {
-      event: "press_conference_completed";
-      payload: {
-        cycle: string;
-        correct_count: number;
-        total_score_delta: number;
-        final_approval: number;
-      };
-    }
-  // kept for back-compat with existing wiring in useGameEngine
-  | {
-      event: "press_conference_answered";
-      payload: { question_id: string; answer: string; correct: boolean; turn?: number };
     }
 
   // ---- Term Summary ----
@@ -492,46 +464,6 @@ export type TelemetryEvent =
       payload: { after_cycle: string };
     }
   | {
-      event: "utility_scenario_answered";
-      payload: {
-        scenario_index: number;
-        answer_given: string;
-        time_to_answer_ms: number;
-      };
-    }
-  | {
-      event: "utility_maths_seen";
-      payload: {
-        scenario_index: number;
-        /** ms between answer and seeing the maths explanation */
-        time_to_maths_ms: number;
-      };
-    }
-  | {
-      event: "utility_graph_animation_awaited";
-      payload: {
-        scenario_index: number;
-        /** ms on the graph screen; did they wait for the animation to finish? */
-        dwell_ms: number;
-        animation_finished: boolean;
-      };
-    }
-  | {
-      event: "utility_demo_replayed";
-      payload: {
-        scenario_index: number;
-        ts: number;
-      };
-    }
-  | {
-      event: "utility_objective_subjective_proceeded";
-      payload: {
-        scenario_index: number;
-        /** ms on the objective/subjective comparison screen */
-        dwell_ms: number;
-      };
-    }
-  | {
       event: "utility_intervention_completed";
       payload: { total_scenarios: number; dwell_ms: number };
     }
@@ -611,18 +543,6 @@ export type TelemetryEvent =
       payload: { block: "personal" | "social"; point: number; order_index: number; indifference_risk: number; utility: number };
     }
   | {
-      event: "elicitation_direct_submitted";
-      payload: { weights: number[]; dwell_ms: number };
-    }
-  | {
-      event: "elicitation_comparison_viewed";
-      payload: { view: "chart" | "table"; dwell_ms: number };
-    }
-  | {
-      event: "elicitation_text_answered";
-      payload: { question: "why_personal_social" | "why_method" | "reflection"; text: string; dwell_ms: number };
-    }
-  | {
       /** Rollup of the whole block - this is the one sent to the server. */
       event: "elicitation_completed";
       payload: {
@@ -643,10 +563,6 @@ export type TelemetryEvent =
     }
 
   // ---- Cycles 3 & 4: utility table "?" button ----
-  | {
-      event: "utility_table_help_clicked";
-      payload: { cycle: string; turn: number };
-    }
 
     // ---- Reveal (end of each gamble block) ----
   | {
@@ -657,22 +573,9 @@ export type TelemetryEvent =
       // their answer for others ('lower' = less cautious for themselves).
       payload: { block: "social" | "personal"; social_accepted_at: string | null; personal_accepted_at: string | null; direction: string | null };
     }
-    
-  | { event: "elicitation_reveal_step_selected"; payload: { block: "social" | "personal"; from: number; to: number } }
   | { event: "elicitation_reveal_closed"; payload: { block: "social" | "personal"; dwell_ms: number } }
 
   // ---- Post-game ----
-  | {
-      event: "postgame_finish_clicked";
-      payload: {
-        /** ms after completing 4th level until clicking "Finish Game" */
-        time_after_level4_ms: number;
-      };
-    }
-  | {
-      event: "postgame_replay_clicked";
-      payload: {};
-    }
 
   // ---- Cycle lifecycle ----
   // Fires on whichever exit button actually ends the cycle attempt:
@@ -702,32 +605,10 @@ export type TelemetryEvent =
       payload: { dwell_ms?: never };
     }
   | {
-      event: "final_debrief_submitted";
-      payload: { best_metric: string; best_society: string };
-    }
-  | {
-      event: "final_debrief_lens_changed";
-      payload: { lens: string };
-    }
-  | {
-      /** "Compare the countries" on the final debrief: a feature drawn on all four charts. */
-      event: "final_debrief_feature_shown";
-      payload: { feature: 'average' | 'worst_off' | 'spread' | 'none' };
-    }
-  | {
-      event: "final_debrief_definition_toggled";
-      payload: { cycle: string; open: boolean };
-    }
-  | {
       /** Final debrief: moved to another page (v2, Dec 2026: 1–4 = the terms, 5 = all four), with
        *  the page left and the time spent on it. */
       event: "final_debrief_page_changed";
       payload: { page: number; from: number; dwell_ms: number };
-    }
-  | {
-      /** Page 2: a signed bill's four verdicts opened or closed. */
-      event: "final_debrief_bill_opened";
-      payload: { cycle: string; policy_id: string; open: boolean };
     }
   | {
       event: "final_debrief_celebrate_clicked";

@@ -123,23 +123,14 @@ const MINOR_EVENTS = new Set([
   "intro_text_skipped",
   "briefing_metric_definition_clicked",
   "briefing_text_skipped",
-  "level_select_history_explored",
   "view_details_opened",
   "graph_hovered",
-  "policy_impact_popup_interacted",
   "term_summary_timeline_started",
   "term_summary_timeline_jumped",
   "term_summary_timeline_completed",
   "verdict_celebrate_clicked",
   "wellbeing_note_clicked",
   "academic_debrief_first_interaction",
-  "utility_scenario_answered",
-  "utility_maths_seen",
-  "utility_graph_animation_awaited",
-  "utility_table_help_clicked",
-  "utility_graph_animation_awaited",
-  "utility_table_help_clicked",
-  "utility_demo_replayed",
 ]);
 
 /**
@@ -173,7 +164,7 @@ export function formatLine(
       return { ts: e.ts, text: "Welcome Modal Skipped Typing", minor };
     case "intro_proceeded":
       return { ts: e.ts, text: `Welcome Modal Proceeded (${fmtDur(p.dwell_ms)})`, minor };
-    
+
     // ---- Desk tour ----
     case "tour_step_viewed":
       return { ts: e.ts, text: `Desk Tour Step ${p.step}/${p.steps} (${p.step_id})`, minor: true };
@@ -185,8 +176,6 @@ export function formatLine(
       return { ts: e.ts, text: "Level Select Screen Loaded", minor };
     case "level_select_continue_clicked":
       return { ts: e.ts, text: `Level Selected — ${p.level_id ?? "?"}`, minor };
-    case "level_select_history_explored":
-      return { ts: e.ts, text: `Viewed Previous Cycle Graph (lens: ${p.lens_cycle})`, minor };
 
     // ---- Briefing ----
     case "briefing_opened":
@@ -218,12 +207,6 @@ export function formatLine(
       return { ts: e.ts, text: `Policy "${p.policy_id}" Details Viewed (${fmtDur(p.dwell_ms)})`, minor: true };
     case "graph_hovered":
       return { ts: e.ts, text: "Graph Hovered", minor };
-    case "policy_impact_popup_interacted":
-      return {
-        ts: e.ts,
-        text: `Policy Impact Popup ${p.interaction_type === "click" ? "Clicked" : "Hovered"}`,
-        minor,
-      };
     case "turn_completed": {
       const startScore = typeof e.turn === "number" ? ctx.turnStartScoreByTurn.get(e.turn) : undefined;
       const endScore = p.score as number | undefined;
@@ -268,8 +251,6 @@ export function formatLine(
         text: `Q3 (towns) Answered — ${p.correct ? "Correct" : "Incorrect"}: ${p.answer_given} (${fmtDur(p.time_to_answer_ms)})`,
         minor: false,
       };
-    case "press_conference_completed":
-      return { ts: e.ts, text: `Press Conference Completed — ${p.correct_count} correct`, minor: false };
 
     // ---- Term summary ----
     case "term_summary_opened":
@@ -338,12 +319,8 @@ export function formatLine(
     // ---- Utility intervention ----
     case "utility_intervention_opened":
       return { ts: e.ts, text: "Utility Intervention Started", minor: false };
-    case "utility_scenario_answered":
-      return { ts: e.ts, text: `Scenario ${p.scenario_index} Answered — ${p.answer_given} (${fmtDur(p.time_to_answer_ms)})`, minor };
     case "utility_resume_clicked":
       return { ts: e.ts, text: "Resumed Simulation", minor: false };
-    case "utility_demo_replayed":
-      return { ts: e.ts, text: `Scenario ${p.scenario_index} Replayed`, minor };
     case "utility_intervention_completed":
       return { ts: e.ts, text: `Utility Intervention Completed (${fmtDur(p.dwell_ms)})`, minor: false };
 
@@ -352,24 +329,10 @@ export function formatLine(
       return { ts: e.ts, text: "Final Debrief Opened", minor: false };
     case "final_debrief_celebrate_clicked":
       return { ts: e.ts, text: "Clicked Celebrate (Final Debrief)", minor };
-    case "final_debrief_lens_changed":
-      return { ts: e.ts, text: p.lens === 'own' ? "Final Debrief: scored each term on its own measure" : `Final Debrief: scored every term on ${p.lens}`, minor: false };
-    case "final_debrief_feature_shown":
-      return { ts: e.ts, text: p.feature === 'none' ? "Final Debrief: cleared the comparison" : `Final Debrief: compared the countries by ${p.feature === 'worst_off' ? 'worst-off score' : p.feature}`, minor: false };
-    case "final_debrief_definition_toggled":
-      return { ts: e.ts, text: `Final Debrief: ${p.open ? 'opened' : 'closed'} "What this measured" (${p.cycle})`, minor };
     case "final_debrief_page_changed":
       return { ts: e.ts, text: `Final Debrief: ${p.page === 5 ? 'All four' : `Term ${p.page}`} (left page ${p.from} after ${fmtDur(p.dwell_ms)})`, minor: false };
-    case "final_debrief_bill_opened":
-      return { ts: e.ts, text: `Final Debrief: ${p.open ? 'opened' : 'closed'} the verdicts for ${p.policy_id} (${p.cycle})`, minor };
     case "final_debrief_closed":
       return { ts: e.ts, text: `Final Debrief Closed (${fmtDur(p.dwell_ms)})`, minor: false };
-    case "final_debrief_submitted":
-      return { ts: e.ts, text: `Final Debrief Submitted — "${p.best_metric}" / "${p.best_society}"`, minor: false };
-    case "postgame_finish_clicked":
-      return { ts: e.ts, text: `Finish Game Clicked (${fmtDur(p.time_after_level4_ms)} after final level)`, minor: false };
-    case "postgame_replay_clicked":
-      return { ts: e.ts, text: "Replay Clicked", minor: false };
 
     // ---- Level lifecycle ----
     case "level_completed":
