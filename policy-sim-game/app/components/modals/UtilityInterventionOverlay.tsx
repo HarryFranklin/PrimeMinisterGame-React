@@ -193,7 +193,8 @@ export default function UtilityInterventionOverlay() {
     if (!hasClosedRef.current) {
       hasClosedRef.current = true;
       track('utility_intervention_completed', {
-        total_scenarios: 1,
+        // Different citizens looked at on slide 1 (was a fixed 1 until 15 Dec)
+        total_scenarios: visited.length,
         dwell_ms: Date.now() - openedAt.current,
       });
       track('utility_resume_clicked', { ts: Date.now() });

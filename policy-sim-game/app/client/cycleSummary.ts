@@ -433,7 +433,8 @@ function buildScreens(events: LoggedEvent[], t0: number): Record<string, number 
     briefing_reading_ms: p(briefingProceeded, "dwell_ms"),
     briefing_total_ms: briefingOpened && briefingProceeded ? briefingProceeded.ts - briefingOpened.ts : null,
 
-    after_final_turn_ms: p(first("hold_press_conference_clicked"), "time_after_turn5_ms"),
+    // Renamed 15 Dec; older sessions sent time_after_turn5_ms
+    after_final_turn_ms: p(first("hold_press_conference_clicked"), "time_after_last_turn_ms") ?? p(first("hold_press_conference_clicked"), "time_after_turn5_ms"),
 
     // Level 4 "Compare with Level 3" panel
     lens_compare_opens: all("lens_compare_opened").length,

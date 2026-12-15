@@ -232,7 +232,7 @@ export function formatLine(
         minor: true,
       };
     case "hold_press_conference_clicked":
-      return { ts: e.ts, text: `Held Press Conference (${fmtDur(p.time_after_turn5_ms)} after Turn 5${p.source ? `, ${p.source === 'tray' ? 'in-tray' : 'top-bar'} button` : ''})`, minor: false };
+      return { ts: e.ts, text: `Held Press Conference (${fmtDur(p.time_after_last_turn_ms ?? p.time_after_turn5_ms)} after the last day${p.source ? `, ${p.source === 'tray' ? 'in-tray' : 'top-bar'} button` : ''})`, minor: false };
 
     // ---- Press conference ----
     case "press_conference_started":

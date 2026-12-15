@@ -2,6 +2,10 @@
 //
 //   node scripts/export.mjs            → reads the live (remote) database
 //   node scripts/export.mjs --local    → reads your local test database
+//   … --live                           → live (Prolific) participants only, no pilot/test rows
+//   … --trim                           → leave out columns that are empty in every row
+//                                        (old features' columns), for easier reading
+//   e.g. node scripts/export.mjs --live --trim  (npm run export -- --live --trim)
 //
 // Writes to ./exports/<date-time>/ (git-ignored):
 //   participants.csv   one row per participant: status, timings, consent,
@@ -33,7 +37,9 @@ const remote = !process.argv.includes('--local');
 const cmd = `npx wrangler d1 execute policy-sim-telemetry ${remote ? '--remote' : '--local'} --json --command "SELECT * FROM participants ORDER BY id"`;
 console.log(`Reading ${remote ? 'REMOTE' : 'local'} database…`);
 const out = execSync(cmd, { encoding: 'utf8', maxBuffer: 1024 * 1024 * 512, stdio: ['ignore', 'pipe', 'inherit'] });
-const rows = JSON.parse(out.slice(out.indexOf('[')))[0].results;
+const liveOnly = process.argv.includes('--live');
+const trim = process.argv.includes('--trim');
+const rows = JSON.parse(out.slice(out.indexOf('[')))[0].results.filter((r) => !liveOnly || r.mode === 'live');
 
 const parse = (s) => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
 const iso = (ms) => (typeof ms === 'number' ? new Date(ms).toISOString() : '');
@@ -196,7 +202,10 @@ for (const base of MULTI) {
 }
 
 function toCsv(list) {
-  const cols = [...new Set(list.flatMap((o) => Object.keys(o)))];
+  const empty = (v) => v === null || v === undefined || v === '';
+  const cols = [...new Set(list.flatMap((o) => Object.keys(o)))]
+    // --trim: drop columns with nothing in any row (identity columns always stay)
+    .filter((c) => !trim || ['pid', 'mode', 'condition'].includes(c) || list.some((o) => !empty(o[c])));
   const esc = (v) => { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   return [cols.join(','), ...list.map((o) => cols.map((c) => esc(o[c])).join(','))].join('\n');
 }
@@ -210,4 +219,4 @@ writeFileSync(join(dir, 'game_events.csv'), toCsv(events.sort((x, y) => (x.pid <
 writeFileSync(join(dir, 'wiki_views.csv'), toCsv(views));
 writeFileSync(join(dir, 'raw.json'), JSON.stringify(rows, null, 2));
 writeFileSync(join(dir, 'max_scores.json'), JSON.stringify({ answer_key: KEY.version, ...maxScores() }, null, 2));
-console.log(`${rows.length} participants, ${attempts.length} game attempts, ${turns.length} turns, ${events.length} game events, ${views.length} wiki views → ${dir}`);
+console.log(`${liveOnly ? 'Live only. ' : ''}${trim ? 'Empty columns left out. ' : ''}${rows.length} participants, ${attempts.length} game attempts, ${turns.length} turns, ${events.length} game events, ${views.length} wiki views → ${dir}`);

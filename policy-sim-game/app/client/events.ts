@@ -284,7 +284,9 @@ export type TelemetryEvent =
       event: "hold_press_conference_clicked";
       payload: {
         /** ms between end of turn 5 (score shown) and this click */
-        time_after_turn5_ms: number;
+        /** Time since the last day's bill (named time_after_turn5_ms before 15 Dec, from 5-day terms). */
+        time_after_last_turn_ms?: number;
+        time_after_turn5_ms?: number;
         /** Which button: the one in the empty in-tray, or the top bar's. Absent before c50. */
         source?: 'tray' | 'top_bar';
       };

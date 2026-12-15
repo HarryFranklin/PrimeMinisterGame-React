@@ -435,7 +435,7 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     // that can't be continued (exactly the "hard locked" symptom).
     if (!isParliamentDissolved) return;
     // 0 if the page was refreshed after the last turn (timer lost).
-    track("hold_press_conference_clicked", { time_after_turn5_ms: stopTimer('after_final_turn'), source });
+    track("hold_press_conference_clicked", { time_after_last_turn_ms: stopTimer('after_final_turn'), source });
     setLastTurnSummary(null);
     setGamePhase(GamePhase.Election);
   }, [isParliamentDissolved]);
