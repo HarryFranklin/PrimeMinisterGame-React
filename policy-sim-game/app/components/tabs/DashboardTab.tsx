@@ -176,12 +176,14 @@ export default function DashboardTab() {
   // ── "Only one bill looked at" nudge ──
   // Signing after looking at only one of the day's bills asks once per term attempt:
   // sign anyway, or look at the others? Never compulsory, so "how many did they look
-  // at" stays a real measure. Not on Level 1's first day (the tour covers it).
+  // at" stays a real measure. Not while the first-morning tour is running (15 Dec: it
+  // was off for all of Level 1's first day, so a sign straight after the tour got no nudge).
   const termKey = `${currentCycle}-${cycleAttempts}`;
   const [lookedAt, setLookedAt] = useState<{ day: string; ids: string[] }>({ day: "", ids: [] });
   const lookedToday = lookedAt.day === dayKey ? lookedAt.ids : [];
   const [nudgedTerm, setNudgedTerm] = useState<string | null>(null);
   const [nudge, setNudge] = useState<{ policyId: string; shownAt: number } | null>(null);
+  const [tourDone, setTourDone] = useState(false);
 
   const pickPolicy = (policy: Policy | null, via: "click" | "drag" = "click") => {
     if (policy) {
@@ -203,8 +205,8 @@ export default function DashboardTab() {
   const signBill = () => {
     if (!selectedPolicy || signingId || signedId) return;
     const options = Math.min(4, currentDeck.length);
-    const tourDay = currentCycle === ElectionCycle.Benthamite && cycleAttempts === 1 && currentTurn === 1;
-    if (lookedToday.length <= 1 && options > 1 && nudgedTerm !== termKey && !tourDay) {
+    const tourRunning = tourWanted && !tourDone && currentCycle === ElectionCycle.Benthamite && cycleAttempts === 1 && currentTurn === 1;
+    if (lookedToday.length <= 1 && options > 1 && nudgedTerm !== termKey && !tourRunning) {
       setNudgedTerm(termKey);
       setNudge({ policyId: selectedPolicy.id, shownAt: Date.now() });
       track("sign_nudge_shown", {
@@ -367,6 +369,7 @@ export default function DashboardTab() {
         active={tourWanted && gamePhase === GamePhase.Playing && currentCycle === ElectionCycle.Benthamite && cycleAttempts === 1 && currentTurn === 1}
         billOpen={!!billOpen}
         compareToggles={compareToggles}
+        onFinish={() => setTourDone(true)}
       />
       <AnimatePresence>
         {nudge && (

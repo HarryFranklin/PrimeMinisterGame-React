@@ -1,6 +1,6 @@
 {
   "_readme": "Correct answers for scoring (used by study-worker/scripts/score.mjs during `npm run export`, and by the worker's /results page). Kept OUTSIDE study-kit/src so it is never shipped to participants' browsers. Option letters/values match questions.ts. 'chart' items are worked out from charts.json (highest mean / highest floor / largest spread), so they follow any chart changes automatically. 'explain' = the short explanation shown to participants on their 'See my answers' page. Pilot versions (q-0.5 to q-0.8) are scored with answer-key-q0.8.json.",
-  "version": "key-0.5 (9 Dec 2026, questionnaires q-0.93 and q-0.94 – q-0.94 changed no scored item: lo3_methods middle row is now nfi only; names Light/Intermediate/Full Safety Net; LO4 items reworded, letters unchanged) – explanations are DRAFTS, please check",
+  "version": "key-0.5 (9 Dec 2026, questionnaires q-0.93 to q-0.95 – q-0.94 and q-0.95 changed no answer: lo3_methods middle row is now nfi only; names Light/Intermediate/Full Safety Net; LO4 items reworded, letters unchanged) – explanations are DRAFTS, please check",
   "pre": {
     "numeracy": {
       "n1": {"type": "single", "correct": "c", "note": "1 in 10"},

@@ -117,18 +117,33 @@ function OddsBlock({ t, x, riskIndex, direction }: {
 }
 
 /** One option's description card (not clickable: the decision buttons are separate). */
-function OptionPanel({ name, tag, detail, revised, children }: {
+/** One option on the screen. The whole panel is the button (15 Dec): click the option
+ * itself, with its choice written along the bottom. */
+function OptionPanel({ name, tag, detail, revised, children, choiceLabel, onPick, disabled, dark }: {
   name: string; tag: string; detail: string; revised: boolean; children?: React.ReactNode;
+  choiceLabel: string; onPick: () => void; disabled: boolean; dark?: boolean;
 }) {
   return (
-    <div className="rounded-md p-4 flex flex-col gap-2.5" style={{ border: '2px solid #1c1917', background: '#fffdf7' }}>
-      <div className="flex justify-between items-baseline gap-2">
+    <button
+      type="button"
+      onClick={onPick}
+      disabled={disabled}
+      className="group text-left rounded-md p-4 flex flex-col gap-2.5 cursor-pointer transition-[transform,box-shadow] enabled:hover:-translate-y-0.5 enabled:hover:shadow-[0_8px_18px_rgba(0,0,0,.18)] disabled:cursor-default focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2"
+      style={{ border: '2px solid #1c1917', background: '#fffdf7', color: '#1c1917', fontFamily: 'var(--font-text)' }}
+    >
+      <span className="flex justify-between items-baseline gap-2 w-full">
         <span className="text-[19px] font-extrabold" style={SANS}>{name} · {tag}</span>
         <Unchanged show={revised} />
-      </div>
-      <p className="m-0 text-[17px] leading-[1.45]">{detail}</p>
+      </span>
+      <span className="block text-[17px] leading-[1.45]">{detail}</span>
       {children}
-    </div>
+      <span
+        className="mt-auto block w-full rounded px-3 py-2.5 text-center text-[16px] font-bold group-disabled:opacity-70"
+        style={{ ...SANS, ...(dark ? { background: '#1c1917', color: '#faf6ec' } : { border: '2px solid #1c1917' }) }}
+      >
+        {choiceLabel}
+      </span>
+    </button>
   );
 }
 
@@ -233,81 +248,90 @@ export default function GambleScreen({ block, record, onChoice, onBack }: Gamble
     </div>
   );
 
+  // The two options are the buttons; "both equal" sits centred underneath (15 Dec)
+  const options = (
+    <>
+      <div className="grid grid-cols-2 gap-5">
+        <OptionPanel name={t.optionA.name} tag={t.optionA.tag} detail={t.optionA.detail(x)} revised={revised}
+          choiceLabel={t.choose.A(x)} onPick={() => choose('A')} disabled={locked}>
+          {block === 'social' && (
+            <span className="rounded py-5 text-center block mt-auto" style={{ background: '#f1ead8' }}>
+              <span className="text-[12px] text-stone-600 block mb-1" style={SANS}>{GAMBLE_UI.certain}</span>
+              <span className="text-[34px] font-black tabular-nums" style={SANS}>LS {x}</span>
+            </span>
+          )}
+        </OptionPanel>
+        <OptionPanel name={t.optionB.name} tag={t.optionB.tag} detail={t.optionB.detail(x)} revised={revised}
+          choiceLabel={t.choose.B} onPick={() => choose('B')} disabled={locked} dark>
+          <OddsBlock t={t} x={x} riskIndex={riskIndex} direction={direction} />
+        </OptionPanel>
+      </div>
+      <div className="flex flex-col items-center gap-2">
+        <ChoiceButton label={t.choose.equal} onClick={() => choose('equal')} disabled={locked} kind="dashed" />
+        {backLink}
+      </div>
+    </>
+  );
+  const question = (
+    <div className="flex flex-col gap-0.5">
+      <span className="text-[22px] font-black leading-tight" style={{ fontFamily: 'var(--font-display)' }}>{t.question}</span>
+      <span className="text-[14px] text-stone-600" style={SANS}>{t.pickHint}</span>
+    </div>
+  );
+
   // ── Social: the adviser's slide on the Cabinet Room screen ─────────────────
   if (block === 'social') {
     return (
       <div className="absolute inset-0 flex gap-10" style={{ padding: '36px 44px' }}>
-        <div className="flex flex-col gap-3.5" style={{ width: 960 }}>
+        <div className="flex flex-col gap-3.5" style={{ width: 1040 }}>
           <PlaceLine>{t.place}</PlaceLine>
           <div className="relative">
-            <CabinetScreen unit={t.unit} aside={t.aside} accent={INK.others} height={700}>
+            <CabinetScreen unit={t.unit} aside={t.aside} accent={INK.others} height={760}>
               <SlideTitle>{t.title}</SlideTitle>
               <div className="flex gap-4 items-baseline rounded p-3.5 text-[16px] leading-[1.45]" style={{ background: '#f1ead8' }}>
                 <span className="paper-cap shrink-0" style={{ color: INK.others }}>Background</span>
                 <span>{t.background(x)} {t.veil}</span>
               </div>
-              <div className="grid grid-cols-2 gap-5">
-                <OptionPanel name={t.optionA.name} tag={t.optionA.tag} detail={t.optionA.detail(x)} revised={revised}>
-                  <span className="rounded py-5 text-center block mt-auto" style={{ background: '#f1ead8' }}>
-                    <span className="text-[12px] text-stone-600 block mb-1" style={SANS}>{GAMBLE_UI.certain}</span>
-                    <span className="text-[34px] font-black tabular-nums" style={SANS}>LS {x}</span>
-                  </span>
-                </OptionPanel>
-                <OptionPanel name={t.optionB.name} tag={t.optionB.tag} detail={t.optionB.detail(x)} revised={revised}>
-                  <OddsBlock t={t} x={x} riskIndex={riskIndex} direction={direction} />
-                </OptionPanel>
-              </div>
+              {question}
+              {options}
             </CabinetScreen>
-            {stamp({ right: 34, bottom: 26 })}
+            {/* Higher up than before, clear of the bottom of the screen */}
+            {stamp({ right: 34, top: 64 })}
           </div>
           <LadderChips riskIndex={riskIndex} />
         </div>
 
-        <div className="flex flex-col gap-5 pt-9" style={{ width: 352 }}>
+        <div className="flex flex-col gap-5 pt-9" style={{ width: 300 }}>
           <PostIt from={t.noteFrom} fromColor={INK.others} rotate={-1}>{note}</PostIt>
-          <div className="flex flex-col gap-2.5 rounded p-5" style={{ background: '#faf6ec', color: '#1c1917', boxShadow: '0 14px 30px rgba(0,0,0,.45)' }}>
-            <span className="text-[24px] font-black" style={{ fontFamily: 'var(--font-display)' }}>{t.question}</span>
-            <ChoiceButton label={t.choose.A(x)} onClick={() => choose('A')} disabled={locked} kind="plain" />
-            <ChoiceButton label={t.choose.B} onClick={() => choose('B')} disabled={locked} kind="dark" />
-            <ChoiceButton label={t.choose.equal} onClick={() => choose('equal')} disabled={locked} kind="dashed" />
-            {backLink}
-          </div>
         </div>
       </div>
     );
   }
 
-  // ── Personal: the last card of the National Wellbeing Survey ───────────────
+  // ── Personal: the National Wellbeing Survey, on a tablet like the social slide ──
   return (
-    <div className="absolute inset-0">
-      <div className="absolute" style={{ left: 50, top: 36 }}><PlaceLine>{t.place}</PlaceLine></div>
-      <div
-        className="absolute flex flex-col gap-3.5"
-        style={{ left: 260, top: 70, width: 800, background: '#fbfaf7', color: '#1c1917', padding: '26px 34px', borderTop: `10px solid ${INK.self}`, boxShadow: '0 30px 60px rgba(0,0,0,.6)', transform: 'rotate(0.4deg)', fontFamily: 'var(--font-text)' }}
-      >
-        <div className="flex justify-between items-baseline">
-          <span className="paper-cap text-[12px]" style={{ color: INK.self }}>{t.unit}</span>
-          <span className="text-[13px] text-stone-600" style={SANS}>{t.aside}</span>
+    <div className="absolute inset-0 flex gap-10" style={{ padding: '36px 44px' }}>
+      <div className="flex flex-col gap-3.5" style={{ width: 1040 }}>
+        <PlaceLine>{t.place}</PlaceLine>
+        <div className="relative">
+          <CabinetScreen unit={t.unit} aside={t.aside} accent={INK.self} height={760}>
+            {/* Who answers, as prominent as the title: this one is about the player's own life */}
+            {t.asYou && (
+              <div className="rounded-md px-4 py-3 text-[19px] font-extrabold leading-snug" style={{ ...SANS, background: INK.self, color: '#ffffff' }}>
+                {t.asYou}
+              </div>
+            )}
+            <SlideTitle>{t.title}</SlideTitle>
+            <p className="m-0 text-[17px] leading-[1.5]">{t.background(x)}</p>
+            {question}
+            {options}
+          </CabinetScreen>
+          {stamp({ right: 34, top: 64 })}
         </div>
-        <SlideTitle>{t.title}</SlideTitle>
-        <p className="m-0 text-[17px] leading-[1.5]">{t.background(x)}</p>
-        <div className="grid grid-cols-2 gap-4">
-          <OptionPanel name={t.optionA.name} tag={t.optionA.tag} detail={t.optionA.detail(x)} revised={revised} />
-          <OptionPanel name={t.optionB.name} tag={t.optionB.tag} detail={t.optionB.detail(x)} revised={revised}>
-            <OddsBlock t={t} x={x} riskIndex={riskIndex} direction={direction} />
-          </OptionPanel>
-        </div>
-        <span className="text-[16px] font-bold" style={SANS}>{t.question}</span>
-        <div className="flex gap-2.5 flex-wrap">
-          <ChoiceButton label={t.choose.A(x)} onClick={() => choose('A')} disabled={locked} kind="plain" />
-          <ChoiceButton label={t.choose.B} onClick={() => choose('B')} disabled={locked} kind="dark" />
-          <ChoiceButton label={t.choose.equal} onClick={() => choose('equal')} disabled={locked} kind="dashed" />
-        </div>
-        {backLink}
-        {stamp({ right: 30, top: 58 })}
+        <LadderChips riskIndex={riskIndex} />
       </div>
-      <div className="absolute" style={{ left: 1100, top: 120, width: 290 }}>
-        <PostIt from={t.noteFrom} fromColor={INK.self} rotate={3}>{note}</PostIt>
+      <div className="flex flex-col gap-5 pt-9" style={{ width: 300 }}>
+        <PostIt from={t.noteFrom} fromColor={INK.self} rotate={2}>{note}</PostIt>
       </div>
     </div>
   );

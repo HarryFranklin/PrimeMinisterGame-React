@@ -177,8 +177,10 @@ function canSkipTour(): boolean {
   return isStudyTestMode() || getStudyState().session?.mode === 'pilot';
 }
 
-export default function DeskTour({ active, billOpen, compareToggles, delayMs = 1300 }: {
+export default function DeskTour({ active, billOpen, compareToggles, delayMs = 1300, onFinish }: {
   active: boolean;
+  /** Called once the tour is finished or skipped (the desk's sign nudge waits for it). */
+  onFinish?: () => void;
   billOpen: boolean;
   /** How many times "Compare with today" has been toggled (counted by the desk). */
   compareToggles: number;
@@ -249,6 +251,7 @@ export default function DeskTour({ active, billOpen, compareToggles, delayMs = 1
     track('tour_finished', { completed, last_step: i + 1, steps: ALL.length, total_ms: Date.now() - started.current });
     try { localStorage.setItem(TOUR_KEY, '1'); } catch { /* storage full or blocked: the tour may show again */ }
     setOpen(false);
+    onFinish?.();
   };
 
   const go = (d: number) => {

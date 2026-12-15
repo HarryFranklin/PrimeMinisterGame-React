@@ -21,7 +21,7 @@ import { NAMES } from './measures';
 const N = NAMES;
 
 // Every change between versions is listed in /study-kit/QUESTIONNAIRE-CHANGES.md.
-export const QUESTIONNAIRE_VERSION = 'q-0.94 (15 Dec 2026, main study draft)';
+export const QUESTIONNAIRE_VERSION = 'q-0.95 (15 Dec 2026, main study draft)';
 
 export type Condition = 'game' | 'wiki';
 export type Phase = 'pre' | 'post';
@@ -549,7 +549,8 @@ export const POSTTEST: Page[] = [
         type: 'grid',
         // q-0.93: "Before the policy, nobody scored lower than 3" (was "That person was
         // already the worst-off", which left room for someone else already at 2).
-        prompt: 'A policy moves most people from 7 to 9, but moves one person from 3 to 2. Before the policy, nobody scored lower than 3. What would each measure say about this policy?',
+        // q-0.95: says the scores are life satisfaction
+        prompt: 'A policy moves most people’s life satisfaction from 7 to 9, but moves one person’s from 3 to 2. Before the policy, nobody had a life satisfaction lower than 3. What would each measure say about this policy?',
         rows: [
           { value: 'nals', label: N.nals },
           { value: 'mwb', label: N.mwb },
@@ -620,8 +621,9 @@ export const POSTTEST: Page[] = [
         // q-0.93: a comparison within one person's own life (was "how much is each extra
         // point worth", which could be read as utility or as its slope). The numbers are
         // deliberately not the 2→3 / 8→9 pair both arms use as their example.
-        prompt: 'For most people, how does a rise from 7 to 8 in their own life satisfaction compare with a rise from 3 to 4?',
-        options: opts('It is worth less to them', 'It is worth the same to them', 'It is worth more to them'),
+        // q-0.95: the two rises in bold and named in the options, so "the rise" isn't missed. Letters unchanged (a = less).
+        prompt: 'For most people, how does **a rise from 7 to 8** in their own life satisfaction compare with **a rise from 3 to 4**?',
+        options: opts('The rise from 7 to 8 is worth less to them', 'The rise from 7 to 8 is worth the same to them', 'The rise from 7 to 8 is worth more to them'),
       },
     ],
   },

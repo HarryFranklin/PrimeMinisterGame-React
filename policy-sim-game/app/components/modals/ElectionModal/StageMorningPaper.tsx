@@ -398,10 +398,11 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
               </div>
               {/* Advertisement along the foot: the next candidate */}
               {adFor && adTone && (
-                <div className="shrink-0 flex justify-between items-center px-3 py-1.5 text-white" style={{ background: adTone.dark }}>
-                  <span className="paper-cap opacity-75">Advertisement</span>
-                  <span className="font-display font-black text-[18px] tracking-[.04em] uppercase">{adName} · {adFor.slogan}</span>
-                  <span className="paper-cap opacity-75">Next term</span>
+                <div className="shrink-0 flex justify-between items-center gap-3 px-3 py-1.5 text-white" style={{ background: adTone.dark }}>
+                  <span className="paper-cap opacity-75 shrink-0">Advertisement</span>
+                  {/* One centred line: it wrapped after the "·" on narrow pages (15 Dec) */}
+                  <span className="font-display font-black text-[16px] tracking-[.04em] uppercase whitespace-nowrap overflow-hidden text-ellipsis min-w-0 text-center">{adName} · {adFor.slogan}</span>
+                  <span className="paper-cap opacity-75 shrink-0">Next term</span>
                 </div>
               )}
               <div className="paper-dim" style={{ opacity: p.dim }} />
@@ -525,8 +526,10 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
                   );
                 })}
               </div>
-              {/* Room to spare (one or two opponents): the next candidate's advert */}
-              {adFor && adTone && opponents.length < 3 && (
+              {/* Room to spare (one opponent, after Term 2): the next candidate's advert. After
+                  Term 3 there are two opponents and it ran off the page (15 Dec); the front page's
+                  strip still advertises the next candidate. */}
+              {adFor && adTone && opponents.length < 2 && (
                 <div className="flex gap-4 items-center px-4 py-3 text-white" style={{ background: adTone.dark }}>
                   <div className="relative w-[60px] h-[74px] shrink-0 overflow-hidden" style={{ background: adTone.color }}>
                     <div style={abs({ left: (60 - 90 * 0.65) / 2, top: 7 })}><PMFigure cycle={adFor.cycle} scale={0.65} /></div>

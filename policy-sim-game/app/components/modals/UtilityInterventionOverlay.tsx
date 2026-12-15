@@ -4,7 +4,7 @@ import { useGame } from '../../context/GameStateContext';
 import { track } from '../../client/telemetry';
 import UtilityCurveChart, { CurveStep, utilityAt } from '../UtilityCurveChart';
 import { DeskStage, CabinetScreen, INK, PlaceLine, PostIt, SlideNav, SlideTitle } from '../desk/CabinetStage';
-import { MIN_TIMES, useMinDwell, waitLabel } from '@study';
+import { MIN_TIMES, useMinDwell, waitLabel, MEASURES } from '@study';
 
 // ---------------------------------------------------------------------------
 // Everything below mirrors the control group's wiki (UtilityCurveDiagram +
@@ -142,7 +142,8 @@ const TEXT = {
   place: 'Cabinet Room · after Term 2',
   unit: 'Wellbeing Unit · Chief Wellbeing Adviser',
   aside: 'For the Prime Minister',
-  note: 'Prime Minister, from your next term the country is judged differently. Let me show you why.',
+  // Names the measure (supervisor, 15 Dec: introduce it with Eleanor Shepherd, before her memo)
+  note: `Prime Minister, from your next term the country is judged on a new measure, the ${MEASURES.nfi.name}. Let me show you why.`,
   s1Title: 'One extra point, four citizens',
   // The measure (the government) does the valuing here, so comparing citizens is fair
   // (supervisor, 8 Dec: utilities can only be compared within one valuer).

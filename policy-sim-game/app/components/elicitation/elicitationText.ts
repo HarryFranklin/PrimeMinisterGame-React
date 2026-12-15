@@ -40,6 +40,10 @@ interface BlockText {
   successLegend: (x: number) => string;
   failureLegend: (x: number) => string;
   question: string;
+  /** Under the question: the options themselves are the buttons. */
+  pickHint: string;
+  /** Personal only: who should answer, shown prominently at the top. */
+  asYou?: string;
   choose: { A: (x: number) => string; B: string; equal: string };
   /** The official's note: first showing, then after each turn-down. */
   noteFrom: string;
@@ -73,6 +77,7 @@ export const BLOCK_TEXT: Record<GambleBlock, BlockText> = {
     successLegend: (x) => `Benefit: LS ${winOutcome(x)}`,
     failureLegend: (x) => `Worse off: LS ${lossOutcome(x)}`,
     question: 'Your decision, Prime Minister',
+    pickHint: 'Click the policy you would fund, or choose “Both seem equally good”.',
     choose: {
       A: (x) => `Fund Policy A: everyone stays at ${x}`,
       B: 'Fund Policy B: take the gamble',
@@ -107,6 +112,8 @@ export const BLOCK_TEXT: Record<GambleBlock, BlockText> = {
     successLegend: (x) => `Works: LS ${winOutcome(x)}`,
     failureLegend: (x) => `Fails: LS ${lossOutcome(x)}`,
     question: 'Which treatment would you choose?',
+    pickHint: 'Click the treatment you would choose, or choose “Both seem equally good”.',
+    asYou: 'Answer as yourself, not as Prime Minister. This is about your own life.',
     choose: {
       A: () => 'Treatment A',
       B: 'Treatment B',
@@ -239,9 +246,11 @@ export const REVEAL_TEXT = {
     worthSelf: 'Choosing for yourself (Term 4)',
     legendOthers: (term3: string) => `For others: Term 3 (${term3})`,
     legendSelf: (term4: string) => `For yourself: Term 4 (${term4})`,
-    src: (term3: string, term4: string) =>
-      `Term 3 (${term3}) used the values people give when choosing for others. Term 4 (${term4}) uses the values they give for risks in their own lives.`,
-    tradeoff: (term4: string) => `${term4} is more willing to leave one person low if many others gain. It goes by the risks people would take for themselves: should other people’s caution hold you back from a gain you would take a chance on?`,
+    src3: (term3: string) => `Term 3 (${term3}) used the values people give when choosing for others.`,
+    src4: (term4: string) => `Term 4 (${term4}) uses the values they give for risks in their own lives.`,
+    /** Underlined on the slide (15 Dec). */
+    tradeoffLead: (term4: string) => `${term4} is more willing to leave one person low if many others gain.`,
+    tradeoffRest: 'It goes by the risks people would take for themselves: should other people’s caution hold you back from a gain you would take a chance on?',
     button: 'Begin Term 4',
   },
   ladder: {

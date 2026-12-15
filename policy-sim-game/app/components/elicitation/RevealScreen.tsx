@@ -174,7 +174,9 @@ export default function RevealScreen({ block, social, personal, socialEqual, per
         <span className="paper-cap" style={{ color: '#57534e' }}>{t.social.s2BarsLabel}</span>
         <WorthBars series={[{ values: WORTH_OTHERS }]} />
         <div className="rounded-md p-4 text-[17px] leading-[1.45]" style={{ border: `2px solid ${INK.others}` }}>
-          <b>{t.social.source}</b> {t.social.sourceNot}
+          <b>{t.social.source}</b>
+          {/* Its own line, so "They" isn't left hanging at the end of the first (15 Dec) */}
+          <span className="block mt-1">{t.social.sourceNot}</span>
         </div>
       </>
     );
@@ -210,7 +212,11 @@ export default function RevealScreen({ block, social, personal, socialEqual, per
     body = (
       <>
         <SlideTitle>{t.personal.s2Title}</SlideTitle>
-        <P size={18}>{t.personal.src(term3, term4)}</P>
+        <P size={18}>
+          {/* Term 3, then Term 4 on its own line */}
+          <span className="block">{t.personal.src3(term3)}</span>
+          <span className="block">{t.personal.src4(term4)}</span>
+        </P>
         {/* The one thing to take away, as big as the slide allows */}
         <div className="rounded-md px-6 py-5 text-[26px] leading-[1.3] font-bold" style={{ border: `3px solid ${INK.self}`, background: '#f5f0ff', fontFamily: 'var(--font-display)' }}>
           {t.personal.why(term3, term4)}
@@ -226,7 +232,10 @@ export default function RevealScreen({ block, social, personal, socialEqual, per
             </div>
           ))}
         </div>
-        <P size={17}>{t.personal.tradeoff(term4)}</P>
+        <P size={17}>
+          <span className="underline underline-offset-4 decoration-2 font-bold">{t.personal.tradeoffLead(term4)}</span>{' '}
+          {t.personal.tradeoffRest}
+        </P>
       </>
     );
   }

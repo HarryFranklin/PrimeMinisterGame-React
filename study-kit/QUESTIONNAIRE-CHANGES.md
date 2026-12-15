@@ -4,6 +4,15 @@ Every change to the pre-/post-test, by version. The version each participant
 saw is saved with their answers (`questionnaire_version` in the export), so
 answers can always be matched to the wording below.
 
+## q-0.95 (15 Dec 2026, main study draft) – play-test notes (15 Dec)
+
+| Item | Change |
+|---|---|
+| `lo2_4` (post Q8) | "moves most people’s life satisfaction from 7 to 9, but moves one person’s from 3 to 2. Before the policy, nobody had a life satisfaction lower than 3." Answers unchanged. |
+| `lo3_4` (post Q12) | The two rises in bold, and the options name the rise: "The rise from 7 to 8 is worth less / the same / more to them". Letters unchanged (a = less, the answer). |
+
+The pre- and post-test confidence questions are the same item (`conf7`, the same 7-point agree scale), shown on the same page in both.
+
 ## q-0.94 (15 Dec 2026, main study draft) – supervisor's feedback (15 Dec)
 
 | Item | Change |
