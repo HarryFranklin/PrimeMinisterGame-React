@@ -1,17 +1,18 @@
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { motion } from 'framer-motion';
 import { ElectionCycle, type CompletedRun, type TurnHistory } from '../../utils/types';
 import { FRAMEWORK_RULES } from '../../utils/frameworkRules';
 import { getPMProfile, PM_PROFILES } from '../../utils/pmProfiles';
 import { PM_TONES } from '../desk/deskTheme';
 import { JUDGED } from '../paper/RunnersAndRiders';
+import MeasureScale from '../paper/MeasureScale';
 import PMFigure from './ElectionModal/PMFigure';
 import { useGame } from '../../context/GameStateContext';
 import { useTypewriter } from '../../hooks/useTypewriter';
 import { track } from '../../client/telemetry';
 import { useTypewriterTelemetry, useDwellTimer } from '../../client/hooks';
 import { WIN_THRESHOLD } from '../../utils/polls';
-import { SHOW_POINTS } from '../../utils/points';
+import { MIN_TIMES, readMs, useMinDwell, waitLabel } from '@study';
 
 interface BriefingModalProps {
   currentCycle: ElectionCycle;
@@ -56,9 +57,7 @@ function retryMemo(cycle: ElectionCycle, run: CompletedRun, abbr: string): strin
     billsLine = `\n\nLast time, your best bill was ${best.name} (${fmt(best.delta)}) and your weakest was ${worst.name} (${fmt(worst.delta)}).`;
   }
   const result = run.approvalRating >= WIN_THRESHOLD ? 're-elected' : 'voted out';
-  // "Counts" only means something to the player when points are shown
-  const counts = SHOW_POINTS ? ' The better of your two terms is the one that counts.' : '';
-  return `Dear PM,\n\nLast time you were ${result} on ${run.approvalRating.toFixed(1)}%.${counts}\n\n${RETRY_TIPS[cycle]} Before you sign a bill, preview it and watch who moves, and where.${billsLine}`;
+  return `Dear PM,\n\nLast time you were ${result} on ${run.approvalRating.toFixed(1)}%. The better of your two terms is the one that counts.\n\n${RETRY_TIPS[cycle]} Before you sign a bill, preview it and watch who moves, and where.${billsLine}`;
 }
 // So the click that finishes the text can't also put the memo aside
 const PROCEED_DELAY_MS = 400;
@@ -93,10 +92,15 @@ export default function BriefingModal({ currentCycle, onAcknowledge }: BriefingM
   // On a retry the memo is about the first attempt instead of the full briefing
   const briefingText = isRetryingTerm && previousAttempt
     ? retryMemo(currentCycle, previousAttempt, rule.targetMetricAbbreviation)
-    : `Dear PM,\n\nI know you are very busy, so I'll get right to it.\n\n${rule.briefingText}`;
+    : `Dear PM,\n\n${rule.briefingText}`;
   const tw = useTypewriterTelemetry(briefingText);
   const dwell = useDwellTimer();
   const { displayedText, isTyping, isComplete, skip } = useTypewriter(briefingText, TYPE_SPEED, open);
+  // Minimum reading time from when the memo opens (not for a retry's memo, which can be skipped)
+  const wait = useMinDwell(isRetryingTerm ? 0 : readMs(briefingText.split(/\s+/).length, MIN_TIMES.memoMinMs, 30000), open);
+  // Long briefings scroll inside the memo; keep the line being typed in view.
+  const textRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { const el = textRef.current; if (el && isTyping) el.scrollTop = el.scrollHeight; }, [displayedText, isTyping]);
 
   const viewW = useSyncExternalStore(subscribeResize, getViewW, () => STAGE_W);
   const viewH = useSyncExternalStore(subscribeResize, getViewH, () => STAGE_H);
@@ -164,7 +168,7 @@ export default function BriefingModal({ currentCycle, onAcknowledge }: BriefingM
       track('briefing_text_skipped', { cycle: cycleKey, elapsed_ms: info.elapsed_ms, pct_seen: info.pct_seen });
       return;
     }
-    if (!canProceed) return;
+    if (!canProceed || wait > 0) return;
     handleProceed(false);
   };
 
@@ -188,7 +192,7 @@ export default function BriefingModal({ currentCycle, onAcknowledge }: BriefingM
               exit={{ x: 760, y: 160, rotate: 14, opacity: 0, transition: { duration: 0.7, ease: [0.5, 0, 0.7, 0.4] } }}
               transition={{ duration: 0.75, ease: [0.2, 0.8, 0.25, 1] }}
               className="paper-page cursor-pointer"
-              style={{ left: 470, top: 120, width: 500, height: 'auto', minHeight: 560, padding: '26px 34px 22px', gap: 12, boxShadow: '0 30px 60px rgba(0,0,0,.55)' }}
+              style={{ left: 470, top: 60, width: 500, height: 'auto', minHeight: 560, maxHeight: STAGE_H - 90, padding: '26px 34px 22px', gap: 12, boxShadow: '0 30px 60px rgba(0,0,0,.55)' }}
               aria-label={!open || isTyping ? 'Finish reading' : 'Put the briefing aside'}
             >
               {/* Letterhead: who it's from */}
@@ -219,14 +223,18 @@ export default function BriefingModal({ currentCycle, onAcknowledge }: BriefingM
                   </button>
                 </div>
                 <span className="text-[14px] leading-snug text-stone-700">{judged.approachLine}</span>
+                {/* The scale first appears in Level 3 (supervisor, 8 Dec: Levels 1 and 2 don't need it). */}
+                {(currentCycle === ElectionCycle.SocietalUtility || currentCycle === ElectionCycle.PersonalUtility) && (
+                  <div className="mt-2"><MeasureScale current={currentCycle} /></div>
+                )}
                 {showDefinition && (
                   <div className="border-l-4 pl-2.5 py-1 text-[14px] leading-snug bg-white/40" style={{ borderColor: tone.dark }}>
-                    <b>{rule.targetMetricName} ({rule.targetMetricAbbreviation}).</b> {rule.targetMetricDescription}
+                    <b>{rule.targetMetricName}.</b> {rule.targetMetricDescription}
                   </div>
                 )}
               </div>
 
-              <p className="m-0 text-[18px] leading-relaxed whitespace-pre-wrap min-h-[300px]">{displayedText}</p>
+              <p ref={textRef} className="m-0 text-[18px] leading-relaxed whitespace-pre-wrap flex-1 min-h-[160px] overflow-y-auto pr-2">{displayedText}</p>
 
               <div className="mt-auto flex items-end justify-between gap-3">
                 {isRetryingTerm ? (
@@ -238,7 +246,7 @@ export default function BriefingModal({ currentCycle, onAcknowledge }: BriefingM
                     Skip briefing
                   </button>
                 ) : <span />}
-                <span className="paper-cap text-stone-500">{!open || isTyping ? 'Click to show it all ⏭' : 'Click to begin the term ▸'}</span>
+                <span className="paper-cap text-stone-500">{!open || isTyping ? 'Click to show it all ⏭' : waitLabel('Click to begin the term ▸', wait)}</span>
               </div>
             </motion.div>
       </div>

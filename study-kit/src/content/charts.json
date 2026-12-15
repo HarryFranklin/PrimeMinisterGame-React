@@ -1,10 +1,10 @@
 {
-  "_readme": "Societies shown in question charts. counts = number of people at life satisfaction 0,1,...,10 (100 people each). Used by questions.ts (the apps) AND by the scoring in study-worker/scripts – the answer key for 'which society has the higher mean / higher floor / larger spread' is worked out from these numbers, so if you change a chart the scoring follows automatically. Baseline (pre_*) and post-test (post_*) use different shapes and a different answer pattern to limit practice effects: baseline A = higher mean + larger spread, B = higher floor; post-test 1 = higher mean + higher floor, 2 = larger spread. Mean gaps ~1 point so the average can be judged by eye.",
-  "pre_A":  { "label": "Society A", "counts": [0, 0, 4, 6, 8, 10, 12, 16, 18, 14, 12] },
-  "pre_B":  { "label": "Society B", "counts": [0, 0, 0, 0, 14, 26, 32, 20, 8, 0, 0] },
-  "post_1": { "label": "Society 1", "counts": [0, 0, 0, 0, 4, 8, 16, 26, 28, 14, 4] },
-  "post_2": { "label": "Society 2", "counts": [0, 4, 6, 8, 10, 12, 14, 14, 12, 12, 8] },
-  "lo2_A":  { "label": "Society A", "counts": [0, 0, 0, 0, 0, 45, 35, 15, 5, 0, 0] },
-  "lo2_B":  { "label": "Society B", "counts": [0, 4, 4, 2, 0, 0, 19, 37, 25, 9, 0] },
-  "lo2_C":  { "label": "Society C", "counts": [0, 0, 0, 8, 12, 18, 20, 16, 12, 9, 5] }
+  "_readme": "Societies shown in question charts (q-0.9). counts = number of people at life satisfaction 0,1,...,10 (100 people each, in multiples of 5 because the charts are drawn in the game's block style, one block = 5 people). Used by questions.ts (the apps) AND by the scoring in study-worker/scripts – the answer key for 'which society has the higher mean / higher floor / larger spread' is worked out from these numbers, so if you change a chart the scoring follows automatically. Answer patterns: baseline A = higher mean (7.25 vs 5.65) + larger spread, B = higher floor; post-test 1 = higher mean (7.7 vs 5.6) + higher floor, 2 = larger spread; lo2: C = highest mean (7.6 vs 5.9 / 5.85), A = highest floor (5). Mean gaps of at least 1.6 points so the average can be judged by eye.",
+  "pre_A":  { "label": "Society A", "counts": [0, 0, 5, 5, 5, 5, 10, 15, 20, 20, 15] },
+  "pre_B":  { "label": "Society B", "counts": [0, 0, 0, 0, 15, 30, 35, 15, 5, 0, 0] },
+  "post_1": { "label": "Society 1", "counts": [0, 0, 0, 0, 0, 5, 10, 25, 35, 20, 5] },
+  "post_2": { "label": "Society 2", "counts": [0, 5, 10, 10, 10, 10, 15, 15, 10, 10, 5] },
+  "lo2_A":  { "label": "Society A", "counts": [0, 0, 0, 0, 0, 40, 35, 20, 5, 0, 0] },
+  "lo2_B":  { "label": "Society B", "counts": [0, 0, 0, 10, 10, 20, 25, 20, 10, 5, 0] },
+  "lo2_C":  { "label": "Society C", "counts": [0, 5, 5, 0, 0, 0, 5, 15, 30, 30, 10] }
 }

@@ -2,6 +2,10 @@
 //
 //   node scripts/export.mjs            → reads the live (remote) database
 //   node scripts/export.mjs --local    → reads your local test database
+//   … --live                           → live (Prolific) participants only, no pilot/test rows
+//   … --trim                           → leave out columns that are empty in every row
+//                                        (old features' columns), for easier reading
+//   e.g. node scripts/export.mjs --live --trim  (npm run export -- --live --trim)
 //
 // Writes to ./exports/<date-time>/ (git-ignored):
 //   participants.csv   one row per participant: status, timings, consent,
@@ -26,14 +30,16 @@
 import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { scorePhase, maxScores, KEY } from './score.mjs';
+import { scorePhase, maxScores, KEY, keyFor } from './score.mjs';
 import { scoreScales } from '../../study-kit/scales.mjs';
 
 const remote = !process.argv.includes('--local');
 const cmd = `npx wrangler d1 execute policy-sim-telemetry ${remote ? '--remote' : '--local'} --json --command "SELECT * FROM participants ORDER BY id"`;
 console.log(`Reading ${remote ? 'REMOTE' : 'local'} database…`);
 const out = execSync(cmd, { encoding: 'utf8', maxBuffer: 1024 * 1024 * 512, stdio: ['ignore', 'pipe', 'inherit'] });
-const rows = JSON.parse(out.slice(out.indexOf('[')))[0].results;
+const liveOnly = process.argv.includes('--live');
+const trim = process.argv.includes('--trim');
+const rows = JSON.parse(out.slice(out.indexOf('[')))[0].results.filter((r) => !liveOnly || r.mode === 'live');
 
 const parse = (s) => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
 const iso = (ms) => (typeof ms === 'number' ? new Date(ms).toISOString() : '');
@@ -93,7 +99,7 @@ for (const r of rows) {
     questionnaire_version: pre?.version ?? post?.version ?? '',
     pre_minutes: pre?.completed_at && pre?.started_at ? ((pre.completed_at - pre.started_at) / 60000).toFixed(1) : '',
     post_minutes: post?.completed_at && post?.started_at ? ((post.completed_at - post.started_at) / 60000).toFixed(1) : '',
-    // "See my answers" page after the study (shown score is out of all 22 knowledge marks, incl. LO1)
+    // "See my answers" page after the study (shown score is out of all the knowledge marks in the current key, incl. LO1: 20 in key-0.4)
     results_viewed: iso(post?.results_viewed_at),
     results_score_shown: post?.results_score ?? '',
     ls_intro_ms: act?.ls?.dwell_ms ?? act?.ls_intro?.dwell_ms ?? '',
@@ -104,12 +110,13 @@ for (const r of rows) {
     tab_hidden_count: (r.condition === 'game' ? act?.flow?.tab_hidden_count : act?.tabs?.hidden_count) ?? (act ? 0 : ''),
     tab_hidden_ms: (r.condition === 'game' ? act?.flow?.tab_hidden_ms : act?.tabs?.hidden_ms) ?? (act ? 0 : ''),
     last_event: act?.last?.event ?? '',
-    answer_key: KEY.version,
-    ...scorePhase('pre', pre?.answers),
-    ...scorePhase('post', post?.answers),
+    answer_key: keyFor(pre?.version ?? post?.version).version,
+    ...scorePhase('pre', pre?.answers, pre?.version),
+    ...scorePhase('post', post?.answers, post?.version),
     ...scoreScales('pre', pre?.answers),
     ...scoreScales('post', post?.answers),
-    ...confidenceChange(pre?.answers?.conf, post?.answers?.conf),
+    // q-0.9+ uses conf7 (1–7); the pilots used conf (1–5). Never mixed within one person.
+    ...confidenceChange(pre?.answers?.conf7 ?? pre?.answers?.conf, post?.answers?.conf7 ?? post?.answers?.conf),
     ...answerCols('pre_', pre),
     ...answerCols('post_', post),
   });
@@ -144,17 +151,16 @@ for (const r of rows) {
     for (const term of ['Benthamite', 'Rawlsian', 'SocietalUtility', 'PersonalUtility']) {
       p[`game_${term}_attempts`] = all.filter((a) => a.cycle === term).length;
     }
-    // Term points (from 18 Nov 2026): per term, the better of its attempts counts
-    // (points_counted); the game score is their sum. Blank for older sessions.
-    let score = '';
+    // Per term, the attempt that counts: flagged `counted` (from Dec 2026; earlier sessions
+    // sent `points_counted`), else the finished attempt with the higher final approval.
+    // Term points were removed in Dec 2026, so there is no game score column any more.
     for (const term of ['Benthamite', 'Rawlsian', 'SocietalUtility', 'PersonalUtility']) {
-      const scored = all.filter((a) => a.cycle === term && typeof a.points_total === 'number');
-      const counted = scored.find((a) => a.points_counted === true) ?? null;
-      const best = counted ?? scored.reduce((b, a) => (b === null || a.points_total > b.points_total ? a : b), null);
-      p[`game_${term}_points`] = best ? best.points_total : '';
-      if (best) score = (score === '' ? 0 : score) + best.points_total;
+      const done = all.filter((a) => a.cycle === term && a.complete !== false && typeof a.approval_final === 'number');
+      const best = done.find((a) => (a.counted ?? a.points_counted) === true)
+        ?? done.reduce((b, a) => (b === null || a.approval_final > b.approval_final ? a : b), null);
+      p[`game_${term}_approval`] = best ? best.approval_final : '';
+      p[`game_${term}_won`] = best ? (best.approval_final >= 51 ? 1 : 0) : '';
     }
-    p.game_score = score;
     p.game_page_loads = act?.loads?.length ?? '';
     // Start menu and "Game complete!" screen (loading_ms, title_ms, about/options use, option choices, …)
     for (const [k, v] of Object.entries(act?.flow ?? {})) p[`game_${k}`] = /_at$/.test(k) ? iso(v) : flat(v);
@@ -196,7 +202,10 @@ for (const base of MULTI) {
 }
 
 function toCsv(list) {
-  const cols = [...new Set(list.flatMap((o) => Object.keys(o)))];
+  const empty = (v) => v === null || v === undefined || v === '';
+  const cols = [...new Set(list.flatMap((o) => Object.keys(o)))]
+    // --trim: drop columns with nothing in any row (identity columns always stay)
+    .filter((c) => !trim || ['pid', 'mode', 'condition'].includes(c) || list.some((o) => !empty(o[c])));
   const esc = (v) => { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   return [cols.join(','), ...list.map((o) => cols.map((c) => esc(o[c])).join(','))].join('\n');
 }
@@ -210,4 +219,4 @@ writeFileSync(join(dir, 'game_events.csv'), toCsv(events.sort((x, y) => (x.pid <
 writeFileSync(join(dir, 'wiki_views.csv'), toCsv(views));
 writeFileSync(join(dir, 'raw.json'), JSON.stringify(rows, null, 2));
 writeFileSync(join(dir, 'max_scores.json'), JSON.stringify({ answer_key: KEY.version, ...maxScores() }, null, 2));
-console.log(`${rows.length} participants, ${attempts.length} game attempts, ${turns.length} turns, ${events.length} game events, ${views.length} wiki views → ${dir}`);
+console.log(`${liveOnly ? 'Live only. ' : ''}${trim ? 'Empty columns left out. ' : ''}${rows.length} participants, ${attempts.length} game attempts, ${turns.length} turns, ${events.length} game events, ${views.length} wiki views → ${dir}`);

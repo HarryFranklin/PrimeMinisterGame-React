@@ -38,6 +38,10 @@ interface D3ChartProps {
   perBlock?: number;
   /** Blocks only: ring the lowest citizen's block (the Rawlsian floor). */
   highlightFloor?: boolean;
+  /** Blocks only: each column's count ("12m") on top of its tower. */
+  countLabels?: boolean;
+  /** Show the hover tooltip on columns (hovers are still logged when off). */
+  tooltip?: boolean;
   yAxisMax?: number;
   faceCols?: number;
   activePolicyRules?: any[] | null;
@@ -50,6 +54,9 @@ interface D3ChartProps {
   ghostHistogramData?: HistogramEntry[] | null;
   /** Alternate shaded column bands behind the faces (off on the desk's graph paper). */
   bands?: boolean;
+  /** Levels 3/4: shade each column (0–1 per LS 0–10) in the chart colour, darker where a +1
+   * counts more. Overrides `bands`; a policy's blue/amber highlight still wins. */
+  bandWeights?: number[] | null;
   /** Where marker names go: 'top' (default: above the plot) or 'axis' (tags under the
    * x-axis, so they never clash with the columns or the preview counts). */
   markerLabels?: 'top' | 'axis';
@@ -76,8 +83,8 @@ const getTicks = (a: AxisVariable) => [0, 2.5, 5, 7.5, 10];
 const getAxisLabel = (a: AxisVariable): string => {
   switch (a) {
     case AxisVariable.LifeSatisfaction: return 'Life Satisfaction';
-    case AxisVariable.PersonalUtility:  return 'Personal Utility';
-    case AxisVariable.SocietalFairness: return 'Societal Fairness';
+    case AxisVariable.PersonalUtility:  return 'Value (own lives)';
+    case AxisVariable.SocietalFairness: return 'Value (deciding for others)';
     default: return 'Value';
   }
 };
@@ -120,8 +127,8 @@ function calcFaceSize(bw: number, cols: number) {
 export default function D3Chart({
   plotType, chartData, histogramData, xAxisType, yAxisType, color,
   markers, yAxisMax = 80, visualStyle = 'faces', faceCols = 2,
-  activePolicyRules = null, theme = 'light', hoverTrackId, ghostHistogramData = null, bands = true, markerLabels = 'top',
-  perBlock, highlightFloor = false,
+  activePolicyRules = null, theme = 'light', hoverTrackId, ghostHistogramData = null, bands = true, bandWeights = null, markerLabels = 'top',
+  perBlock, highlightFloor = false, countLabels = false, tooltip: showTooltip = true,
 }: D3ChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const binHover = useRef<{ bin: string | number; count: number; at: number } | null>(null);
@@ -159,6 +166,7 @@ export default function D3Chart({
   }, [chartId]);
 
   const markersJson = JSON.stringify(markers);
+  const bandsJson = JSON.stringify(bandWeights);
   const rulesJson   = JSON.stringify(activePolicyRules);
   const ghostJson   = JSON.stringify(ghostHistogramData);
 
@@ -286,6 +294,10 @@ export default function D3Chart({
             if (net < 0) return 'rgba(245, 158, 11, 0.22)';
             return 'rgba(212,212,216,0.3)';
           }
+          if (bandWeights) {
+            const c = d3.color(color ?? '#3f3f46');
+            if (c) { c.opacity = 0.04 + 0.22 * (bandWeights[d] ?? 0); return c.toString(); }
+          }
           if (!bands) return 'transparent';
           return d % 2 === 0 ? (theme === 'dark' ? 'rgba(255,255,255,0.04)' : '#f4f4f5') : 'transparent';
         });
@@ -305,14 +317,17 @@ export default function D3Chart({
       cols.style('cursor', 'crosshair')
         .on('mouseenter', (event, d: any) => {
             if (hoverTrackId) binHover.current = { bin: d.name, count: d.count, at: Date.now() };
+            if (!showTooltip) return;
             const clampedCount = Math.min(d.count, yAxisMax);
             const rect = svgRef.current?.getBoundingClientRect();
             if (!rect) return;
 
             // Map internal SVG coordinate space to absolute body coordinates
-            const xPos = rect.left + window.scrollX + margin.left + xScale(Number(d.name));
+            // k: on-screen size / layout size, so the tooltip lands right inside a scaled stage
+            const k = svgRef.current && svgRef.current.clientWidth ? rect.width / svgRef.current.clientWidth : 1;
+            const xPos = rect.left + window.scrollX + (margin.left + xScale(Number(d.name))) * k;
             const top = visualStyle === 'blocks' ? (towerTop.get(Number(d.name)) ?? H) : yScale(clampedCount);
-            const yPos = rect.top + window.scrollY + margin.top + top;
+            const yPos = rect.top + window.scrollY + (margin.top + top) * k;
             // Blocks: say which scores round into this bin
             const v = Number(d.name);
             const range = visualStyle === 'blocks' ? ` (${v === 0 ? '0' : (v - 0.5).toFixed(1)}–${v === 10 ? '10' : (v + 0.4).toFixed(1)})` : '';
@@ -350,6 +365,11 @@ export default function D3Chart({
         const unit = perBlock ?? BLOCK_UNITS.find((u) => sFor(u) >= Math.max(10, sMax * 0.7)) ?? BLOCK_UNITS[BLOCK_UNITS.length - 1];
         const s = Math.max(4, Math.floor(sFor(unit)));
         const pitch = s + BLOCK_GAP;
+        // Blocks are usually limited by the column's width, not its height, so a tower of
+        // yAxisMax often leaves room above it. Use that room: a column is only cut off when it
+        // would really reach the top. Fixed for the term (H, unit and s don't change), so block
+        // sizes never jump.
+        const cap = Math.max(yAxisMax, Math.floor((H - 20) / pitch) * 2 * unit); // 20px kept for the count label
         const towerW = 2 * s + BLOCK_GAP;
         const towerX = (name: string | number) => xScale(Number(name)) - towerW / 2;
 
@@ -361,8 +381,8 @@ export default function D3Chart({
         histogramData.forEach((d) => {
           const col = Number(d.name);
           const g = ghostHistogramData?.find((x) => Number(x.name) === col);
-          const nC = blocksFor(Math.min(d.count, yAxisMax), unit);
-          const nG = g ? blocksFor(Math.min(g.count, yAxisMax), unit) : nC;
+          const nC = blocksFor(Math.min(d.count, cap), unit);
+          const nG = g ? blocksFor(Math.min(g.count, cap), unit) : nC;
           const goingUp = (g?.movedUp ?? 0) >= (g?.movedDown ?? 0);
           const n = Math.max(nC, nG);
           towerTop.set(col, H - Math.ceil(nC / 2) * pitch);
@@ -423,8 +443,8 @@ export default function D3Chart({
           const lost: number[] = [];
           newCounts.forEach((n, col) => {
             const was = prevColCounts.current.get(col) ?? 0;
-            if (n > yAxisMax && n > was) gained.push(col);
-            if (was > yAxisMax && n < was) lost.push(col);
+            if (n > cap && n > was) gained.push(col);
+            if (was > cap && n < was) lost.push(col);
           });
           const nearest = (cols: number[], col: number) => cols.reduce((a, c) => (Math.abs(c - col) < Math.abs(a - col) ? c : a));
           if (gained.length) leaving.slice(arriving.length).forEach((b) => intoOverflow.set(b.key, topOf(nearest(gained, b.col))));
@@ -506,11 +526,30 @@ export default function D3Chart({
             .attr('width', s + 5).attr('height', s + 5).attr('rx', Math.max(3, s * 0.2))
             .attr('fill', 'none').attr('stroke', '#2563eb').attr('stroke-width', 2.5);
         }
+        // How many people each column holds, on top of its tower. Blocks are rounded
+        // (12m at 5m a block is 2 blocks; 1m is still 1 block), so the number says it
+        // exactly, and a column cut off at the top of the chart shows its full count
+        // here instead of a "+" floating at the top. Columns with a moving-people
+        // label (a bill being previewed) show that instead.
+        const deltaCols = new Set(tops.map((t) => t.col));
+        histogramData.forEach((d) => {
+          const col = Number(d.name);
+          if (!countLabels || !d.count || deltaCols.has(col)) return;
+          const capped = d.count > cap;
+          const label = anno.append('text')
+            .attr('x', xScale(col)).attr('y', (towerTop.get(col) ?? H) - 5)
+            .attr('text-anchor', 'middle').attr('font-size', capped ? '12px' : '11px').attr('font-weight', capped ? '900' : '700')
+            .attr('stroke', 'white').attr('stroke-width', 3).style('paint-order', 'stroke')
+            .attr('fill', capped ? '#1c1917' : '#57534e')
+            .text(`${d.count}m`);
+          // Cut off at the top: a big arrow, so it's clear the column carries on past the chart
+          if (capped) label.append('tspan').attr('font-size', '20px').attr('dx', 3).attr('dy', 2).text('▲');
+        });
         const key = anno.append('g').attr('transform', `translate(${W},${-margin.top + 4})`);
         const ks = 13;
         const keyText = key.append('text').attr('x', 0).attr('y', ks - 2).attr('text-anchor', 'end')
           .attr('font-size', '11px').attr('font-weight', '700').attr('fill', labelFg)
-          .text(`= ${unit} million people`);
+          .text(`≈ ${unit} million people`);
         const kw = (keyText.node() as SVGTextElement | null)?.getComputedTextLength() ?? 70;
         drawBlockFace(key.append('g').attr('transform', `translate(${-kw - ks - 4},0)`), 7, ks);
 
@@ -752,7 +791,7 @@ export default function D3Chart({
         .attr('fill', baseColor)
         .attr('font-weight', '900')
         .attr('font-size', '16px')
-        .text((d: any) => d.count > yAxisMax ? '+' : '');
+        .text((d: any) => d.count > yAxisMax && !(visualStyle === 'blocks' && countLabels) ? '+' : '');
 
       // Ticks are no longer translated so they land precisely in the center of the columns
       chart.select('.axis-x')
@@ -804,11 +843,12 @@ export default function D3Chart({
 
       if (markerLabels === 'axis') {
         // Thin lines through the plot; names as tags under the axis. Pairs sit on
-        // opposite sides of their lines (the lower value's tag to the left), so
-        // they never overlap each other.
+        // opposite sides of their lines (the lower value's tag to the left). If keeping a
+        // tag inside the chart pushes it into the other one (both values near an end), the
+        // pushed tag drops to a second row, joined to its arrow by a short stem.
         const list = markers ?? [];
         const lowest = list.length ? Math.min(...list.map((m) => m.value)) : 0;
-        list.forEach((m) => {
+        const tags = list.map((m) => {
           const mx = xScale(Math.max(-0.5, Math.min(10.5, m.value)));
           const mc = m.color ?? '#3f3f46';
           const left = list.length > 1 && m.value === lowest;
@@ -823,16 +863,33 @@ export default function D3Chart({
           const text = g.append('text')
             .attr('y', H + 43).attr('font-size', '11px').attr('font-weight', '900')
             .attr('fill', m.dashed ? mc : '#ffffff')
-            .attr('text-anchor', left ? 'end' : 'start')
+            .attr('text-anchor', 'start')
             .text(m.label);
-          const tw = (text.node() as SVGTextElement | null)?.getComputedTextLength() ?? 60;
-          // Keep the tag inside the chart.
-          let tx = left ? mx + 4 : mx - 4;
-          if (left) tx = Math.max(tw + 6, tx); else tx = Math.min(W - tw - 6, tx);
-          text.attr('x', left ? tx - 3 : tx + 3);
+          const w = ((text.node() as SVGTextElement | null)?.getComputedTextLength() ?? 60) + 12;
+          // The tag's left edge: beside its arrow, kept inside the chart.
+          const x = Math.max(6, Math.min(W - w - 6, left ? mx + 4 - w : mx - 4));
+          const natural = left ? mx + 4 - w : mx - 4;
+          return { m, mx, mc, g, text, w, x, pushed: x !== natural, row: 0 };
+        });
+        // Two tags that overlap: the one pushed inside the chart (else the higher value) drops a row.
+        if (tags.length === 2) {
+          const [p, q] = tags;
+          if (p.x < q.x + q.w + 4 && q.x < p.x + p.w + 4) {
+            const drop = p.pushed !== q.pushed ? (p.pushed ? p : q) : (p.m.value > q.m.value ? p : q);
+            drop.row = 1;
+          }
+        }
+        tags.forEach(({ m, mx, mc, g, text, w, x, row }) => {
+          const top = H + 31 + row * 21;
+          text.attr('x', x + 6).attr('y', top + 12);
+          if (row) {
+            g.insert('line', 'text')
+              .attr('x1', mx).attr('x2', mx).attr('y1', H + 30).attr('y2', top)
+              .attr('stroke', mc).attr('stroke-width', 2);
+          }
           g.insert('rect', 'text')
-            .attr('x', left ? tx - tw - 9 : tx).attr('y', H + 31)
-            .attr('width', tw + 12).attr('height', 17).attr('rx', 4)
+            .attr('x', x).attr('y', top)
+            .attr('width', w).attr('height', 17).attr('rx', 4)
             .attr('fill', m.dashed ? '#ffffff' : mc)
             .attr('stroke', mc).attr('stroke-width', 1.5)
             .attr('stroke-dasharray', m.dashed ? '4,2' : 'none');
@@ -879,7 +936,7 @@ export default function D3Chart({
         .attr('cy', (d: any) => yScale(d.y))
         .attr('r', 5).style('fill', baseColor).style('opacity', 0.7);
     }
-  }, [plotType, chartData, histogramData, xAxisType, yAxisType, color, markersJson, rulesJson, ghostJson, bands, markerLabels, visualStyle, dims, faceCols, theme, perBlock, highlightFloor]);
+  }, [plotType, chartData, histogramData, xAxisType, yAxisType, color, markersJson, rulesJson, ghostJson, bands, bandsJson, markerLabels, visualStyle, dims, faceCols, theme, perBlock, highlightFloor, countLabels, showTooltip]);
 
   return <div ref={containerRef} className="w-full h-full relative"><svg ref={svgRef} /></div>;
 }

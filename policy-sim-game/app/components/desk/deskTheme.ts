@@ -1,5 +1,4 @@
 import { ElectionCycle, Policy, PolicyRule, Respondent } from '../../utils/types';
-import { PolicyEngine } from '../../utils/PolicyEngine';
 import { CYCLE_COLORS } from '../../utils/uiHelpers';
 
 /**
@@ -53,22 +52,19 @@ function expectedChange(rules: PolicyRule[], i: number): number {
 
 /**
  * Overall direction of a bill in each LS column: 1 lifts people there on
- * average, -1 pushes them down, 0 no real change. Worked out from what the
- * bill actually does to the people in each column (the same calculation as
- * the preview), so the bar always agrees with the chart. Empty columns fall
- * back to the rules' expected change.
+ * average, -1 pushes them down, 0 no real change.
+ *
+ * Dec 2026: worked out from the bill's rules (each rule's impact × the share
+ * of people in range it reaches), so the bar is exactly the rule strips added
+ * up. It used to come from the preview of the actual citizens, but a rule that
+ * reaches only a scattered few (e.g. 1 in 10) then made small columns flip
+ * between up and down by chance, and the bar no longer matched the strips.
+ * `population` is kept so callers don't change.
  */
-export function overallByBin(policy: Policy, population: Respondent[]): Direction[] {
-  const after = PolicyEngine.applyPolicy(population, policy);
-  const sum = new Array(11).fill(0);
-  const n = new Array(11).fill(0);
-  population.forEach((r, idx) => {
-    const b = Math.min(10, Math.max(0, Math.round(r.currentLS)));
-    sum[b] += after[idx].currentLS - r.currentLS;
-    n[b] += 1;
-  });
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function overallByBin(policy: Policy, population?: Respondent[]): Direction[] {
   return Array.from({ length: 11 }, (_, i) => {
-    const change = n[i] > 0 ? sum[i] / n[i] : expectedChange(policy.specificRules, i);
+    const change = expectedChange(policy.specificRules, i);
     return change > 0.02 ? 1 : change < -0.02 ? -1 : 0;
   });
 }

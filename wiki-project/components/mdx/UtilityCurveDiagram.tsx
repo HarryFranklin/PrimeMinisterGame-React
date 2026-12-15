@@ -55,7 +55,7 @@ export default function UtilityCurveDiagram() {
         steps={ZONES.map(stepFor)}
         zones={ZONES}
         activeZoneIds={ZONES.map((z) => z.id)}
-        ariaLabel="Personal Utility curve. Utility rises steeply between Life Satisfaction 2 and 4, then flattens out."
+        ariaLabel="Utility curve. Utility rises steeply between Life Satisfaction 2 and 4, then flattens out."
       />
 
       <div className="mt-3 text-sm text-zinc-400 leading-relaxed space-y-2">

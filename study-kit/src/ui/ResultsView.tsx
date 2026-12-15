@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { WORKER_URL } from '../config';
 import { pagesFor, armText, type Condition, type Item, type Block, type Option } from '../content/questions';
-import { getStudyState, getCell, setCell, syncStudy } from '../session';
+import { getStudyState, getCell, setCell, syncStudy, goToProlific } from '../session';
 import { BlockView, groupContent } from './Questionnaire';
 import { Markup } from './Markup';
 import { ACCENT, BTN_BASE, BTN_GHOST, type Accent } from './theme';
@@ -148,7 +148,7 @@ function MarkedItem({ item, result, lead, condition, accent }: { item: Item & { 
   );
 }
 
-export function ResultsView({ condition, accent, onBack, prolificUrl }: { condition: Condition; accent: Accent; onBack: () => void; prolificUrl?: string }) {
+export function ResultsView({ condition, accent, onBack, live = false }: { condition: Condition; accent: Accent; onBack: () => void; /** Live participant: offer the way back to Prolific. */ live?: boolean }) {
   const [results, setResults] = useState<Results | null>(null);
   const [error, setError] = useState<string | null>(null);
   const topRef = useRef<HTMLDivElement>(null);
@@ -185,11 +185,11 @@ export function ResultsView({ condition, accent, onBack, prolificUrl }: { condit
         )}
         <p className="text-sm text-zinc-300">
           These are the questions from the final questionnaire that have a right answer, with a short explanation of each.
-          {prolificUrl && ' Your score does not affect your payment.'}
+          {live && ' Your score does not affect your payment.'}
         </p>
         <div className="flex flex-wrap gap-3 pt-1">
           <button type="button" className={`${BTN_BASE} ${BTN_GHOST}`} onClick={onBack}>← Back</button>
-          {prolificUrl && <a href={prolificUrl} className={`${BTN_BASE} ${ACCENT[accent].button}`}>Return to Prolific to complete</a>}
+          {live && <button type="button" onClick={() => void goToProlific()} className={`${BTN_BASE} ${ACCENT[accent].button}`}>Return to Prolific to complete</button>}
         </div>
       </header>
 
@@ -203,7 +203,7 @@ export function ResultsView({ condition, accent, onBack, prolificUrl }: { condit
       {results && (
         <div className="flex flex-wrap gap-3 border-t border-zinc-800 pt-5">
           <button type="button" className={`${BTN_BASE} ${BTN_GHOST}`} onClick={onBack}>← Back</button>
-          {prolificUrl && <a href={prolificUrl} className={`${BTN_BASE} ${ACCENT[accent].button}`}>Return to Prolific to complete</a>}
+          {live && <button type="button" onClick={() => void goToProlific()} className={`${BTN_BASE} ${ACCENT[accent].button}`}>Return to Prolific to complete</button>}
         </div>
       )}
     </div>

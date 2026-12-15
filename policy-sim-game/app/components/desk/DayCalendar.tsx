@@ -12,21 +12,23 @@ const PERFORATION = (() => {
   return `polygon(${pts.join(', ')}, 100% 100%, 0% 100%)`;
 })();
 
-function Page({ day, turns, color }: { day: number | null; turns: number; color: string }) {
+/** `torn`: the page being ripped off, with a perforated top edge. A page still on the pad sits
+ *  flush against the binding, so nothing shows through its top edge. */
+function Page({ day, turns, color, torn = false }: { day: number | null; turns: number; color: string; torn?: boolean }) {
   const left = day === null ? 0 : turns + 1 - day;
   return (
     <div
-      className="absolute inset-0 bg-[#fafaf9] flex flex-col items-center justify-center text-center shadow-[0_2px_4px_rgba(0,0,0,.12)]"
-      style={{ clipPath: PERFORATION }}
+      className="absolute inset-0 bg-[#fafaf9] flex flex-col items-center justify-center text-center pb-4 shadow-[0_2px_4px_rgba(0,0,0,.12)]"
+      style={torn ? { clipPath: PERFORATION } : undefined}
     >
       <span className="text-[11px] font-black tracking-[.18em]" style={{ color }}>
-        {day === null ? 'POLLING DAY' : 'DAY'}
+        {day === null ? 'POLLING DAY' : 'TURN'}
       </span>
-      <span className="font-display font-black leading-none text-stone-900" style={{ fontSize: day === null ? 54 : 88 }}>
+      <span className="font-display font-black leading-[.8] text-stone-900 my-1" style={{ fontSize: day === null ? 54 : 88 }}>
         {day === null ? 'VOTE' : day}
       </span>
       <span className="mt-1 text-[12px] font-extrabold text-stone-600">
-        {day === null ? 'The term is over' : `Election in ${left} ${left === 1 ? 'day' : 'days'}`}
+        {day === null ? 'The term is over' : `Election in ${left} ${left === 1 ? 'turn' : 'turns'}`}
       </span>
     </div>
   );
@@ -79,7 +81,7 @@ export default function DayCalendar({ from, to, turns, color }: DayCalendarProps
             transition: { delay: 0.6, duration: 1.0, times: [0, 0.15, 0.35, 1], ease: 'easeIn' },
           }}
         >
-          <Page day={from} turns={turns} color={color} />
+          <Page day={from} turns={turns} color={color} torn />
         </motion.div>
       </div>
     </motion.div>

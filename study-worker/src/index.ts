@@ -9,6 +9,10 @@
 //                 refresh can never put someone back to an older point.
 //   GET  /results ?pid=…&t=… → the participant's marked post-test, for their
 //                 "See my answers" page. Only after they have finished.
+//   GET  /complete ?pid=…&t=…[&kind=declined] → sends a live participant back to
+//                 Prolific with the completion code, but only once the server has
+//                 their finished study (see handleComplete). The codes live here,
+//                 as worker secrets, never in the apps' code.
 //   GET  /health  Quick check that the worker and database respond.
 //
 // /start query parameters
@@ -29,6 +33,11 @@ export interface Env {
   GAME_URL: string;
   WIKI_URL: string;
   GAME_SHARE: string;
+  /** Prolific completion codes (secrets: `npx wrangler secret put PROLIFIC_COMPLETE_CODE`). */
+  PROLIFIC_COMPLETE_CODE?: string;
+  PROLIFIC_NO_CONSENT_CODE?: string;
+  /** Fewest minutes from /start to finishing for the completion code to be given. */
+  MIN_COMPLETE_MINUTES?: string;
 }
 
 type Mode = 'live' | 'pilot' | 'test';
@@ -224,6 +233,71 @@ async function handleState(request: Request, env: Env): Promise<Response> {
   });
 }
 
+// ---------------------------------------------------------------------------
+// GET /complete – the only way to Prolific's completion code.
+// The code used to sit in the apps' config, where anyone could read it from the
+// page source and claim payment without taking part. Now the apps link here and
+// the worker checks the database first. Checks for a finished study:
+//   live participant, consent signed, stage 'done', completion recorded,
+//   a finished post-test and an activity record, and at least
+//   MIN_COMPLETE_MINUTES (default 10) between /start and finishing.
+// kind=declined: consent was declined, so they get the "no consent" code.
+// Passing these checks is not approval: check every submission against the
+// export before approving it on Prolific.
+// &format=json returns { ok, reasons } instead (for testing).
+// ---------------------------------------------------------------------------
+const PROLIFIC_COMPLETE = 'https://app.prolific.com/submissions/complete?cc=';
+
+async function handleComplete(request: Request, env: Env): Promise<Response> {
+  const q = new URL(request.url).searchParams;
+  const pid = q.get('pid') ?? '';
+  const t = q.get('t') ?? '';
+  const declined = q.get('kind') === 'declined';
+  const asJson = q.get('format') === 'json';
+  if (!ID_PATTERN.test(pid) || !t) return json({ error: 'missing pid or token' }, 400);
+  const row = await env.DB.prepare(
+    `SELECT mode, stage, consent_status, created_at, completed_at, activity, posttest FROM participants WHERE pid = ?1 AND token = ?2`
+  )
+    .bind(pid, t)
+    .first<{ mode: Mode; stage: string; consent_status: string; created_at: number; completed_at: number | null; activity: string | null; posttest: string | null }>();
+  if (!row) return json({ error: 'unknown participant or token' }, 404);
+
+  const reasons: string[] = [];
+  if (row.mode !== 'live') reasons.push(`${row.mode} participant: no Prolific code`);
+  if (declined) {
+    if (row.consent_status !== 'declined') reasons.push('consent was not declined');
+  } else {
+    if (row.consent_status !== 'signed') reasons.push('consent not signed');
+    if (row.stage !== 'done') reasons.push(`stage is ${row.stage}, not done`);
+    if (!row.completed_at) reasons.push('no completion recorded');
+    if (!row.activity) reasons.push('no game or reading record');
+    let postDone = false;
+    try {
+      postDone = !!(row.posttest && JSON.parse(row.posttest)?.completed_at);
+    } catch {
+      postDone = false;
+    }
+    if (!postDone) reasons.push('post-test not finished');
+    const minMinutes = Number(env.MIN_COMPLETE_MINUTES ?? 10) || 10;
+    if (row.completed_at && row.completed_at - row.created_at < minMinutes * 60_000) {
+      reasons.push(`finished in under ${minMinutes} minutes`);
+    }
+  }
+  const code = declined ? env.PROLIFIC_NO_CONSENT_CODE : env.PROLIFIC_COMPLETE_CODE;
+  if (!reasons.length && !code) reasons.push('completion code not set on the worker');
+
+  if (asJson) return json({ ok: reasons.length === 0, reasons });
+  if (!reasons.length) return Response.redirect(PROLIFIC_COMPLETE + encodeURIComponent(code!), 302);
+  const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study completion</title>
+<body style="font-family:system-ui,sans-serif;max-width:36rem;margin:4rem auto;padding:0 1rem;line-height:1.5;color:#18181b">
+<h1 style="font-size:1.4rem">We couldn't confirm your study yet</h1>
+<p>Our server doesn't yet have a finished study for your ID. If you have just finished, wait a few seconds and use the button in the study again.</p>
+<p>If this keeps happening, please message the researcher on Prolific, quoting your ID: <code>${pid}</code>.</p>
+</body>`;
+  return new Response(page, { status: 403, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+}
+
 /** GET /results – marks the participant's post-test (finished participants only). */
 async function handleResults(request: Request, env: Env): Promise<Response> {
   const q = new URL(request.url).searchParams;
@@ -346,6 +420,7 @@ export default {
       else if (pathname === '/sync' && request.method === 'POST') res = await handleSync(request, env);
       else if (pathname === '/state' && request.method === 'GET') res = await handleState(request, env);
       else if (pathname === '/results' && request.method === 'GET') res = await handleResults(request, env);
+      else if (pathname === '/complete' && request.method === 'GET') res = await handleComplete(request, env);
       else if (pathname === '/health') {
         await env.DB.prepare('SELECT 1').first();
         res = json({ ok: true });

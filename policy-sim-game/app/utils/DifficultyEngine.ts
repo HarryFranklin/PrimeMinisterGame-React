@@ -3,7 +3,7 @@ import { MetricsEngine } from "./MetricsEngine";
 import { PolicyEngine } from "./PolicyEngine";
 import { MAOEngine } from "./MAOEngine";
 import { availablePolicies } from "../data/policies";
-import { FRAMEWORK_RULES } from "./frameworkRules";
+import { FRAMEWORK_RULES, TURNS_PER_CYCLE } from "./frameworkRules";
 
 // Hands control back to the browser for a tick so it can paint (spinner,
 // input, etc.) before we resume the next chunk of number-crunching.
@@ -38,7 +38,7 @@ export class DifficultyEngine {
     let stepsDone = 0;
 
     for (const cycle of cycles) {
-      const schedule = MetricsEngine.generateCycleSchedule(cycle, availablePolicies, 5, playerSeed);
+      const schedule = MetricsEngine.generateCycleSchedule(cycle, availablePolicies, TURNS_PER_CYCLE, playerSeed);
       const maoResult = MAOEngine.calculateMAO(initialPopulation, schedule, cycle, MetricsEngine.getMetricScore);
 
       let minScalar = 0.0;
@@ -66,7 +66,7 @@ export class DifficultyEngine {
           let currentPop = initialPopulation;
           let currentPath: Policy[] = [];
 
-          for (let t = 0; t < 5; t++) {
+          for (let t = 0; t < TURNS_PER_CYCLE; t++) {
             // Filter out policies already used in this path FIRST, THEN
             // restrict to the first 4 - this must match MAOEngine.ts and
             // the UI (PolicyDeckList) exactly, or the simulated walk is

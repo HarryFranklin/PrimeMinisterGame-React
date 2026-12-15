@@ -1,11 +1,11 @@
 'use client';
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { PROLIFIC, MIN_SCREEN, CONTACT } from '../config';
+import { MIN_SCREEN, CONTACT, RESEARCH_LINK } from '../config';
 import type { Condition } from '../content/questions';
 import { infoSheetFor, consentFormFor } from '../content/infoAndConsent';
 import {
   initStudy, subscribeStudy, getStudyState, getCell, isStudyTestMode, resetStudyOnDevice, finishActivity, setStage,
-  isStudySuspended, getStorageHealth,
+  isStudySuspended, getStorageHealth, goToProlific,
   type InitResult, type StudyState,
 } from '../session';
 import { InfoSheetScreen, ConsentScreen } from './InfoAndConsentScreens';
@@ -194,10 +194,12 @@ export function StudyGate({
       <Message title="Thank you for your interest">
         <p>You have chosen not to take part. No study answers have been collected.</p>
         {s.mode === 'live' ? (
-          <p>
-            Please return to Prolific using this link:{' '}
-            <a className={`underline ${ACCENT[accent].text}`} href={PROLIFIC.noConsentUrl}>{PROLIFIC.noConsentUrl}</a>
-          </p>
+          <>
+            <p>Please return to Prolific using this button.</p>
+            <div className="pt-2">
+              <button type="button" onClick={() => void goToProlific('declined')} className={`${BTN_BASE} ${ACCENT[accent].button}`}>Return to Prolific</button>
+            </div>
+          </>
         ) : (
           <p>You can now close this tab.</p>
         )}
@@ -209,7 +211,7 @@ export function StudyGate({
         condition={condition}
         accent={accent}
         onBack={() => setShowResults(false)}
-        prolificUrl={s.mode === 'live' ? PROLIFIC.completeUrl : undefined}
+        live={s.mode === 'live'}
       />
     );
   else
@@ -217,11 +219,15 @@ export function StudyGate({
       <Message title="Thank you for taking part">
         <p>Your answers have been saved. Thank you for your time – your contribution helps us understand how people learn about ways of making policy.</p>
         <p>If you have any questions, or want your data removed within {CONTACT.withdrawalDays} days, contact {CONTACT.name} ({CONTACT.email}) quoting your ID: <span className="font-mono text-zinc-100">{s.pid}</span></p>
+        <p>
+          Interested in the research behind this? You can read about where the numbers in the {condition === 'wiki' ? 'pages you read' : 'game'} come from at:{' '}
+          <a className={`underline ${ACCENT[accent].text}`} href={RESEARCH_LINK.url} target="_blank" rel="noopener noreferrer">{RESEARCH_LINK.title}</a>
+        </p>
         <div className="flex flex-wrap gap-3 pt-2">
           <button type="button" className={`${BTN_BASE} ${BTN_GHOST}`} onClick={() => setShowResults(true)}>See my answers</button>
           <button type="button" className={`${BTN_BASE} ${BTN_GHOST}`} onClick={downloadCopy}>Download your information sheet and consent record</button>
           {s.mode === 'live' && (
-            <a href={PROLIFIC.completeUrl} className={`${BTN_BASE} ${ACCENT[accent].button}`}>Return to Prolific to complete</a>
+            <button type="button" onClick={() => void goToProlific()} className={`${BTN_BASE} ${ACCENT[accent].button}`}>Return to Prolific to complete</button>
           )}
         </div>
         {s.mode !== 'live' && <p>You can now close this tab.</p>}

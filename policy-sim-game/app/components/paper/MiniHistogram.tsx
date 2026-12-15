@@ -1,21 +1,25 @@
 import React from 'react';
 
-/** A small newspaper-style bar chart: citizens at each LS score, the start of term as a faint outline. */
-export default function MiniHistogram({ counts, ghost = null, max, colour, height = 112 }: { counts: number[]; ghost?: number[] | null; max: number; colour: string; height?: number }) {
-  const W = 180, H = height, B = 13, bw = W / counts.length;
-  const h = (c: number) => (c / max) * (H - B - 2);
+/**
+ * A small newspaper-style bar chart: citizens at each LS score, the start of term as a faint
+ * outline. Fills the height it is given (Dec 2026: was a fixed-ratio SVG that came out squat
+ * on the back page), with every score labelled underneath.
+ */
+export default function MiniHistogram({ counts, ghost = null, max, colour }: { counts: number[]; ghost?: number[] | null; max: number; colour: string }) {
+  const pct = (c: number) => `${Math.min(100, (c / max) * 100)}%`;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="Citizens at each life satisfaction score">
-      {counts.map((c, i) => (
-        <rect key={i} x={i * bw + 1.5} y={H - B - h(c)} width={bw - 3} height={h(c)} fill={colour} opacity={0.85} />
-      ))}
-      {ghost && ghost.map((c, i) => (
-        <rect key={`g${i}`} x={i * bw + 1.5} y={H - B - h(c)} width={bw - 3} height={h(c)} fill="none" stroke="#1c1917" strokeOpacity={0.45} strokeWidth={1} strokeDasharray="2 2" />
-      ))}
-      <line x1={0} x2={W} y1={H - B} y2={H - B} stroke="#1c1917" strokeWidth={1} />
-      {[0, 5, 10].map((v) => (
-        <text key={v} x={v * bw + bw / 2} y={H - 2} textAnchor="middle" fontSize={9} fill="#44403c">{v}</text>
-      ))}
-    </svg>
+    <div className="flex flex-col h-full min-h-0" role="img" aria-label="Citizens at each life satisfaction score">
+      <div className="flex-1 min-h-0 flex items-end gap-[3px] border-b border-stone-900">
+        {counts.map((c, i) => (
+          <div key={i} className="relative flex-1 h-full flex items-end">
+            <div className="w-full" style={{ height: pct(c), background: colour, opacity: 0.85 }} />
+            {ghost && <div className="absolute inset-x-0 bottom-0 border border-dashed border-stone-900/45" style={{ height: pct(ghost[i]) }} />}
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-[3px] text-[10px] font-bold text-stone-600 leading-tight mt-0.5" style={{ fontFamily: 'var(--font-geist-sans), Arial, sans-serif' }}>
+        {counts.map((_, i) => <span key={i} className="flex-1 text-center">{i}</span>)}
+      </div>
+    </div>
   );
 }

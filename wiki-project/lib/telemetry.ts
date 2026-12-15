@@ -49,6 +49,7 @@ export interface PageView {
   left_at: number | null;     // null while the page is still open
   ms: number;                 // time on the page
   active_ms: number;          // time on the page with the tab visible
+  hidden_count?: number;      // times the tab was switched away (or the browser minimised) on this visit
   max_scroll_pct: number;
 }
 
@@ -56,6 +57,7 @@ export interface PageTotal {
   visits: number;
   ms: number;
   active_ms: number;
+  hidden_count?: number;
   max_scroll_pct: number;
   words: number;
 }
@@ -88,6 +90,9 @@ export interface WikiPayload {
     finished_at: number | null;
   };
   ls_intro: LsIntro;
+  /** Whole session, wherever they are in the wiki (home page included): times the
+   * tab was switched away or the browser minimised, and total time away. */
+  tabs?: { hidden_count: number; hidden_ms: number };
 }
 
 function freshLsIntro(): LsIntro {
@@ -105,6 +110,7 @@ function freshPayload(now = Date.now()): WikiPayload {
     completed_pages: {},
     completion: { modal_shown_at: null, extended_at: null, extend_deadline: null, outcome: null, finished_at: null },
     ls_intro: freshLsIntro(),
+    tabs: { hidden_count: 0, hidden_ms: 0 },
   };
 }
 
@@ -161,6 +167,7 @@ export function clearAllLocalState(): void {
   localStorage.removeItem('wiki_visited_pages');
   localStorage.removeItem('wiki_completed_pages');
   localStorage.removeItem('wiki_completion_decision');
+  localStorage.removeItem('wiki_page_read_ms');
 }
 // --- END DEV_TOOLS ------------------------------------------------------
 
@@ -173,6 +180,7 @@ interface OpenView {
   activeMs: number;            // visible time banked so far
   visibleSince: number | null; // null while the tab is hidden
   maxScrollPct: number;
+  hiddenCount: number;         // times the tab was hidden during this visit
 }
 
 let current: OpenView | null = null;
@@ -190,10 +198,11 @@ function recomputeTotals(p: WikiPayload): void {
   for (const [slug, t] of Object.entries(p.totals)) words[slug] = t.words;
   const totals: Record<string, PageTotal> = {};
   for (const v of p.views) {
-    const t = (totals[v.slug] ??= { visits: 0, ms: 0, active_ms: 0, max_scroll_pct: 0, words: words[v.slug] ?? 0 });
+    const t = (totals[v.slug] ??= { visits: 0, ms: 0, active_ms: 0, hidden_count: 0, max_scroll_pct: 0, words: words[v.slug] ?? 0 });
     t.visits += 1;
     t.ms += v.ms;
     t.active_ms += v.active_ms;
+    t.hidden_count = (t.hidden_count ?? 0) + (v.hidden_count ?? 0);
     t.max_scroll_pct = Math.max(t.max_scroll_pct, v.max_scroll_pct);
   }
   p.totals = totals;
@@ -212,6 +221,7 @@ function snapshotCurrent(final: boolean): void {
   const now = Date.now();
   view.ms = now - current.enteredAt;
   view.active_ms = current.activeMs + (current.visibleSince !== null ? now - current.visibleSince : 0);
+  view.hidden_count = current.hiddenCount;
   view.max_scroll_pct = current.maxScrollPct;
 
   if (final) {
@@ -243,6 +253,7 @@ export function startView(slug: string, words: number): void {
     left_at: null,
     ms: 0,
     active_ms: 0,
+    hidden_count: 0,
     max_scroll_pct: 0,
   });
   pendingVia = null;
@@ -251,7 +262,7 @@ export function startView(slug: string, words: number): void {
   recomputeTotals(p);
   savePayload(p);
 
-  current = { enteredAt: now, activeMs: 0, visibleSince: visible ? now : null, maxScrollPct: 0 };
+  current = { enteredAt: now, activeMs: 0, visibleSince: visible ? now : null, maxScrollPct: 0, hiddenCount: 0 };
   dirty = true;
 }
 
@@ -259,12 +270,29 @@ export function endView(): void {
   snapshotCurrent(true);
 }
 
+let hiddenSince: number | null = null;
+
 export function setVisible(visible: boolean): void {
-  if (!current) return;
   const now = Date.now();
+  // Session totals (counted even when no wiki page is open, e.g. on the home page)
+  if (!visible && hiddenSince === null) {
+    hiddenSince = now;
+    const p = loadPayload();
+    p.tabs = { hidden_count: (p.tabs?.hidden_count ?? 0) + 1, hidden_ms: p.tabs?.hidden_ms ?? 0 };
+    savePayload(p);
+    dirty = true;
+  } else if (visible && hiddenSince !== null) {
+    const p = loadPayload();
+    p.tabs = { hidden_count: p.tabs?.hidden_count ?? 0, hidden_ms: (p.tabs?.hidden_ms ?? 0) + (now - hiddenSince) };
+    hiddenSince = null;
+    savePayload(p);
+    dirty = true;
+  }
+  if (!current) return;
   if (!visible && current.visibleSince !== null) {
     current.activeMs += now - current.visibleSince;
     current.visibleSince = null;
+    current.hiddenCount += 1;
   } else if (visible && current.visibleSince === null) {
     current.visibleSince = now;
   }

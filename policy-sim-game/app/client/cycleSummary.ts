@@ -48,6 +48,8 @@ export interface TurnSummary {
   first_pick: string | null;
   /** enacted the first card they picked (no switching) */
   enacted_was_first_pick: boolean | null;
+  /** The "only one bill looked at" nudge this turn, and the answer (null: not shown). */
+  sign_nudge: "sign_anyway" | "look_again" | null;
   /** total ms each policy was the selected card / had View Details open */
   preview_ms_by_policy: Record<string, number>;
   view_details_ms_by_policy: Record<string, number>;
@@ -61,6 +63,13 @@ export interface TurnSummary {
   /** 1 = the best of the options on offer (ties share a rank) */
   enacted_rank: number | null;
   picked_best: boolean | null;
+  /** the worst change on offer this turn */
+  worst_delta: number | null;
+  /** Decision quality, 0–1: (enacted − worst) / (best − worst). 1 = picked the best bill on offer,
+   *  0 = the worst. Null when every bill on offer would change the score by the same amount. */
+  decision_quality: number | null;
+  /** What a random pick would score on average this turn (the chance level for decision_quality). */
+  decision_quality_chance: number | null;
 
   /** histogram bar hovers during this turn: [bin, count, dwell_ms] */
   chart_bin_hovers: [number, number, number][];
@@ -92,6 +101,7 @@ export interface CycleSummary {
 
   press_conf_q1_correct: boolean | null;
   press_conf_q2_correct: boolean | null;
+  press_conf_q3_correct: boolean | null;
   press_conf_non_chosen_policy_chosen: boolean | null;
   /** out of 2 - null if the press conference never happened this attempt */
   
@@ -124,15 +134,9 @@ export interface CycleSummary {
 
   approval_start: number | null;
   approval_final: number | null;
-  /** Term points for this attempt (utils/points.ts), and whether it counted
-   * (after a retry, only the better attempt counts). */
-  points_total: number | null;
-  points_approval: number | null;
-  points_reelected: number | null;
-  points_perfect: number | null;
-  points_press: number | null;
-  points_press_bonus: number | null;
-  points_counted: boolean | null;
+  /** Whether this attempt counted (after a retry, only the better one does:
+   * higher approval, utils/attempts.ts). Older sessions sent it as points_counted. */
+  counted: boolean | null;
   /** this term's win threshold, best possible score and difficulty scalar */
   target_score: number | null;
   max_score: number | null;
@@ -147,6 +151,9 @@ export interface CycleSummary {
   pct_turns_picked_best: number | null;
   pct_turns_enacted_first_pick: number | null;
   mean_enacted_rank: number | null;
+  /** Mean decision quality over the term's rated turns (0–1), and what random picks would average. */
+  mean_decision_quality: number | null;
+  mean_decision_quality_chance: number | null;
   chart_bin_hovers: number;
   /** Times "Compare with today" was ticked on a bill preview. */
   preview_compare_on: number;
@@ -258,13 +265,22 @@ function buildTurnSummaries(events: LoggedEvent[]): TurnSummary[] {
     let bestDelta: number | null = null;
     let enactedDelta: number | null = null;
     let enactedRank: number | null = null;
+    let worstDelta: number | null = null;
+    let decisionQuality: number | null = null;
+    let decisionChance: number | null = null;
     if (effects && Object.keys(effects).length > 0) {
+      const ds = Object.values(effects);
+      worstDelta = Math.min(...ds);
+      const range = Math.max(...ds) - worstDelta;
+      if (range > 1e-9) decisionChance = round3(ds.reduce((t, d) => t + (d - worstDelta!) / range, 0) / ds.length);
       for (const [id, d] of Object.entries(effects)) {
         if (bestDelta === null || d > bestDelta) { bestDelta = d; bestOption = id; }
       }
       if (enactedId && typeof effects[enactedId] === "number") {
         enactedDelta = effects[enactedId];
         enactedRank = 1 + Object.values(effects).filter((d) => d > enactedDelta! + 1e-9).length;
+        const range = Math.max(...Object.values(effects)) - worstDelta;
+        if (range > 1e-9) decisionQuality = round3((enactedDelta - worstDelta) / range);
       }
     }
 
@@ -294,6 +310,10 @@ function buildTurnSummaries(events: LoggedEvent[]): TurnSummary[] {
       picks_count: picks.length,
       first_pick: picks[0] ?? null,
       enacted_was_first_pick: enactedId && picks.length ? picks[0] === enactedId : null,
+      sign_nudge: (() => {
+        const a = turnEvents.find((e) => e.event === "sign_nudge_answered")?.payload?.choice;
+        return a === "sign_anyway" || a === "look_again" ? a : null;
+      })(),
       preview_ms_by_policy: previewByPolicy,
       view_details_ms_by_policy: viewDetailsByPolicy,
       option_effects: effects,
@@ -302,6 +322,9 @@ function buildTurnSummaries(events: LoggedEvent[]): TurnSummary[] {
       enacted_delta: enactedDelta,
       enacted_rank: enactedRank,
       picked_best: enactedRank === null ? null : enactedRank === 1,
+      worst_delta: worstDelta,
+      decision_quality: decisionQuality,
+      decision_quality_chance: decisionChance,
       chart_bin_hovers: chartHovers,
     };
   });
@@ -339,6 +362,16 @@ function sum(xs: number[]): number {
 
 function mean(xs: number[]): number | null {
   return xs.length ? Math.round(sum(xs) / xs.length) : null;
+}
+
+/** Mean of the values that exist (nulls skipped), to 3 decimals; null if there are none. */
+function meanOrNull(xs: (number | null)[]): number | null {
+  const v = xs.filter((x): x is number => x !== null);
+  return v.length ? round3(v.reduce((t, x) => t + x, 0) / v.length) : null;
+}
+
+function round3(x: number): number {
+  return Math.round(x * 1000) / 1000;
 }
 
 /** Times and interactions on each screen of the term, flattened for the CSV.
@@ -383,6 +416,7 @@ function buildScreens(events: LoggedEvent[], t0: number): Record<string, number 
   const briefingProceeded = first("briefing_proceeded");
   const q1 = first("press_q1_answered");
   const q2 = first("press_q2_answered");
+  const q3 = first("press_q3_answered");
   const reveals = all("academic_debrief_revealed");
   const academicContinue = last("academic_debrief_continue_clicked");
   const feedbackPolicies = all("electorate_feedback_policy_clicked").map((e) => String(e.payload?.policy_id));
@@ -399,7 +433,8 @@ function buildScreens(events: LoggedEvent[], t0: number): Record<string, number 
     briefing_reading_ms: p(briefingProceeded, "dwell_ms"),
     briefing_total_ms: briefingOpened && briefingProceeded ? briefingProceeded.ts - briefingOpened.ts : null,
 
-    after_final_turn_ms: p(first("hold_press_conference_clicked"), "time_after_turn5_ms"),
+    // Renamed 15 Dec; older sessions sent time_after_turn5_ms
+    after_final_turn_ms: p(first("hold_press_conference_clicked"), "time_after_last_turn_ms") ?? p(first("hold_press_conference_clicked"), "time_after_turn5_ms"),
 
     // Level 4 "Compare with Level 3" panel
     lens_compare_opens: all("lens_compare_opened").length,
@@ -416,6 +451,10 @@ function buildScreens(events: LoggedEvent[], t0: number): Record<string, number 
     press_q2_time_ms: p(q2, "time_to_answer_ms"),
     press_q2_text_skipped: p(q2, "text_was_skipped"),
     press_q2_picked_unenacted: p(q2, "picked_unenacted_policy"),
+    press_q3_answer: p(q3, "answer_given"),
+    press_q3_correct: p(q3, "correct"),
+    press_q3_time_ms: p(q3, "time_to_answer_ms"),
+    press_q3_text_skipped: p(q3, "text_was_skipped"),
     press_ms: stageMs("press_conference"),
 
     term_summary_ms: stageMs("term_summary") ?? p(last("term_summary_closed"), "dwell_ms"),
@@ -475,6 +514,7 @@ export function buildCycleSummary(attemptId: string, outcome?: CycleSummary["out
   const electorateFeedback = findLast(events, "electorate_feedback_closed");
   const q1 = findFirst(events, "press_q1_answered");
   const q2 = findFirst(events, "press_q2_answered");
+  const q3 = findFirst(events, "press_q3_answered");
   const academicFirstInteraction = findFirst(events, "academic_debrief_first_interaction");
   const enactedReviewed = findFirst(events, "enacted_policies_reviewed");
 
@@ -483,8 +523,6 @@ export function buildCycleSummary(attemptId: string, outcome?: CycleSummary["out
   const turns = buildTurnSummaries(events);
   const screens = buildScreens(events, first.ts);
   const ended = findLast(events, "cycle_ended");
-  // Term points (utils/points.ts), sent with cycle_ended
-  const pts = (ended?.payload?.points ?? null) as Record<string, unknown> | null;
   const won = ended && typeof ended.payload?.won === "boolean" ? (ended.payload.won as boolean) : verdict ? !!verdict.payload?.won : null;
   const rated = turns.filter((t) => t.enacted_rank !== null);
   const withPick = turns.filter((t) => t.enacted_was_first_pick !== null);
@@ -526,6 +564,7 @@ export function buildCycleSummary(attemptId: string, outcome?: CycleSummary["out
 
     press_conf_q1_correct: q1 ? !!q1.payload?.correct : null,
     press_conf_q2_correct: q2 ? !!q2.payload?.correct : null,
+    press_conf_q3_correct: q3 ? !!q3.payload?.correct : null,
     press_conf_non_chosen_policy_chosen: q2 ? !!q2.payload?.picked_unenacted_policy : null,
 
     turns,
@@ -544,16 +583,8 @@ export function buildCycleSummary(attemptId: string, outcome?: CycleSummary["out
 
     approval_start: num(turnStarted[0]?.payload?.approval),
     approval_final: num(ended?.payload?.approval) ?? num(verdict?.payload?.approval_rating),
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ...(() => { const pts = ended?.payload?.points as any; return {
-    points_total: num(pts?.total),
-    points_approval: num(pts?.approval),
-    points_reelected: num(pts?.reelected),
-    points_perfect: num(pts?.perfect),
-    points_press: num(pts?.press),
-    points_press_bonus: num(pts?.pressBonus),
-    points_counted: typeof ended?.payload?.points_counted === 'boolean' ? ended.payload.points_counted as boolean : null,
-    }; })(),
+    counted: typeof ended?.payload?.counted === 'boolean' ? (ended.payload.counted as boolean)
+      : typeof ended?.payload?.points_counted === 'boolean' ? (ended.payload.points_counted as boolean) : null,
     target_score: num(turnStarted[0]?.payload?.target_score),
     max_score: num(turnStarted[0]?.payload?.max_score),
     win_scalar: num(turnStarted[0]?.payload?.win_scalar),
@@ -565,6 +596,8 @@ export function buildCycleSummary(attemptId: string, outcome?: CycleSummary["out
     pct_turns_picked_best: rated.length ? Math.round((rated.filter((t) => t.picked_best).length / rated.length) * 100) : null,
     pct_turns_enacted_first_pick: withPick.length ? Math.round((withPick.filter((t) => t.enacted_was_first_pick).length / withPick.length) * 100) : null,
     mean_enacted_rank: rated.length ? Math.round((sum(rated.map((t) => t.enacted_rank!)) / rated.length) * 100) / 100 : null,
+    mean_decision_quality: meanOrNull(turns.map((t) => t.decision_quality)),
+    mean_decision_quality_chance: meanOrNull(turns.map((t) => t.decision_quality_chance)),
     chart_bin_hovers: events.filter((e) => e.event === "chart_bin_hovered").length,
     preview_compare_on: events.filter((e) => e.event === "preview_compare_toggled" && (e.payload as { on?: boolean } | undefined)?.on === true).length,
     enacted_history_hovers: historyHovers.length,

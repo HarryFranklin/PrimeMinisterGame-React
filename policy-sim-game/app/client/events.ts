@@ -95,11 +95,6 @@ export type TelemetryEvent =
       event: "level_select_continue_clicked";
       payload: { level_id: string; dwell_ms: number; opened_details: boolean };
     }
-  | {
-      /** Player clicked a completed-cycle graph or metric from a previous cycle on the level-select screen */
-      event: "level_select_history_explored";
-      payload: { source_cycle: string; lens_cycle: string };
-    }
 
   // ---- Briefing (per cycle — fires every time, including retries) ----
   | {
@@ -176,7 +171,7 @@ export type TelemetryEvent =
       // up enacting) - this is "what did they pick as a candidate, and did
       // they change their mind".
       event: "policy_card_selected";
-      payload: { turn: number; level_id: string; policy_id: string | null; action: "picked" | "deselected" };
+      payload: { turn: number; level_id: string; policy_id: string | null; action: "picked" | "deselected"; via?: "click" | "drag" };
     }
   // Tab switched away (hidden) or back (visible). hidden_ms: how long it was away (on "visible").
   // Inside a term it lands in that attempt's timeline (screens.tab_hidden_*); flow keeps session totals.
@@ -216,6 +211,15 @@ export type TelemetryEvent =
       payload: { on: boolean; policy_id: string; turn: number };
     }
   | {
+      /** Tried to sign having looked at only one of the day's bills (once per term attempt). */
+      event: "sign_nudge_shown";
+      payload: { turn: number; level_id: string; policy_id: string; previewed: number; options: number };
+    }
+  | {
+      event: "sign_nudge_answered";
+      payload: { turn: number; level_id: string; policy_id: string; choice: "sign_anyway" | "look_again"; dwell_ms: number };
+    }
+  | {
       /** Hovered one entry of the enacted-policies history for at least 250 ms. */
       event: "enacted_policy_hovered";
       payload: { index: number; policy_id: string | null; enacted_turn: number; dwell_ms: number };
@@ -230,6 +234,8 @@ export type TelemetryEvent =
         target_score?: number; max_score?: number; win_scalar?: number;
       };
     }
+  | { event: "tour_step_viewed"; payload: { step: number; step_id: string; steps: number } }
+  | { event: "tour_finished"; payload: { completed: boolean; last_step: number; steps: number; total_ms: number } }
   | {
       event: "policy_options_presented";
       payload: { turn: number; level_id: string; options: string[] };
@@ -278,20 +284,15 @@ export type TelemetryEvent =
       event: "hold_press_conference_clicked";
       payload: {
         /** ms between end of turn 5 (score shown) and this click */
-        time_after_turn5_ms: number;
+        /** Time since the last day's bill (named time_after_turn5_ms before 15 Dec, from 5-day terms). */
+        time_after_last_turn_ms?: number;
+        time_after_turn5_ms?: number;
+        /** Which button: the one in the empty in-tray, or the top bar's. Absent before c50. */
+        source?: 'tray' | 'top_bar';
       };
     }
 
   // ---- Policy impact pop-up ----
-  | {
-      event: "policy_impact_popup_interacted";
-      payload: {
-        policy_id: string;
-        turn: number;
-        /** "hover" | "click" */
-        interaction_type: "hover" | "click";
-      };
-    }
 
   // ---- Press Conference ----
   | {
@@ -322,18 +323,16 @@ export type TelemetryEvent =
       };
     }
   | {
-      event: "press_conference_completed";
+      /** Question 3 (Dec 2026): two towns, "which is doing better by your measure?" */
+      event: "press_q3_answered";
       payload: {
         cycle: string;
-        correct_count: number;
-        total_score_delta: number;
-        final_approval: number;
+        /** 'A', 'B' or 'same' */
+        answer_given: string;
+        correct: boolean;
+        time_to_answer_ms: number;
+        text_was_skipped: boolean;
       };
-    }
-  // kept for back-compat with existing wiring in useGameEngine
-  | {
-      event: "press_conference_answered";
-      payload: { question_id: string; answer: string; correct: boolean; turn?: number };
     }
 
   // ---- Term Summary ----
@@ -476,46 +475,6 @@ export type TelemetryEvent =
       payload: { after_cycle: string };
     }
   | {
-      event: "utility_scenario_answered";
-      payload: {
-        scenario_index: number;
-        answer_given: string;
-        time_to_answer_ms: number;
-      };
-    }
-  | {
-      event: "utility_maths_seen";
-      payload: {
-        scenario_index: number;
-        /** ms between answer and seeing the maths explanation */
-        time_to_maths_ms: number;
-      };
-    }
-  | {
-      event: "utility_graph_animation_awaited";
-      payload: {
-        scenario_index: number;
-        /** ms on the graph screen; did they wait for the animation to finish? */
-        dwell_ms: number;
-        animation_finished: boolean;
-      };
-    }
-  | {
-      event: "utility_demo_replayed";
-      payload: {
-        scenario_index: number;
-        ts: number;
-      };
-    }
-  | {
-      event: "utility_objective_subjective_proceeded";
-      payload: {
-        scenario_index: number;
-        /** ms on the objective/subjective comparison screen */
-        dwell_ms: number;
-      };
-    }
-  | {
       event: "utility_intervention_completed";
       payload: { total_scenarios: number; dwell_ms: number };
     }
@@ -561,7 +520,10 @@ export type TelemetryEvent =
         block: "social" | "personal";
         player_ls: number | null;
         loss_risks: Record<string, number | null>;
-        utilities: Record<string, number> | null;
+        /** Ladder step where option B was accepted ("1 in 10"), or "never". */
+        accepted_at: string | null;
+        /** Worth of the rise 4->6 with the rise 2->4 worth 1 (from loss_risks). */
+        rise_worth: number | null;
         undo_count: number;
         dwell_ms: number;
       };
@@ -592,18 +554,6 @@ export type TelemetryEvent =
       payload: { block: "personal" | "social"; point: number; order_index: number; indifference_risk: number; utility: number };
     }
   | {
-      event: "elicitation_direct_submitted";
-      payload: { weights: number[]; dwell_ms: number };
-    }
-  | {
-      event: "elicitation_comparison_viewed";
-      payload: { view: "chart" | "table"; dwell_ms: number };
-    }
-  | {
-      event: "elicitation_text_answered";
-      payload: { question: "why_personal_social" | "why_method" | "reflection"; text: string; dwell_ms: number };
-    }
-  | {
       /** Rollup of the whole block - this is the one sent to the server. */
       event: "elicitation_completed";
       payload: {
@@ -624,34 +574,19 @@ export type TelemetryEvent =
     }
 
   // ---- Cycles 3 & 4: utility table "?" button ----
-  | {
-      event: "utility_table_help_clicked";
-      payload: { cycle: string; turn: number };
-    }
 
     // ---- Reveal (end of each gamble block) ----
   | {
       event: "elicitation_reveal_opened";
       // block 'social': shown after the Level 3 gambles; direction is then the
       // player's social curve against the public's ('higher' = more cautious).
-      payload: { block: "social" | "personal"; social_attitude: string | null; personal_attitude: string | null; direction: string | null };
+      // block 'personal': direction is the player's answer for themselves against
+      // their answer for others ('lower' = less cautious for themselves).
+      payload: { block: "social" | "personal"; social_accepted_at: string | null; personal_accepted_at: string | null; direction: string | null };
     }
-    
-  | { event: "elicitation_reveal_step_selected"; payload: { block: "social" | "personal"; from: number; to: number } }
-  | { event: "elicitation_reveal_closed"; payload: { block: "social" | "personal"; dwell_ms: number; steps_viewed: number } }
+  | { event: "elicitation_reveal_closed"; payload: { block: "social" | "personal"; dwell_ms: number } }
 
   // ---- Post-game ----
-  | {
-      event: "postgame_finish_clicked";
-      payload: {
-        /** ms after completing 4th level until clicking "Finish Game" */
-        time_after_level4_ms: number;
-      };
-    }
-  | {
-      event: "postgame_replay_clicked";
-      payload: {};
-    }
 
   // ---- Cycle lifecycle ----
   // Fires on whichever exit button actually ends the cycle attempt:
@@ -668,29 +603,34 @@ export type TelemetryEvent =
         /** Which button ended it: Restart Term, Proceed to Next Term, Finish Game. */
         exit?: "restart" | "next_term" | "finish_game";
         approval?: number;
-        /** This attempt's term points (utils/points.ts). */
-        points?: { approval: number; reelected: number; perfect: number; press: number; pressBonus: number; total: number };
-        /** Whether this attempt is the one that counts (the better of two after a retry). */
-        points_counted?: boolean;
+        /** Whether this attempt is the one that counts (after a retry, the one with higher
+         * approval; utils/attempts.ts). Sessions before Dec 2026 sent `points_counted` instead. */
+        counted?: boolean;
       };
     }
 
   // ---- Final Debrief ----
   | {
       event: "final_debrief_opened";
-      payload: { dwell_ms?: never };
+      payload: {
+        /** What each term's page showed: the country as left, its own score vs target, and its
+         *  score on every measure (keys are ElectionCycle names). */
+        terms?: {
+          term: number; measure: string; won: boolean; approval: number; target: number;
+          scores: Record<string, number>; average: number; worst_off: number; inequality_sd: number; inequality: string;
+        }[];
+        start_scores?: Record<string, number>;
+        /** The term numbers (1–4) each measure rates best; ties share. */
+        rated_best?: Record<string, number[]>;
+        /** How many different countries the four measures rate best (1–4). */
+        countries_rated_best?: number;
+      };
     }
   | {
-      event: "final_debrief_submitted";
-      payload: { best_metric: string; best_society: string };
-    }
-  | {
-      event: "final_debrief_lens_changed";
-      payload: { lens: string };
-    }
-  | {
-      event: "final_debrief_definition_toggled";
-      payload: { cycle: string; open: boolean };
+      /** Final debrief: moved to another page (v2, Dec 2026: 1–4 = the terms, 5 = all four), with
+       *  the page left and the time spent on it. */
+      event: "final_debrief_page_changed";
+      payload: { page: number; from: number; dwell_ms: number };
     }
   | {
       event: "final_debrief_celebrate_clicked";
@@ -698,7 +638,12 @@ export type TelemetryEvent =
     }
   | {
       event: "final_debrief_closed";
-      payload: { dwell_ms: number };
+      payload: {
+        dwell_ms: number;
+        /** Total ms on each page: term1–term4 and all (a page visited twice adds up). */
+        page_ms?: Record<string, number>;
+        pages_seen?: number;
+      };
     };
 
 // Note: Layer 0 (raw) and Layer 1 (derived) events are NOT part of this union.

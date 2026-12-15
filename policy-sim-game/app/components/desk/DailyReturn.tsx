@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AxisVariable, ElectionCycle, PolicyRule, Respondent } from '../../utils/types';
 import { FrameworkRule } from '../../utils/frameworkRules';
 import D3Chart, { ChartMarker } from '../D3Chart';
-import PointsStrip from '../PointsStrip';
+import PointsStrip, { worthWeights }from '../PointsStrip';
 import type { HistogramBin } from '../../hooks/useDashboardHistograms';
 import { PolicyStrips } from './PolicyBars';
 
@@ -37,10 +37,15 @@ interface DailyReturnProps {
  * before the next sets off. */
 const FLOW_START_MS = 250;
 /** Fitting a bill's rule strips (see below): each step is [strip density, the
- * chart's share of the panel's height]. Strips and chart take turns giving up
- * space, so bars stay readable and the chart keeps most of its height. */
+ * chart's share of the panel's height]. The strips tighten FIRST and the chart
+ * only shrinks as a last resort, so the chart stays put from bill to bill
+ * (P05: it jumped in Levels 3/4). Levels 3/4 also show the +1 strip, so their
+ * chart starts a little shorter and keeps that height. */
 const FIT_STEPS: [number, string][] = [
-  [0, '54%'], [1, '54%'], [1, '48%'], [2, '48%'], [2, '43%'], [3, '43%'], [3, '38%'], [3, '33%'],
+  [0, '54%'], [1, '54%'], [2, '54%'], [3, '54%'], [3, '48%'], [3, '43%'], [3, '38%'], [3, '33%'],
+];
+const FIT_STEPS_UTILITY: [number, string][] = [
+  [0, '46%'], [1, '46%'], [2, '46%'], [3, '46%'], [3, '40%'], [3, '34%'],
 ];
 const FLOW_STEP_MS = 600;
 
@@ -58,10 +63,22 @@ export default function DailyReturn({
   // always starts from today's shape instead of flashing the last bill's end.
   const flowKey = flowSteps ? JSON.stringify(flowSteps[flowSteps.length - 1]) : '';
   const [played, setPlayed] = useState({ key: '', step: 0 });
-  const step = played.key === flowKey ? played.step : 0;
+  // Switching straight from one open bill to another: go to the new bill's end
+  // (the blocks fly there from the last bill's shape) rather than snapping back
+  // to today and replaying, which looked like two animations fighting. Opening
+  // a bill from a clear desk still plays from today.
+  const prevKey = useRef('');
+  const switchedBill = flowKey !== '' && prevKey.current !== '' && prevKey.current !== flowKey;
+  const step = played.key === flowKey ? played.step : switchedBill && flowSteps ? flowSteps.length - 1 : 0;
   const setStep = (k: number) => setPlayed({ key: flowKey, step: k });
   useEffect(() => {
+    const switching = flowKey !== '' && prevKey.current !== '' && prevKey.current !== flowKey;
+    prevKey.current = flowKey;
     if (!flowSteps || compare) return;
+    if (switching) {
+      setStep(flowSteps.length - 1);
+      return () => setPlayed({ key: '', step: 0 });
+    }
     const beats: number[] = [];
     for (let k = 0; k < flowSteps.length - 1; k++) {
       if (JSON.stringify(flowSteps[k]) !== JSON.stringify(flowSteps[k + 1])) beats.push(k + 1);
@@ -84,10 +101,11 @@ export default function DailyReturn({
   const rulesKey = activeRules ? activeRules.map((r) => `${r.note}|${r.impact}|${r.minLS}|${r.maxLS}`).join(';') : '';
   const [fit, setFit] = useState({ key: '', level: 0 });
   const level = fit.key === rulesKey ? fit.level : 0;
-  const [density, chartHeight] = FIT_STEPS[Math.min(level, FIT_STEPS.length - 1)];
+  const steps = isUtilityCycle ? FIT_STEPS_UTILITY : FIT_STEPS;
+  const [density, chartHeight] = steps[Math.min(level, steps.length - 1)];
   useLayoutEffect(() => {
     const el = stripsRef.current;
-    if (!el || !activeRules || level >= FIT_STEPS.length - 1) return;
+    if (!el || !activeRules || level >= steps.length - 1) return;
     if (el.scrollHeight > el.clientHeight + 2) setFit({ key: rulesKey, level: level + 1 });
   });
   useEffect(() => {
@@ -107,7 +125,7 @@ export default function DailyReturn({
       <div aria-hidden="true" className="absolute left-3 -top-3.5 w-4 h-12 border-[3px] border-zinc-400 rounded-[9px]" />
 
       <div className="flex justify-between items-center border-b-2 border-[#3f2a14] pb-1 ml-8">
-        <span className="text-[10px] font-extrabold tracking-[.14em] uppercase text-[#5c4214]">Wellbeing Office · daily return</span>
+        <span className="text-[10px] font-extrabold tracking-[.14em] uppercase text-[#5c4214]">Wellbeing Office · latest return</span>
         <span className="text-[10px] font-extrabold tracking-[.14em] uppercase text-[#5c4214]">{rule.graphTitle}</span>
       </div>
       <div className="flex justify-between items-baseline gap-3">
@@ -115,7 +133,7 @@ export default function DailyReturn({
             chart doesn't jump down when a bill is opened */}
         <span className="font-display font-black text-[clamp(18px,1.7vw,24px)] leading-tight text-[#2a1f0e] min-w-0 whitespace-pre-line min-h-[2lh]">{title}</span>
         {previewing && (
-          <label className="shrink-0 flex items-center gap-1.5 text-[12px] font-bold text-stone-700 cursor-pointer select-none">
+            <label data-tour="compare" className="shrink-0 flex items-center gap-1.5 text-[12px] font-bold text-stone-700 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={compare}
@@ -158,9 +176,12 @@ export default function DailyReturn({
           markers={markers}
           hoverTrackId="population_current"
           visualStyle="blocks"
+          countLabels
+          tooltip={false}
           highlightFloor={cycle === ElectionCycle.Rawlsian}
           yAxisMax={yAxisMax}
           bands={false}
+          bandWeights={worthWeights(cycle)}
           markerLabels="axis"
         />
       </div>
@@ -175,7 +196,7 @@ export default function DailyReturn({
         />
       )}
 
-      <div ref={stripsRef} className="flex-1 min-h-0 overflow-hidden flex flex-col pt-1">
+      <div ref={stripsRef} className="flex-1 min-h-0 overflow-hidden flex flex-col pt-1" data-tour="moves">
         {activeRules ? (
           <PolicyStrips rules={activeRules} padX={CHART_PAD} density={density} />
         ) : (

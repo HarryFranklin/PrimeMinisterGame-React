@@ -1,213 +1,269 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { track } from '../../client/telemetry';
 import { WelfareMetrics } from '../../utils/WelfareMetrics';
-import { CYCLE_COLORS } from '../../utils/uiHelpers';
+import { FRAMEWORK_RULES } from '../../utils/frameworkRules';
 import { ElectionCycle } from '../../utils/types';
-import { CurvePoint, compareCurves, curveAt, riskAttitude } from '../../utils/ElicitationEngine';
-import { REVEAL_TEXT, SOCIAL_REVEAL_TEXT } from './elicitationText';
-import { GambleBlock } from '../../utils/ElicitationEngine';
+import {
+  GambleBlock, LADDER_LABELS, acceptedLabel, compareCaution, publicAcceptedIndex,
+} from '../../utils/ElicitationEngine';
+import { REVEAL_TEXT, answerLines, answerShort } from './elicitationText';
+import { CabinetScreen, INK, PlaceLine, SlideNav, SlideTitle } from '../desk/CabinetStage';
+import { MIN_TIMES, useMinDwell, waitLabel } from '@study';
 
-/** The public's reference curves, on the same 2 = 0, 10 = 1 scale as the
- * player's. (getUtility returns points, i.e. utility x 10.) */
-const publicCurve = (type: 'societal' | 'personal'): CurvePoint[] =>
-  [2, 4, 6, 8, 10].map((ls) => ({ ls, u: WelfareMetrics.getUtility(ls, type) / 10 }));
+/** Where the public would accept the gamble at LS 4, from their utility
+ * curves (the ones that score Levels 3 and 4). */
+const publicIndex = (type: 'societal' | 'personal') =>
+  publicAcceptedIndex(WelfareMetrics.getUtility(2, type), WelfareMetrics.getUtility(4, type), WelfareMetrics.getUtility(6, type));
+const PUBLIC_OTHERS = publicIndex('societal');
+const PUBLIC_SELF = publicIndex('personal');
 
-const PUBLIC_SOCIAL = publicCurve('societal');
-const PUBLIC_PERSONAL = publicCurve('personal');
+/** What a +1 rise is worth from each starting score 2–9 (utility is 0–10). */
+const worth = (type: 'societal' | 'personal') =>
+  [2, 3, 4, 5, 6, 7, 8, 9].map((ls) => WelfareMetrics.getUtility(ls + 1, type) - WelfareMetrics.getUtility(ls, type));
+const WORTH_OTHERS = worth('societal');
+const WORTH_SELF = worth('personal');
+const WORTH_MAX = Math.max(...WORTH_OTHERS, ...WORTH_SELF);
+/** How many times a 2→3 rise counts against an 8→9 rise, on one curve (to the nearest half). */
+const ratio = (w: number[]) => { const r = Math.round((w[0] / w[6]) * 2) / 2; return `${Math.floor(r)}${r % 1 ? '½' : ''}×`; };
+const FILLS = ['#d4322c', '#f16e43', '#fcac63', '#fedd8d', '#f9f7ae', '#d7ee8e', '#a4d86e', '#64bc61'];
 
-/** The 2-point rises the player can compare, lowest first. */
-const STEPS: [number, number][] = [[2, 4], [4, 6], [6, 8], [8, 10]];
-/** Bar heights are out of 10 points, the most any one rise can be worth. */
-const MAX_POINTS = 10;
-/** Every point equal (Level 1): any 2-point rise is worth 2/8 of 10 points. */
-const EQUAL_POINTS = 2.5;
+const SANS = { fontFamily: 'var(--font-geist-sans)' } as const;
+const P = ({ children, size = 19 }: { children: React.ReactNode; size?: number }) => (
+  <p className="m-0 leading-[1.5]" style={{ fontSize: size }}>{children}</p>
+);
 
-/** Points for lifting one person from `from` to `to`, or null without a curve. */
-const risePoints = (curve: CurvePoint[] | null, from: number, to: number) =>
-  (curve ? (curveAt(curve, to) - curveAt(curve, from)) * 10 : null);
+type Marker = { label: string; index: number; color: string; solid: boolean };
 
-/** One labelled horizontal bar: "Public ████ 7.2". Bar lengths are out of
- * MAX_POINTS; the dashed mark is where every point counts the same. */
-function Bar({ label, value, color, solid }: { label: string; value: number | null; color: string; solid: boolean }) {
-  const pct = value === null ? 0 : Math.max(0, Math.min(1, value / MAX_POINTS)) * 100;
+/** The ladder as a row of steps, 1 in 2 … 1 in 1,000,000, Never, with a chip
+ * under each step where an answer accepted the gamble. */
+function Ladder({ markers }: { markers: Marker[] }) {
+  const rows = [...LADDER_LABELS, REVEAL_TEXT.ladder.never];
   return (
-    <div className="grid grid-cols-[56px_1fr_36px] items-center gap-3">
-      <span className="text-xs font-bold text-zinc-400">{label}</span>
-      <div className="relative h-7 rounded-md bg-zinc-800/70">
-        <motion.div
-          className="absolute inset-y-0 left-0 rounded-md"
-          style={{
-            backgroundColor: solid ? color : `${color}55`,
-            border: solid ? undefined : `2px solid ${color}`,
-          }}
-          initial={false}
-          animate={{ width: `${pct}%` }}
-          transition={{ type: 'spring', stiffness: 220, damping: 26 }}
-        />
-        <div
-          className="absolute -inset-y-1 border-l-2 border-dashed border-zinc-400 pointer-events-none"
-          style={{ left: `${(EQUAL_POINTS / MAX_POINTS) * 100}%` }}
-        />
+    <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))`, ...SANS }}>
+      {rows.map((label, i) => {
+        const here = markers.filter((m) => m.index === i);
+        return (
+          <div key={label} className="flex flex-col gap-1.5">
+            <div className="h-10 rounded flex items-center justify-center text-[13px] font-bold"
+              style={{ border: '1.5px solid #a8a29e', background: here.length ? '#efe7d3' : '#f7f2e6' }}>
+              {label}
+            </div>
+            {here.map((m) => (
+              <motion.span
+                key={m.label}
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="rounded-full text-center text-[12px] font-extrabold py-1"
+                style={m.solid
+                  ? { border: `2px solid ${m.color}`, color: m.color, background: 'transparent' }
+                  : { background: m.color, color: '#fff' }}
+              >
+                {m.label}
+              </motion.span>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Bars: what a +1 rise is worth from each starting score. One or two series. */
+function WorthBars({ series }: { series: { values: number[]; color?: string }[] }) {
+  const H = 170;
+  return (
+    <div className="flex flex-col gap-1" style={SANS}>
+      <div className="grid gap-2.5 items-end px-1.5" style={{ gridTemplateColumns: 'repeat(8, minmax(0, 1fr))', height: H + 22, borderBottom: '2px solid #1c1917' }}>
+        {series[0].values.map((_, k) => (
+          <div key={k} className="flex gap-1 items-end h-full">
+            {series.map((s, j) => (
+              <div key={j} className="flex-1 flex flex-col items-center justify-end gap-1 h-full">
+                <span className="text-[12px] font-extrabold">{s.values[k].toFixed(1)}</span>
+                <div className="w-full rounded-t-[3px]" style={{ height: Math.max(3, (s.values[k] / WORTH_MAX) * H), background: s.color ?? FILLS[k], border: '1px solid rgba(0,0,0,.2)' }} />
+              </div>
+            ))}
+          </div>
+        ))}
       </div>
-      <span className="text-sm font-black text-white tabular-nums text-right">
-        {value === null ? '–' : value.toFixed(1)}
-      </span>
+      <div className="grid gap-2.5 px-1.5 text-center text-[12px] font-bold" style={{ gridTemplateColumns: 'repeat(8, minmax(0, 1fr))' }}>
+        {series[0].values.map((_, k) => <span key={k}>{k + 2}→{k + 3}</span>)}
+      </div>
     </div>
   );
 }
 
 interface RevealScreenProps {
-  /** 'social': after the Level 3 gambles, the player's answers for others
-   * against the public's. 'personal': after the Level 4 gambles, both. */
+  /** 'social': after the Term 3 gamble. 'personal': after the Term 4 gamble. */
   block: GambleBlock;
-  social: CurvePoint[] | null;
-  personal: CurvePoint[] | null;
+  /** Ladder index where each gamble was accepted (LADDER.length = never), or null. */
+  social: number | null;
+  personal: number | null;
+  /** True if that answer was "both seem equally good" rather than B. */
+  socialEqual: boolean;
+  personalEqual: boolean;
   onContinue: () => void;
 }
 
-export default function RevealScreen({ block, social, personal, onContinue }: RevealScreenProps) {
+/** The adviser's slides after a gamble, on the 1440×900 desk stage. */
+export default function RevealScreen({ block, social, personal, socialEqual, personalEqual, onContinue }: RevealScreenProps) {
   const t = REVEAL_TEXT;
-  const st = SOCIAL_REVEAL_TEXT;
   const socialOnly = block === 'social';
-  const c = t.chart;
-  const [stepIndex, setStepIndex] = useState(0);
-  const stepsViewed = useRef(new Set([0]));
   const openedAt = useRef(Date.now());
+  const total = socialOnly ? 3 : 2;
+  const [slide, setSlide] = useState(1);
+  // Minimum time on each slide
+  const wait = useMinDwell(MIN_TIMES.revealSlideMs, slide);
 
-  const socialAttitude = social ? riskAttitude(social) : null;
-  const personalAttitude = personal ? riskAttitude(personal) : null;
-  // 'lower' = less cautious for yourself than for others (the usual pattern).
-  const direction = social && personal ? compareCurves(personal, social).direction : null;
-  // Social reveal only: 'higher' = more cautious for others than the public is.
-  const vsPublic = socialOnly && social ? compareCurves(social, PUBLIC_SOCIAL).direction : null;
+  const term3 = FRAMEWORK_RULES[ElectionCycle.SocietalUtility].targetMetricName;
+  const term4 = FRAMEWORK_RULES[ElectionCycle.PersonalUtility].targetMetricName;
+
+  // Social reveal: 'higher' = more cautious for others than the public is.
+  const vsPublic = socialOnly && social !== null ? compareCaution(social, PUBLIC_OTHERS) : null;
+  // Personal reveal: 'lower' = less cautious for yourself than for others (the usual pattern).
+  const direction = !socialOnly && social !== null && personal !== null ? compareCaution(personal, social) : null;
 
   useEffect(() => {
     track('elicitation_reveal_opened', {
-      block, social_attitude: socialAttitude, personal_attitude: personalAttitude,
+      block,
+      social_accepted_at: social === null ? null : acceptedLabel(social),
+      personal_accepted_at: personal === null ? null : acceptedLabel(personal),
       direction: socialOnly ? vsPublic : direction,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const selectStep = (i: number) => {
-    setStepIndex(i);
-    stepsViewed.current.add(i);
-    track('elicitation_reveal_step_selected', { block, from: STEPS[i][0], to: STEPS[i][1] });
-  };
-
   const handleContinue = () => {
-    track('elicitation_reveal_closed', {
-      block,
-      dwell_ms: Date.now() - openedAt.current,
-      steps_viewed: stepsViewed.current.size,
-    });
+    track('elicitation_reveal_closed', { block, dwell_ms: Date.now() - openedAt.current });
     onContinue();
   };
 
-  const [from, to] = STEPS[stepIndex];
-  const othersColor = CYCLE_COLORS[ElectionCycle.SocietalUtility];
-  const selfColor = CYCLE_COLORS[ElectionCycle.PersonalUtility];
-  const groups = [
-    { label: c.others, scored: c.othersScored, color: othersColor, pub: risePoints(PUBLIC_SOCIAL, from, to), you: risePoints(social, from, to) },
-    { label: c.self, scored: c.selfScored, color: selfColor, pub: risePoints(PUBLIC_PERSONAL, from, to), you: risePoints(personal, from, to) },
-  ].slice(0, socialOnly ? 1 : 2);
+  const othersColor = INK.others;
+  const selfColor = INK.self;
+  const markers: Marker[] = socialOnly
+    ? [
+      ...(social !== null ? [{ label: t.ladder.you, index: social, color: othersColor, solid: false }] : []),
+      { label: t.ladder.publicOthers, index: PUBLIC_OTHERS, color: othersColor, solid: true },
+    ]
+    : [
+      ...(personal !== null ? [{ label: t.ladder.youSelf, index: personal, color: selfColor, solid: false }] : []),
+      { label: t.ladder.publicSelf, index: PUBLIC_SELF, color: selfColor, solid: true },
+      ...(social !== null ? [{ label: t.ladder.youOthers, index: social, color: othersColor, solid: false }] : []),
+      { label: t.ladder.publicOthers, index: PUBLIC_OTHERS, color: othersColor, solid: true },
+    ];
 
-  const callout = direction === 'lower' ? t.publicMatch
-    : direction === 'higher' ? { title: t.publicOther.title, body: t.publicOther.opposite }
-      : t.publicOther;
+  const pub = (i: number) => acceptedLabel(i);
+  const accent = socialOnly ? INK.others : INK.self;
 
-  return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl p-6 md:p-8 flex flex-col gap-5 max-w-2xl mx-auto">
-      <div className="flex flex-col gap-1">
-        <span className="text-sm font-bold text-pink-500">{socialOnly ? st.kicker : t.kicker}</span>
-        <h1 className="text-2xl md:text-3xl font-black text-white">{socialOnly ? st.title : t.title}</h1>
-      </div>
-
-      <div className="flex flex-col gap-4 text-base text-zinc-300 leading-relaxed">
-        {socialAttitude && (
-          <p><strong className="text-white">{t.socialLabel}</strong>, {t.social[socialAttitude]}</p>
-        )}
-        {direction && (
-          <p><strong className="text-white">{t.personalLabel}</strong>, {t.comparison[direction]}</p>
-        )}
-        {vsPublic && (
-          <p><strong className="text-white">{st.vsPublicLabel}</strong>, {st.vsPublic[vsPublic]}</p>
-        )}
-      </div>
-
-      {/* The headline finding, shown whenever both blocks were answered */}
-      {direction && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.3, duration: 0.4 }}
-          className="rounded-xl border-2 border-pink-500/70 bg-pink-500/10 p-4 md:p-5 flex gap-4 items-start"
-        >
-          <span className="text-3xl leading-none" aria-hidden>👥</span>
-          <div className="flex flex-col gap-1">
-            <p className="text-lg md:text-xl font-black text-white">{callout.title}</p>
-            <p className="text-base md:text-lg font-semibold text-pink-100 leading-snug">{callout.body}</p>
-          </div>
-        </motion.div>
-      )}
-
-      {/* Bar chart: points for lifting one person by 2 levels */}
-      <div className="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 md:p-5 flex flex-col gap-4">
-        <p className="text-sm md:text-base font-bold text-white">{c.title(from, to)}</p>
-
-        <div className="flex flex-wrap gap-2" role="tablist">
-          {STEPS.map(([a, b], i) => (
-            <button
-              key={a}
-              type="button"
-              role="tab"
-              aria-selected={i === stepIndex}
-              onClick={() => selectStep(i)}
-              className={`px-3 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
-                i === stepIndex
-                  ? 'bg-pink-600 border-pink-600 text-white'
-                  : 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700'
-              }`}
-            >
-              {a} → {b}
-            </button>
-          ))}
+  let body: React.ReactNode = null;
+  if (socialOnly && slide === 1) {
+    const lines = social !== null ? answerLines('social', social, socialEqual) : null;
+    body = (
+      <>
+        <SlideTitle>{t.social.s1Title}</SlideTitle>
+        <Ladder markers={markers} />
+        {lines && <><P>{lines[0]}</P><P><b>{lines[1]}</b></P></>}
+        {vsPublic && <P size={17}>{t.social.vsPublic[vsPublic](pub(PUBLIC_OTHERS))}</P>}
+      </>
+    );
+  } else if (socialOnly && slide === 2) {
+    body = (
+      <>
+        <SlideTitle>{t.social.s2Title}</SlideTitle>
+        <P size={17}>{t.social.s2Body}</P>
+        <span className="paper-cap" style={{ color: '#57534e' }}>{t.social.s2BarsLabel}</span>
+        <WorthBars series={[{ values: WORTH_OTHERS }]} />
+        <div className="rounded-md p-4 text-[17px] leading-[1.45]" style={{ border: `2px solid ${INK.others}` }}>
+          <b>{t.social.source}</b>
+          {/* Its own line, so "They" isn't left hanging at the end of the first (15 Dec) */}
+          <span className="block mt-1">{t.social.sourceNot}</span>
         </div>
-
-        {/* One group per perspective, each a labelled pair of bars (out of MAX_POINTS) */}
-        <div className="flex flex-col gap-4">
-          {groups.map((g) => (
-            <div key={g.label} className="flex flex-col gap-1.5 border-l-4 pl-3" style={{ borderColor: g.color }}>
-              <div className="flex flex-col">
-                <span className="text-sm font-black" style={{ color: g.color }}>{g.label}</span>
-                <span className="text-xs text-zinc-400">{g.scored}</span>
-              </div>
-              <Bar label={c.you} value={g.you} color={g.color} solid={false} />
-              <Bar label={c.public} value={g.pub} color={g.color} solid />
+      </>
+    );
+  } else if (socialOnly) {
+    body = (
+      <>
+        <SlideTitle>{t.social.s3Title}</SlideTitle>
+        <div className="grid grid-cols-2 gap-4">
+          {[2, 8].map((from) => (
+            <div key={from} className="rounded-md p-4" style={{ background: '#f1ead8' }}>
+              <div className="text-[14px] font-extrabold" style={{ ...SANS, color: INK.others }}>{t.social.worthOf(from)} {t.social.worthUnit}</div>
+              <div className="text-[46px] font-black leading-tight" style={{ fontFamily: 'var(--font-display)' }}>{WORTH_OTHERS[from - 2].toFixed(1)}</div>
             </div>
           ))}
         </div>
-
-        <div className="flex items-center gap-2 text-xs text-zinc-400">
-          <span className="h-4 border-l-2 border-dashed border-zinc-400" aria-hidden />
-          {c.equalLine}
+        <P size={18}>{t.social.s3Body(term3)}</P>
+        <P size={18}><b>{t.social.s3Remember}</b></P>
+      </>
+    );
+  } else if (slide === 1) {
+    body = (
+      <>
+        <SlideTitle>{t.personal.s1Title[direction ?? 'lower']}</SlideTitle>
+        <Ladder markers={markers} />
+        {social !== null && personal !== null && (
+          <P>{t.personal.compare(answerShort('personal', personal), answerShort('social', social))}</P>
+        )}
+        {personal !== null && <P size={17}>{answerLines('personal', personal, personalEqual)[1]}</P>}
+        <P><b>{t.personal.publicPattern(pub(PUBLIC_SELF), pub(PUBLIC_OTHERS))}</b></P>
+      </>
+    );
+  } else {
+    body = (
+      <>
+        <SlideTitle>{t.personal.s2Title}</SlideTitle>
+        <P size={18}>
+          {/* Term 3, then Term 4 on its own line */}
+          <span className="block">{t.personal.src3(term3)}</span>
+          <span className="block">{t.personal.src4(term4)}</span>
+        </P>
+        {/* The one thing to take away, as big as the slide allows */}
+        <div className="rounded-md px-6 py-5 text-[26px] leading-[1.3] font-bold" style={{ border: `3px solid ${INK.self}`, background: '#f5f0ff', fontFamily: 'var(--font-display)' }}>
+          {t.personal.why(term3, term4)}
         </div>
+        <div className="grid grid-cols-2 gap-4">
+          {[{ label: t.personal.worthOthers, v: ratio(WORTH_OTHERS), c: INK.others }, { label: t.personal.worthSelf, v: ratio(WORTH_SELF), c: INK.self }].map((w) => (
+            <div key={w.label} className="rounded-md p-4 flex items-center justify-between gap-3" style={{ background: '#f1ead8' }}>
+              <span className="text-[15px] font-extrabold leading-snug" style={{ ...SANS, color: w.c }}>
+                {w.label}: {t.personal.worthHead}
+                <span className="block font-bold text-stone-600">{t.personal.worthTail}</span>
+              </span>
+              <span className="text-[40px] font-black leading-none" style={{ fontFamily: 'var(--font-display)' }}>{w.v}</span>
+            </div>
+          ))}
+        </div>
+        <P size={17}>
+          <span className="underline underline-offset-4 decoration-2 font-bold">{t.personal.tradeoffLead(term4)}</span>{' '}
+          {t.personal.tradeoffRest}
+        </P>
+      </>
+    );
+  }
 
-        <p className="text-xs text-zinc-500 leading-relaxed">{c.note}</p>
-      </div>
-
-      <p className="text-base text-zinc-300 leading-relaxed">
-        <strong className="text-white">{socialOnly ? st.bridge.title : t.bridge.title}</strong> {socialOnly ? st.bridge.body : t.bridge.body}
-      </p>
-
-      <button
-        type="button"
-        onClick={handleContinue}
-        className="self-end mt-1 px-8 py-3 rounded-xl font-black bg-pink-600 hover:bg-pink-500 text-white transition-colors cursor-pointer"
-      >
-        {socialOnly ? st.button : t.button}
-      </button>
+  return (
+    <div className="absolute inset-0 flex flex-col gap-3.5" style={{ padding: '34px 120px' }}>
+      <PlaceLine>{socialOnly ? t.place.social : t.place.personal} · {t.slide(slide, total)}</PlaceLine>
+      <CabinetScreen unit={t.unit} aside="For the Prime Minister" accent={accent} height={700}>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={slide}
+            initial={{ opacity: 0, x: 30 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -30 }}
+            transition={{ duration: 0.25 }}
+            className="flex flex-col gap-4"
+          >
+            {body}
+          </motion.div>
+        </AnimatePresence>
+      </CabinetScreen>
+      <SlideNav
+        onBack={slide > 1 ? () => setSlide(slide - 1) : undefined}
+        onNext={() => (slide < total ? setSlide(slide + 1) : handleContinue())}
+        nextDisabled={wait > 0}
+        nextLabel={waitLabel(slide < total ? 'Next' : socialOnly ? t.social.button : t.personal.button, wait)}
+      />
     </div>
   );
 }
+

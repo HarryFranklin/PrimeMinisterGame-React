@@ -86,7 +86,7 @@ export default async function WikiPage({ params }: PageProps) {
       </div>
 
       <div className="mt-10 pt-6 border-t border-zinc-200 dark:border-zinc-800">
-        <MarkCompleteButton slug={slug} />
+        <MarkCompleteButton slug={slug} words={wordCount} />
       </div>
     </article>
   );

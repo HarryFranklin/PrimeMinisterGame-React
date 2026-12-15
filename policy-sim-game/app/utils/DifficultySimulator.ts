@@ -2,6 +2,7 @@ import { Respondent, Policy, ElectionCycle } from "./types";
 import { loadPopulation } from "./dataLoader";
 import { PolicyEngine } from "./PolicyEngine";
 import { MAOEngine } from "./MAOEngine";
+import { TURNS_PER_CYCLE } from "./frameworkRules";
 import { availablePolicies } from "../data/policies";
 import { MetricsEngine } from './MetricsEngine';
 import { DifficultyEngine } from './DifficultyEngine';
@@ -27,7 +28,7 @@ export class DifficultySimulator {
 
     // Step 2: Run the full 10,000 iterations against the new dynamic thresholds
     for (const cycle of cycles) {
-      const staticSchedule = MetricsEngine.generateCycleSchedule(cycle, availablePolicies, 5, playerSeed);
+      const staticSchedule = MetricsEngine.generateCycleSchedule(cycle, availablePolicies, TURNS_PER_CYCLE, playerSeed);
       const maoResult = MAOEngine.calculateMAO(population, staticSchedule, cycle, MetricsEngine.getMetricScore);
       
       const scalar = dynamicScalars[cycle];
@@ -39,7 +40,7 @@ export class DifficultySimulator {
         let currentPop = population;
         let currentPath: Policy[] = [];
         
-        for (let t = 0; t < 5; t++) {
+        for (let t = 0; t < TURNS_PER_CYCLE; t++) {
           const options = staticSchedule[t].filter(opt => !currentPath.some(p => p.id === opt.id)).slice(0, 4);
           const validOptions = options.length > 0 ? options : staticSchedule[t];
           

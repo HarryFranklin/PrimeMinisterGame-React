@@ -12,10 +12,11 @@ import { DifficultyEngine } from '../utils/DifficultyEngine';
 import { track, setParticipantData, setContext, startLevelAttempt, startTimer, stopTimer } from '../client/telemetry';
 import { ElicitationState, GambleBlock, createElicitationState, ELICITATION_ENABLED } from '../utils/ElicitationEngine';
 import { getStudyState } from '@study';
-import { termPoints } from '../utils/points';
+import { betterRun } from '../utils/attempts';
+import { FRAMEWORK_RULES, TURNS_PER_CYCLE } from '../utils/frameworkRules';
 
-const TURNS_PER_CYCLE = 5;
 
+import { takePendingStart, type PendingStart } from '../utils/pendingStart';
 const PENDING_DEBRIEF_KEY = 'pending_debrief_v1';
 
 const calculateAverage = (pop: Respondent[]): number => {
@@ -74,10 +75,8 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
   const [isEnacting, setIsEnacting] = useState(false);
   const [lastTurnSummary, setLastTurnSummary] = useState<{ policyName: string; scoreBefore: number; scoreAfter: number; turn: number } | null>(null);
   const [pressConferenceModifier, setPressConferenceModifier] = useState(0);
-  /** Press conference answers right this term (for term points). */
-  const [pressCorrect, setPressCorrect] = useState(0);
   /** A term's first attempt, kept while its optional retry is played: the
-   * better of the two attempts is the one that counts (utils/points.ts). */
+   * better of the two attempts is the one that counts (utils/attempts.ts). */
   const [retryStash, setRetryStash] = useState<Partial<Record<ElectionCycle, CompletedRun>>>({});
   const [isParliamentDissolved, setIsParliamentDissolved] = useState(false);
   const [history, setHistory] = useState<TurnHistory[]>([]);
@@ -125,7 +124,6 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     setYAxisMax(100);
     setLastTurnSummary(null);
     setPressConferenceModifier(0);
-    setPressCorrect(0);
     resetDpmConsulted();
     
     setPopulation(freshPop);
@@ -173,7 +171,6 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     setPlayerLS(parsed.playerLS ?? null);
     setElicitation(parsed.elicitation ?? null);
     setPressConferenceModifier(parsed.pressConferenceModifier ?? 0);
-    setPressCorrect(parsed.pressCorrect ?? 0);
     setRetryStash(parsed.retryStash ?? {});
 }, []);
 
@@ -250,11 +247,11 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     cycleSchedule, cycleMAO, currentDeck, optimalPath,
     isParliamentDissolved, gamePhase, completedRuns, hasSeenUtilityIntervention,
     participantId, difficultySeed, winScalars, playerLS, elicitation,
-    pressConferenceModifier, pressCorrect, retryStash
+    pressConferenceModifier, retryStash
   }), [population, initialPopulation, baselinePopulation, currentTurn, currentCycle, 
     cycleAttempts, history, cycleSchedule, cycleMAO, currentDeck, optimalPath, isParliamentDissolved, 
     gamePhase, completedRuns, hasSeenUtilityIntervention, participantId, difficultySeed, winScalars,
-    playerLS, elicitation, pressConferenceModifier, pressCorrect, retryStash]);
+    playerLS, elicitation, pressConferenceModifier, retryStash]);
 
   const { wipeSave } = useSaveGame(gameStateSnapshot, handleSaveLoad, handleSaveError);
 
@@ -273,16 +270,13 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
   const currentHistogramData = useMemo(() => generateHistogramData(population), [population, generateHistogramData]);
   const previewHistogramData = useMemo(() => generateHistogramData(previewPopulation), [previewPopulation, generateHistogramData]);
 
+  // The chart's scale (and so its block size) is fixed for the whole term: set
+  // from the term's starting country, never grown mid-term (Dec 2026). A column
+  // that outgrows it is drawn to the top and labelled with its real count.
   useEffect(() => {
-    const maxCurrent = Math.max(...currentHistogramData.map(d => d.count), 0);
-    setYAxisMax(prev => {
-      const targetMax = Math.max(100, Math.ceil(maxCurrent / 20) * 20);
-      if (targetMax > prev) {
-        return targetMax;
-      }
-      return prev;
-    });
-  }, [currentHistogramData]);
+    const maxStart = Math.max(...generateHistogramData(initialPopulation).map(d => d.count), 0);
+    setYAxisMax(Math.max(100, Math.ceil(maxStart / 20) * 20));
+  }, [initialPopulation, currentCycle, cycleAttempts, generateHistogramData]);
 
   const initialMetricScore = useMemo(() => MetricsEngine.getMetricScore(initialPopulation, currentCycle), [initialPopulation, currentCycle]);
   const turnMetricScore = useMemo(() => MetricsEngine.getMetricScore(population, currentCycle), [population, currentCycle]);
@@ -292,6 +286,14 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     const base = WelfareMetrics.calculateApprovalRating(turnMetricScore, cycleMAO, winScalars[currentCycle]);
     return Math.max(0, Math.min(100, base + pressConferenceModifier));
   }, [turnMetricScore, cycleMAO, currentCycle, pressConferenceModifier]);
+
+  /** This term's win target: the participant's calibrated threshold, the same one the polls and
+   * the election use. Every screen that shows a target must use this, not the framework's default
+   * scalar (FRAMEWORK_RULES[...].winThresholdScalar), or "Target reached" and the polls disagree. */
+  const cycleTargetScore = useMemo(
+    () => cycleMAO * (winScalars[currentCycle] ?? FRAMEWORK_RULES[currentCycle].winThresholdScalar),
+    [cycleMAO, winScalars, currentCycle],
+  );
 
   /** Public approval for a given metric score this term (as shown in the HUD). */
   const approvalFor = (score: number) => {
@@ -319,8 +321,6 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
 
   const applyPressConferenceDelta = useCallback((delta: number) => {
     setPressConferenceModifier(prev => prev + delta);
-    // A right answer raises approval (StagePressConference's SCORE_DELTA)
-    if (delta > 0) setPressCorrect(prev => prev + 1);
   }, []);
 
   const handleNavigateToPolicy = useCallback(() => {
@@ -426,7 +426,7 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentCycle, population, currentDeck, cycleMAO, winScalars, pressConferenceModifier]);
 
-  const handleFaceElectorate = useCallback(() => {
+  const handleFaceElectorate = useCallback((source: 'tray' | 'top_bar' = 'top_bar') => {
     // This must only ever fire once the 5-turn cycle is genuinely finished.
     // Without this guard, if anything calls it early - a stray click on a
     // dashboard element behind a modal, a stale/delayed call firing at the
@@ -435,7 +435,7 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     // that can't be continued (exactly the "hard locked" symptom).
     if (!isParliamentDissolved) return;
     // 0 if the page was refreshed after the last turn (timer lost).
-    track("hold_press_conference_clicked", { time_after_turn5_ms: stopTimer('after_final_turn') });
+    track("hold_press_conference_clicked", { time_after_last_turn_ms: stopTimer('after_final_turn'), source });
     setLastTurnSummary(null);
     setGamePhase(GamePhase.Election);
   }, [isParliamentDissolved]);
@@ -451,9 +451,8 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     targetScore: cycleMAO * winScalars[currentCycle],
     approvalRating: turnApprovalRating,
     enactedLegislation: [...history],
-    points: termPoints(turnApprovalRating, pressCorrect),
     attempt: cycleAttempts,
-  }), [currentCycle, population, turnMetricScore, cycleMAO, winScalars, turnApprovalRating, history, pressCorrect, cycleAttempts]);
+  }), [currentCycle, population, turnMetricScore, cycleMAO, winScalars, turnApprovalRating, history, cycleAttempts]);
 
   /** The optional retry (one per term, win or lose): the first attempt is kept
    * so the better of the two can count. */
@@ -468,8 +467,7 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
       won: turnApprovalRating >= 51,
       exit: "restart",
       approval: Math.round(turnApprovalRating * 10) / 10,
-      points: run.points,
-      points_counted: false,
+      counted: false,
     });
 
     track("level_attempt_ended", {
@@ -488,6 +486,18 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     startCycle(cycle);
     setCycleAttempts(1);
   };
+
+  /** True when starting this level first opens the utility intro or a gamble
+   * block (Levels 3 and 4), rather than the term itself. The level select then
+   * skips its "Commencing Term" fade; the gambles play it at their end instead. */
+  const levelOpensWithIntermission = useCallback((cycle: ElectionCycle) => {
+    if (playerLS === null) return false;
+    if (cycle === ElectionCycle.SocietalUtility && !hasSeenUtilityIntervention) return true;
+    const block: GambleBlock | null =
+      cycle === ElectionCycle.SocietalUtility ? 'social'
+        : cycle === ElectionCycle.PersonalUtility ? 'personal' : null;
+    return ELICITATION_ENABLED && block !== null && !elicitation?.[block].completed;
+  }, [playerLS, hasSeenUtilityIntervention, elicitation]);
 
     const startLevel = useCallback((cycle: ElectionCycle) => {
 
@@ -552,6 +562,36 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
   }, [elicitation, difficultySeed, startCycle]);
 
   /** Dev panel: open the elicitation block directly (fresh answers). */
+  /** Test/dev only: four made-up terms, then straight to the final debrief (so it can be
+   * checked without playing through). Each turn signs the best of that turn's four bills for
+   * the term's measure; Term 4 signs the worst, so one term is lost. Nothing is saved. */
+  const jumpToFinalDebrief = useCallback(() => {
+    const cycles = [ElectionCycle.Benthamite, ElectionCycle.Rawlsian, ElectionCycle.SocietalUtility, ElectionCycle.PersonalUtility];
+    const runs: CompletedRun[] = cycles.map((cycle, t) => {
+      let pop: Respondent[] = loadPopulation().map(p => ({ ...p, currentLS: getONSBaselineLS(p.id), historicalLedger: [] as CycleLedger[] }));
+      const startScore = MetricsEngine.getMetricScore(pop, cycle);
+      const history: TurnHistory[] = [{ turn: 1, enactedPolicyId: null, enactedPolicyName: 'Took Office', lsAverage: calculateAverage(pop), metricScore: startScore }];
+      MetricsEngine.generateCycleSchedule(cycle, availablePolicies, TURNS_PER_CYCLE, difficultySeed).forEach((hand, k) => {
+        const ranked = hand
+          .map(p => ({ p, s: MetricsEngine.getMetricScore(PolicyEngine.applyPolicy(pop, p), cycle) }))
+          .sort((a, b) => b.s - a.s);
+        const pick = (t === 3 ? ranked[ranked.length - 1] : ranked[0]).p;
+        pop = PolicyEngine.applyPolicy(pop, pick);
+        history.push({ turn: k + 2, enactedPolicyId: pick.id, enactedPolicyName: pick.policyName, lsAverage: calculateAverage(pop), metricScore: MetricsEngine.getMetricScore(pop, cycle) });
+      });
+      const finalScore = MetricsEngine.getMetricScore(pop, cycle);
+      const won = t !== 3;
+      return {
+        cycle, finalPopulation: pop, finalScore,
+        targetScore: won ? finalScore - 0.02 : finalScore + 0.05,
+        approvalRating: won ? 55.5 : 46.5,
+        enactedLegislation: history, attempt: 1, attempts: 1,
+      };
+    });
+    setCompletedRuns(runs);
+    setGamePhase(GamePhase.Debrief);
+  }, [difficultySeed]);
+
   const jumpToElicitation = useCallback((block: GambleBlock = 'social') => {
     const fresh = createElicitationState(difficultySeed);
     setCurrentCycle(block === 'social' ? ElectionCycle.SocietalUtility : ElectionCycle.PersonalUtility);
@@ -560,12 +600,14 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     setGamePhase(GamePhase.UtilityElicitation);
   }, [difficultySeed]);
 
-  const handleCompleteTerm = useCallback(() => {
+  /** Ends the term. `next`: go straight on to that term, or to the final debrief
+   * ('final'), as asked on the paper's back page; otherwise the level select. */
+  const handleCompleteTerm = useCallback((next?: PendingStart | null) => {
     const targetScore = cycleMAO * winScalars[currentCycle];
     const run = buildRun();
     // After a retry, the better of the two attempts counts
     const first = retryStash[currentCycle];
-    const best = first?.points && run.points && first.points.total > run.points.total ? first : run;
+    const best = betterRun(first, run);
 
     // Fire the cycle_ended telemetry ONLY once the cycle is truly concluded.
     // Moving on after a loss is allowed, so the outcome comes from the verdict
@@ -577,8 +619,7 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
       won: wonTerm,
       exit: currentCycle === ElectionCycle.PersonalUtility ? "finish_game" : "next_term",
       approval: Math.round(turnApprovalRating * 10) / 10,
-      points: run.points,
-      points_counted: best === run,
+      counted: best === run,
     });
 
     track("level_completed", {
@@ -605,8 +646,10 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
       return next;
     });
 
-    setGamePhase(GamePhase.LevelSelect);
-  }, [currentCycle, turnMetricScore, cycleMAO, turnApprovalRating, currentTurn, winScalars, buildRun, retryStash, cycleAttempts]);
+    if (next === 'final') setGamePhase(GamePhase.Debrief);
+    else if (next !== undefined && next !== null) startLevel(next);
+    else setGamePhase(GamePhase.LevelSelect);
+  }, [currentCycle, turnMetricScore, cycleMAO, turnApprovalRating, currentTurn, winScalars, buildRun, retryStash, cycleAttempts, startLevel]);
 
   // Which button sent the player to the end-of-term debrief (Restart Term or
   // Proceed/Finish). Kept in localStorage too, so Continue still works after a
@@ -639,8 +682,8 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
       // Lost (e.g. storage blocked): move on, the safe choice.
       pending = { type: 'complete', outcome: turnApprovalRating >= 51 ? 'win' : 'lose' };
     }
-    if (pending.type === 'restart') handleResetCycle(pending.outcome);
-    else handleCompleteTerm();
+    if (pending.type === 'restart') { takePendingStart(); handleResetCycle(pending.outcome); }
+    else handleCompleteTerm(takePendingStart());
   }, [handleResetCycle, handleCompleteTerm, turnApprovalRating, gamePhase]);
 
   const currentChartData = useMemo(() => {
@@ -670,14 +713,13 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     currentTurn, currentCycle, cycleAttempts,
     selectedPolicy, setSelectedPolicy, pulsePolicy, isEnacting,
     isParliamentDissolved, handleFaceElectorate,
-    history, currentDeck, cycleMAO, optimalPath,
+    history, currentDeck, cycleMAO, cycleTargetScore, optimalPath,
     turnMetricScore, initialMetricScore, currentMetricScore, turnApprovalRating,
     currentChartData, previewChartData, currentHistogramData, previewHistogramData,
     handleApplyPolicy, handleResetCycle, jumpToCycle, handleCompleteTerm, setCurrentTurn, handleNavigateToPolicy,
     handleBriefingAcknowledged,
-    startLevel,
+    startLevel, levelOpensWithIntermission,
     previousAttempt: retryStash[currentCycle] ?? null,
-    currentTermPoints: termPoints(turnApprovalRating, pressCorrect),
     gamePhase, setGamePhase, isAgendaUnlocked, yAxisMax,
     TURNS_PER_CYCLE,
     completedRuns,
@@ -693,6 +735,6 @@ export function useGameEngine(setActiveTab?: (tab: any) => void) {
     winScalars, 
     difficultySeed,
     playerLS, handleLifeSatisfactionSubmit,
-    elicitation, updateElicitation, completeElicitation, jumpToElicitation, completeUtilityIntro
+    elicitation, updateElicitation, completeElicitation, jumpToElicitation, completeUtilityIntro, jumpToFinalDebrief
   };
 }

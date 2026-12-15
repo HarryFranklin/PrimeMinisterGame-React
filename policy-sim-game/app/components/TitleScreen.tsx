@@ -11,6 +11,7 @@ import FullscreenButton from './FullscreenButton';
 import { OPTIONS_KEY, DEFAULT_OPTIONS, loadOptions, applyFlashSetting, type Options } from '../utils/gameOptions';
 import PMFigure from './modals/ElectionModal/PMFigure';
 import { PM_TONES } from './desk/deskTheme';
+import { JUDGED } from './paper/RunnersAndRiders';
 
 /**
  * Start menu: the front page of The Daily Ledger, "Prime Minister Game", with the
@@ -37,7 +38,7 @@ const TEXT = {
   aboutTitle: 'What’s this game about?',
   aboutBody: [
     'You will serve as four different Prime Ministers, one after another. Each one is judged by a different way of measuring how well the country is doing.',
-    'Each term lasts five turns. Every turn, you choose one policy from your agenda and see how it changes people’s lives across the country.',
+    'Each term lasts four turns. Every turn, you choose one policy from your agenda and see how it changes people’s lives across the country.',
     'At the end of each term, the public give their verdict at an election. Win, and the next Prime Minister steps up. Lose, and you can try the term again.',
     'There are no trick questions – just make the best decisions you can.',
   ],
@@ -168,6 +169,8 @@ export default function TitleScreen({ onStart }: { onStart?: () => void }) {
                   </div>
                   <span className="font-display font-black text-[18px] leading-tight">{pm.name.replace(/^PM\s+/, '')}</span>
                   <span className="font-display italic text-[14px] text-stone-600">“{pm.slogan}”</span>
+                  {/* The measure's name from the first time the PM appears (supervisor, 15 Dec) */}
+                  <span className="text-[12px] font-bold" style={{ color: tone.dark }}>Judged on: {JUDGED[pm.cycle].approach}</span>
                 </div>
               );
             })}

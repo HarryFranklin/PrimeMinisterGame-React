@@ -24,7 +24,9 @@
 //                 fullscreen_at_start (already fullscreen when Start game was clicked),
 //                 fullscreen_ok (in fullscreen when the game started, either way), fullscreen_exits,
 //                 fullscreen_nudges (in-game "Go full screen" clicks), fullscreen_resumes (back into
-//                 fullscreen via the pause menu's Resume), fullscreen_ms (total time in fullscreen)
+//                 fullscreen via the pause menu's Resume), fullscreen_ms (total time in fullscreen),
+//                 tab_hidden_count (times the tab was switched away or the browser minimised),
+//                 tab_hidden_ms (total time away)
 //   last:         last deliberate action (where people stopped)
 //   final:        { dwell_ms, ts }   final debrief closed
 // }
@@ -193,6 +195,14 @@ export function networkSink(entry: LoggedEvent) {
           fullscreen_exits: ((a.flow.fullscreen_exits as number) ?? 0) + 1,
           fullscreen_since: null,
         };
+      }
+      break;
+    case "tab_visibility_changed":
+      if (entry.payload?.state === 'hidden') {
+        a.flow = { ...a.flow, tab_hidden_count: ((a.flow.tab_hidden_count as number) ?? 0) + 1 };
+      } else if (typeof entry.payload?.hidden_ms === 'number') {
+        a.flow = { ...a.flow, tab_hidden_ms: ((a.flow.tab_hidden_ms as number) ?? 0) + (entry.payload.hidden_ms as number) };
+        save(true);
       }
       break;
     case "game_complete_continue_clicked":

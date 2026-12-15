@@ -15,27 +15,29 @@
  * diminish from); scores are linearly interpolated between whole numbers.
  */
 
+// Same values as the game's reference curves (WelfareMetrics.ts): the SD-weighted average of
+// the game's 261 respondents' curves (supervisor's recipe, 9 Dec 2026). Keep the two in step.
 export const PERSONAL_UTILITY_TABLE: Readonly<Record<number, number>> = {
   2: 0.0,
-  3: 0.275568,
-  4: 0.551136,
-  5: 0.664072,
-  6: 0.777007,
-  7: 0.841651,
-  8: 0.906294,
-  9: 0.953147,
+  3: 0.276898,
+  4: 0.553797,
+  5: 0.66784,
+  6: 0.781884,
+  7: 0.846002,
+  8: 0.91012,
+  9: 0.95506,
   10: 1.0,
 };
 
 export const SOCIETAL_UTILITY_TABLE: Readonly<Record<number, number>> = {
   2: 0.0,
-  3: 0.358417,
-  4: 0.716835,
-  5: 0.795576,
-  6: 0.874317,
-  7: 0.910711,
-  8: 0.947105,
-  9: 0.973553,
+  3: 0.349724,
+  4: 0.699447,
+  5: 0.783243,
+  6: 0.867038,
+  7: 0.905913,
+  8: 0.944787,
+  9: 0.972394,
   10: 1.0,
 };
 

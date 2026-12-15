@@ -1,7 +1,7 @@
 "use client";
 
 import { UIProvider, GameProvider } from "./context/GameStateContext";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 import DevPanel from "./components/DevPanel";
@@ -17,6 +17,29 @@ import BriefingModal from "./components/modals/BriefingModal";
 import ElectionModal from "./components/modals/ElectionModal";
 import UtilityInterventionOverlay from "./components/modals/UtilityInterventionOverlay";
 import AcademicDebriefOverlay from "./components/modals/AcademicDebriefOverlay";
+import CommencingTerm, { COMMENCING_MS } from "./components/CommencingTerm";
+import { peekPendingStart } from "./utils/pendingStart";
+
+/** The per-term debriefs are off (Dec 2026): the morning paper, the utility intro and
+ * reveals, and press question 3 now teach what they did. The game still passes through
+ * the debrief phase (that is how the paper hands over), but it is resolved at once:
+ * straight into the next term (after "Commencing Term", as the level select used to
+ * play it), or the final debrief, or the level select. Set true to bring them back. */
+const LEVEL_DEBRIEFS = false;
+
+function SkipDebrief({ onDone, commencing }: { onDone: () => void; commencing: boolean }) {
+  const done = useRef(onDone);
+  useEffect(() => { done.current = onDone; });
+  useEffect(() => {
+    const t = setTimeout(() => done.current(), commencing ? COMMENCING_MS : 50);
+    return () => clearTimeout(t);
+  }, [commencing]);
+  return (
+    <motion.div exit={{ opacity: 0 }} className="fixed inset-0 z-[9999] desk-wood">
+      {commencing && <CommencingTerm />}
+    </motion.div>
+  );
+}
 import FinalDebriefModal from "./components/modals/FinalDebriefModal";
 import { ModalOverlay } from "./components/modals/SharedModalComponents";
 import DashboardTab from "./components/tabs/DashboardTab";
@@ -32,7 +55,6 @@ import { trackFullscreenChanges } from "./client/fullscreen";
 
 import { useGameEngine } from "./hooks/useGameEngine";
 import { GamePhase, AxisVariable } from "./utils/types";
-import { isTelemetryDebugEnabled } from "./client/telemetry";
 import D3Chart from "./components/D3Chart";
 import { StudyGate, isStudyTestMode, type RenderChart } from "@study";
 
@@ -91,7 +113,16 @@ function GameApp() {
       pingProgress();
     };
     let progressPinged = false;
+    let hiddenAt: number | null = document.visibilityState === "hidden" ? Date.now() : null;
     const onVisibilityChange = () => {
+      // Tab switches (or minimising the browser), saved for analysis
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        track("tab_visibility_changed", { state: "hidden", hidden_ms: null });
+      } else {
+        track("tab_visibility_changed", { state: "visible", hidden_ms: hiddenAt !== null ? Date.now() - hiddenAt : null });
+        hiddenAt = null;
+      }
       if (document.visibilityState === "hidden" && !progressPinged) {
         progressPinged = true;
         pingProgress();
@@ -100,14 +131,18 @@ function GameApp() {
     // The study's "Leave site?" prompt (refresh/close during the game): count
     // it. If they then really leave, pagehide records session_ended.
     const onLeaveWarning = () => track("leave_warning_shown", {});
+    // No browser right-click menu in the game (it pulls players out, and offers Back/Reload).
+    const onContextMenu = (e: MouseEvent) => e.preventDefault();
     window.addEventListener("pagehide", onExit);
     window.addEventListener("study:leave-warning", onLeaveWarning);
     document.addEventListener("visibilitychange", onVisibilityChange);
+    document.addEventListener("contextmenu", onContextMenu);
     return () => {
       stopFullscreenTracking();
       window.removeEventListener("pagehide", onExit);
       window.removeEventListener("study:leave-warning", onLeaveWarning);
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      document.removeEventListener("contextmenu", onContextMenu);
     };
   }, []);
 
@@ -144,8 +179,9 @@ function GameApp() {
     const t = setTimeout(() => setHoldIntro(false), 1400); // then the briefing slides in
     return () => clearTimeout(t);
   }, [holdIntro]);
-  // Developer tools: only on localhost, with ?telemetryDebug=1, or for test participants.
-  const [showDevTools] = useState(() => isTelemetryDebugEnabled() || isStudyTestMode());
+  // Dev tools only for test participants (and localhost). Not ?telemetryDebug=1: a
+  // live participant could add that to the address bar.
+  const [showDevTools] = useState(() => isStudyTestMode());
 
   return (
     <div className="flex flex-col h-screen bg-zinc-50 font-sans text-zinc-900 overflow-hidden relative">
@@ -195,7 +231,12 @@ function GameApp() {
 
           <AnimatePresence mode="wait">
             {game.gamePhase !== GamePhase.Playing && game.gamePhase !== GamePhase.LevelSelect && game.gamePhase !== GamePhase.Setup && game.gamePhase !== GamePhase.LifeSatisfaction && game.gamePhase !== GamePhase.Title && game.gamePhase !== GamePhase.GameComplete && (
-              <ModalOverlay exitDelay={1.0}>
+              // Leaving a briefing, the desk starts to show while the memo is still sliding off,
+              // so there is no empty dark pause between the two (Dec 2026).
+              <ModalOverlay
+                exitDelay={game.gamePhase === GamePhase.Briefing ? 0.3 : 1.0}
+                exitDuration={game.gamePhase === GamePhase.Briefing ? 0.75 : 0.625}
+              >
                 {/* propagate: when the whole overlay leaves, the document inside still
                     plays its exit (briefings slide off to the right). */}
                 <AnimatePresence mode="wait" propagate>
@@ -243,7 +284,13 @@ function GameApp() {
                   )}
 
                   {game.gamePhase === GamePhase.AcademicDebrief && (
-                    <AcademicDebriefOverlay key="academic-debrief" />
+                    LEVEL_DEBRIEFS
+                      ? <AcademicDebriefOverlay key="academic-debrief" />
+                      : <SkipDebrief
+                          key="academic-debrief"
+                          onDone={game.resolveAcademicDebrief}
+                          commencing={(() => { const next = peekPendingStart(); return next !== null && next !== 'final' && !game.levelOpensWithIntermission(next); })()}
+                        />
                   )}
 
                   {game.gamePhase === GamePhase.Debrief && (
@@ -288,6 +335,7 @@ function GameApp() {
         cycleMAO={game.cycleMAO}
         difficultySeed={game.difficultySeed}
         jumpToElicitation={game.jumpToElicitation}
+        jumpToFinalDebrief={game.jumpToFinalDebrief}
       />}
       
       {showDevTools && <TelemetryDevPanel />}

@@ -94,7 +94,7 @@ export default function UtilityInterventionWidget() {
       <div className="w-full max-w-2xl mx-auto flex flex-col gap-2 pt-4 border-t border-zinc-800">
         <UtilityCurveChart
           steps={steps}
-          ariaLabel="The Personal Utility curve, with the +1 step highlighted from starting points of 2, 4, 6 and 8"
+          ariaLabel="The utility curve, with the +1 step highlighted from starting points of 2, 4, 6 and 8"
         />
         <p className="text-xs text-zinc-500 text-center leading-snug">
           The same curve as the diagram above. Each highlighted step shows what a +1 boost adds from that starting point.

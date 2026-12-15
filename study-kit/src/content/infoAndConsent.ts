@@ -136,7 +136,7 @@ const LIVE_SHEET: InfoSheet = {
     "blocks": [
       {
         "kind": "p",
-        "text": "There are no anticipated physical risks, and psychological risks are minimal. One question asks how satisfied you are with your life; you can skip it if you prefer."
+        "text": "There are no anticipated physical risks, and psychological risks are minimal. One question asks how satisfied you are with your life. The activity uses your answer, so it needs one; if you would rather not answer it, you can stop taking part at any time."
       }
     ]
   },

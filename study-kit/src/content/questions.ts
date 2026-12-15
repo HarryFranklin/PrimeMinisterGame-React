@@ -15,9 +15,13 @@
 // ============================================================================
 
 import charts from './charts.json';
+import { NAMES } from './measures';
+
+// Measure names come from measures.ts, so a rename reaches the questionnaire too.
+const N = NAMES;
 
 // Every change between versions is listed in /study-kit/QUESTIONNAIRE-CHANGES.md.
-export const QUESTIONNAIRE_VERSION = 'q-0.8 (18 Nov 2026, pilot)';
+export const QUESTIONNAIRE_VERSION = 'q-0.95 (15 Dec 2026, main study draft)';
 
 export type Condition = 'game' | 'wiki';
 export type Phase = 'pre' | 'post';
@@ -46,6 +50,10 @@ interface ItemBase {
   onlyFor?: Condition;
   /** Shown without a question number (e.g. optional final comments). */
   unnumbered?: boolean;
+  /** Only shown when another item on the same page has this answer (e.g. a follow-up
+   * after "Yes"). Give follow-ups `unnumbered`, so numbers don't jump. A hidden
+   * item's answer is dropped when the page is saved. */
+  showIf?: { id: string; value: string };
 }
 
 export type Item =
@@ -97,14 +105,6 @@ export interface Page {
 const PREFER_NOT: Option = { value: 'prefer_not', label: 'Prefer not to say' };
 const DONT_KNOW: Option = { value: 'dont_know', label: 'I don’t know' };
 
-const AGREE5: Option[] = [
-  { value: '1', label: 'Disagree fully' },
-  { value: '2', label: 'Disagree a little' },
-  { value: '3', label: 'Neither agree nor disagree' },
-  { value: '4', label: 'Agree a little' },
-  { value: '5', label: 'Agree fully' },
-];
-
 const opts = (...labels: string[]): Option[] =>
   labels.map((label, i) => ({ value: String.fromCharCode(97 + i), label })); // a, b, c…
 
@@ -114,15 +114,6 @@ const opts = (...labels: string[]): Option[] =>
 // ---------------------------------------------------------------------------
 export const DISTRIBUTIONS: Record<string, { label: string; counts: number[] | null }> = Object.fromEntries(
   Object.entries(charts).filter(([k]) => !k.startsWith('_')) as [string, { label: string; counts: number[] }][]
-);
-
-/** Shared options for the two "where would the value come from" questions
- * (personal = d, social = c). */
-const UTILITY_SOURCES: Option[] = opts(
-  'Asking people how much gains for others are worth, based on the risks they would take in their own life',
-  'Asking people how much a gain in their own life is worth, based on choices they would make if they were in charge of others',
-  'Asking people how much gains for others are worth, based on choices they would make if they were in charge of others',
-  'Asking people how much a gain in their own life is worth, based on choices they would make about their own life'
 );
 
 const SOCIETIES_AB: Option[] = [
@@ -149,35 +140,38 @@ const AGREE5_UES = nums(['Strongly disagree', 'Disagree', 'Neither agree nor dis
 const TRUE7 = nums(['1 – Not at all true', '2', '3', '4 – Somewhat true', '5', '6', '7 – Very true']);
 /** miniPXI: −3 to +3 (stored as -3…3), with the PXI's own labels. */
 const PXI7 = nums(['Strongly disagree', 'Disagree', 'Slightly disagree', 'Neither agree nor disagree', 'Slightly agree', 'Agree', 'Strongly agree'], -3);
-/** Self-rated understanding: 1–5. */
-const WELL5 = nums(['1 – Not at all well', '2', '3', '4', '5 – Very well']);
+/** Self-rated understanding and views: 1–7 agreement (q-0.9; was 1–5 "how well"). */
+const AGREE7 = nums(['1 – Strongly disagree', '2', '3', '4 – Neither agree nor disagree', '5', '6', '7 – Strongly agree']);
 
 /** Text that names the activity: "the game" / "the guide". */
 const arm = (game: string, wiki: string) => ({ game, wiki });
 
-/** Part D: one item per learning objective, asked before and after (same id in both). */
+/** Part D: one item per learning objective, asked BEFORE the questions it refers to, in both the
+ * pre-test and the post-test (same id in both), so felt and actual understanding can be compared
+ * per LO. q-0.9: new id `conf7` (7-point agreement; q-0.5–0.8 used `conf`, 1–5). */
 const CONFIDENCE_PAGE: Page = {
   id: 'confidence',
-  title: 'How confident are you?',
+  title: 'How well could you explain this?',
   content: [
     {
-      id: 'conf',
+      id: 'conf7',
       type: 'grid',
       layout: 'matrix',
-      prompt: 'How well could you explain or do each of these right now?',
+      prompt: 'How much do you agree with each statement right now?',
       help: 'There are no right or wrong answers.',
-      options: WELL5,
+      options: AGREE7,
       rows: [
-        { value: 'lo1', label: 'Read a chart of a society’s life satisfaction scores and say which society has the higher average, the higher floor, or more inequality' },
-        { value: 'lo2', label: 'Explain how judging a country by its average differs from judging it by how its worst-off people are doing' },
-        { value: 'lo3', label: 'Explain why a one-point rise in life satisfaction can be worth more to some people than to others' },
-        { value: 'lo4', label: 'Explain the difference between how people value their own lives and how they value other people’s lives when judging policy' },
+        { value: 'lo1', label: 'I could read a chart of a society’s life satisfaction and say which society has the higher average, the higher floor, or more inequality.' },
+        { value: 'lo2', label: 'I could explain the difference between prioritising everyone’s average life satisfaction and prioritising the life satisfaction of the worst-off person.' },
+        { value: 'lo3', label: 'I could explain what a utility value for life satisfaction is and where it comes from.' },
+        { value: 'lo4', label: 'I could explain why people value a change in life satisfaction differently when deciding for themselves than when deciding for others.' },
       ],
     },
   ],
 };
 
-/** Parts A–C (+ E in the game arm): asked straight after the game / wiki, before the knowledge questions. */
+/** Parts A–C: asked AFTER the knowledge and views questions (q-0.9), so
+ * tiredness or annoyance with the test can't affect the learning scores. */
 const EXPERIENCE_PAGES: Page[] = [
   {
     // Part A – User Engagement Scale short form (O'Brien, Cairns & Hall 2018). fa = focused
@@ -210,8 +204,14 @@ const EXPERIENCE_PAGES: Page[] = [
     ],
   },
   {
-    // Part B – Intrinsic Motivation Inventory subsets: ie = interest/enjoyment, pc = perceived
-    // competence (reworded to understanding the ideas), vu = value/usefulness. ie3, pc3 reversed.
+    // Part B – Intrinsic Motivation Inventory (q-0.91): interest/enjoyment (ie) plus the two
+    // self-determination-theory needs, perceived competence (pc) and perceived choice (ch), so the
+    // chain game → need satisfaction → interest → learning can be tested (RQ2b). Both arms.
+    // pc: the q-0.8 items (competence with the IDEAS, not at winning, so both arms mean the same).
+    // ch: adapted to autonomy WITHIN the activity – the IMI's own items ("I had some choice about
+    // doing this activity") would measure choosing to take part, and every participant was assigned.
+    // ie3, pc3, ch3 reversed. value/usefulness (vu) stays dropped.
+    // (miniPXI, game arm only, dropped in q-0.91: it can't compare the arms.)
     // Part C – Paas (1992) mental effort.
     id: 'motivation',
     title: 'Your experience',
@@ -231,9 +231,9 @@ const EXPERIENCE_PAGES: Page[] = [
           { value: 'pc1', label: arm('After working through the game for a while, I felt pretty competent with its ideas.', 'After working through the guide for a while, I felt pretty competent with its ideas.') },
           { value: 'pc2', label: arm('I am satisfied with how well I understood the ideas in the game.', 'I am satisfied with how well I understood the ideas in the guide.') },
           { value: 'pc3', label: arm('I couldn’t follow the ideas in the game very well.', 'I couldn’t follow the ideas in the guide very well.') },
-          { value: 'vu1', label: arm('I believe the game could be of some value to me.', 'I believe the guide could be of some value to me.') },
-          { value: 'vu2', label: arm('I think the game is useful for understanding how a government could judge whether its policies are working.', 'I think the guide is useful for understanding how a government could judge whether its policies are working.') },
-          { value: 'vu3', label: arm('I think the game could help me think critically about how policies affect different groups in society.', 'I think the guide could help me think critically about how policies affect different groups in society.') },
+          { value: 'ch1', label: arm('I felt free to play the game in my own way.', 'I felt free to read the guide in my own way.') },
+          { value: 'ch2', label: arm('I felt like I was doing what I wanted to do while I was playing the game.', 'I felt like I was doing what I wanted to do while I was reading the guide.') },
+          { value: 'ch3', label: arm('I felt I had to do things the way the game wanted.', 'I felt I had to do things the way the guide wanted.') },
         ],
       },
       {
@@ -245,37 +245,6 @@ const EXPERIENCE_PAGES: Page[] = [
         highLabel: 'Very, very high mental effort',
         prompt: arm('How much mental effort did you invest in the game?', 'How much mental effort did you invest in the guide?'),
       },
-    ],
-  },
-  {
-    // Part E – miniPXI (Haider et al. 2022), one item per construct, + the custom impact item.
-    id: 'about_game',
-    title: 'About the game',
-    onlyFor: 'game',
-    content: [
-      {
-        id: 'pxi',
-        type: 'grid',
-        unnumbered: true, // game arm only: unnumbered so shared questions keep the same numbers in both arms
-        layout: 'matrix',
-        shuffleRows: true,
-        prompt: 'How much do you agree with each statement about the game?',
-        options: PXI7,
-        rows: [
-          { value: 'aa', label: 'I liked the look and feel of the game.' },
-          { value: 'ch', label: 'The game was not too easy and not too hard to play.' },
-          { value: 'ec', label: 'It was easy to know how to perform actions in the game.' },
-          { value: 'gr', label: 'The goals of the game were clear to me.' },
-          { value: 'pf', label: 'The game gave clear feedback on my progress towards the goals.' },
-          { value: 'aut', label: 'I felt free to play the game in my own way.' },
-          { value: 'cur', label: 'I wanted to explore how the game evolved.' },
-          { value: 'imm', label: 'I was fully focused on the game.' },
-          { value: 'mas', label: 'I felt I was good at playing this game.' },
-          { value: 'mea', label: 'Playing the game was meaningful to me.' },
-          { value: 'enj', label: 'I had a good time playing this game.' },
-        ],
-      },
-      { id: 'exp_impact', type: 'single', unnumbered: true, options: AGREE5, prompt: 'I felt that my decisions had a meaningful impact on the outcomes in the game.' },
     ],
   },
 ];
@@ -359,7 +328,8 @@ export const PRETEST: Page[] = [
         max: 10,
         lowLabel: 'Not at all satisfied',
         highLabel: 'Completely satisfied',
-        alternatives: [PREFER_NOT],
+        // Required from q-0.93 (supervisor, 8 Dec): the game places the player on its
+        // chart with this answer. The information sheet says so.
       },
     ],
   },
@@ -370,10 +340,11 @@ export const PRETEST: Page[] = [
       {
         id: 'prior_study',
         type: 'single',
-        prompt: 'Have you studied economics, philosophy or politics?',
-        help: 'Choose the highest level. Informal study counts too (e.g. reading, online courses) – pick the level it is closest to.',
+        prompt: 'Have you studied economics, philosophy or politics, formally or informally?',
+        help: 'Choose the highest level.',
         options: [
           { value: 'no', label: 'No' },
+          { value: 'informal', label: 'Informally (e.g. books, podcasts, online courses)' },
           { value: 'school', label: 'Yes – school or equivalent level (e.g. GCSE, A level)' },
           { value: 'ug', label: 'Yes – undergraduate or equivalent level' },
           { value: 'pg', label: 'Yes – postgraduate or equivalent level' },
@@ -390,17 +361,19 @@ export const PRETEST: Page[] = [
       },
     ],
   },
+  CONFIDENCE_PAGE,
   {
     id: 'numeracy',
     title: 'Numbers',
     intro:
-      'The following questions are intended to test your mathematical knowledge. They are not an attention check and there is no penalty for giving the wrong answer or clicking “I don’t know.” Please answer based on the knowledge you have – do not look up answers online or elsewhere.',
+      // q-0.95: "in your head" added with the Berlin Numeracy Test items below
+      'The following questions are intended to test your mathematical knowledge. They are not an attention check and there is no penalty for giving the wrong answer or clicking “I don’t know.” Please work them out in your head, based on the knowledge you have – do not use a calculator, pen and paper, or look up answers online or elsewhere.',
     content: [
       {
         id: 'n1',
         type: 'single',
-        prompt: 'Which of the following represents the biggest risk of something happening?',
-        options: [...opts('1 in 100', '1 in 1,000', '1 in 10'), DONT_KNOW],
+        prompt: 'Which of these is the most likely to happen?',
+        options: [...opts('A 1 in 100 chance', 'A 1 in 1,000 chance', 'A 1 in 10 chance'), DONT_KNOW],
       },
       {
         id: 'n2',
@@ -414,9 +387,52 @@ export const PRETEST: Page[] = [
         id: 'n3',
         type: 'number',
         prompt:
-          'A gambling machine costs £1 to play. 90% of the time, the player will win nothing, but 10% of the time the player wins £5. If you were to play 100 times, this would cost you £100. How much would you expect to win? (Do not deduct the £100 you paid.)',
+          'A game costs £1 to play. Each time, there is a 10% chance of winning £5 and a 90% chance of winning nothing. If you played 100 times, how much would you expect to win in total? (Ignore the £100 it cost to play.)',
         min: 0,
         prefix: '£',
+        alternatives: [DONT_KNOW],
+      },
+      // q-0.95: the four-item Berlin Numeracy Test (Cokely et al., 2012, Judgment and Decision
+      // Making 7(1), 25–47; open access, CC BY), word for word and in its paper order. The three
+      // items above hit the ceiling in the pilot (4 of 5 scored 3/3); these spread out stronger
+      // participants. Scored as their own section (pre_bnt, 0–4) beside pre_numeracy (0–3).
+      {
+        id: 'bnt1',
+        type: 'number',
+        prompt:
+          'Out of 1,000 people in a small town 500 are members of a choir. Out of these 500 members in the choir 100 are men. Out of the 500 inhabitants that are not in the choir 300 are men. What is the probability that a randomly drawn man is a member of the choir? Please indicate the probability in percent.',
+        min: 0,
+        max: 100,
+        suffix: '%',
+        alternatives: [DONT_KNOW],
+      },
+      {
+        id: 'bnt2a',
+        type: 'number',
+        prompt: 'Imagine we are throwing a five-sided die 50 times. On average, out of these 50 throws how many times would this five-sided die show an odd number (1, 3 or 5)?',
+        min: 0,
+        max: 50,
+        suffix: 'out of 50 throws',
+        alternatives: [DONT_KNOW],
+      },
+      {
+        id: 'bnt2b',
+        type: 'number',
+        prompt:
+          'Imagine we are throwing a loaded die (6 sides). The probability that the die shows a 6 is twice as high as the probability of each of the other numbers. On average, out of these 70 throws how many times would the die show the number 6?',
+        min: 0,
+        max: 70,
+        suffix: 'out of 70 throws',
+        alternatives: [DONT_KNOW],
+      },
+      {
+        id: 'bnt3',
+        type: 'number',
+        prompt:
+          'In a forest 20% of mushrooms are red, 50% brown and 30% white. A red mushroom is poisonous with a probability of 20%. A mushroom that is not red is poisonous with a probability of 5%. What is the probability that a poisonous mushroom in the forest is red?',
+        min: 0,
+        max: 100,
+        suffix: '%',
         alternatives: [DONT_KNOW],
       },
     ],
@@ -424,12 +440,13 @@ export const PRETEST: Page[] = [
   {
     id: 'charts_pre',
     title: 'Reading charts',
-    intro: 'Each chart shows how many people in a society have each life satisfaction score, from 0 to 10.',
+    // q-0.94: repeats the numeracy page's reminder (supervisor, 15 Dec)
+    intro: 'Each chart shows how many people in a society have each life satisfaction score, from 0 to 10. As before, there is no penalty for a wrong answer or for choosing “I don’t know”.',
     content: [
       { type: 'charts', charts: ['pre_A', 'pre_B'] },
-      { id: 'lo1_1', type: 'single', prompt: 'Which society has the higher average (mean) life satisfaction?', options: SOCIETIES_AB },
-      { id: 'lo1_2', type: 'single', prompt: 'Which society has the higher floor? (The floor is the lowest life satisfaction score that anyone in the society has.)', options: SOCIETIES_AB },
-      { id: 'lo1_3', type: 'single', prompt: 'Which society has the larger spread (more inequality)?', options: SOCIETIES_AB },
+      { id: 'lo1_1', type: 'single', prompt: 'Which society has the higher average (mean) life satisfaction?', help: 'There’s no need to calculate it: a good estimate from the charts is enough.', options: SOCIETIES_AB },
+      { id: 'lo1_2', type: 'single', prompt: 'Which society has the higher floor? (The floor is the lowest score that anyone in the society has.)', options: SOCIETIES_AB },
+      { id: 'lo1_3', type: 'single', prompt: 'In which society are people’s life satisfaction scores more spread out, from lowest to highest (more inequality)?', options: SOCIETIES_AB },
     ],
   },
   {
@@ -440,32 +457,40 @@ export const PRETEST: Page[] = [
       {
         id: 'bi1',
         type: 'single',
-        prompt:
-          'A policy could raise one person’s life satisfaction by exactly one point. When a government weighs up its policies, should that gain count for more if the person starts at 2/10 than if they start at 8/10?',
-        options: opts('Yes, it should count for more', 'No, it should count the same', 'It should count for less', 'Not sure'),
-      },
-      { type: 'info', text: '- **Society X:** all 10 people are at 6/10.\n- **Society Y:** 9 people are at 8/10 and 1 person is at 2/10.' },
-      {
-        id: 'bi2',
-        type: 'grid',
-        prompt: 'Which society would you choose?',
-        rows: [
-          { value: 'self', label: 'You’ll be placed at random in one of these societies. Which would you choose to live in?' },
-          { value: 'others', label: 'You’re in charge and must choose which society to create for everyone else. Which would you choose?' },
-        ],
+        prompt: 'Two people each gain 1 point of life satisfaction. Person A goes from 2 to 3; Person B goes from 8 to 9. Which gain should a government count for more?',
+        // Values kept from q-0.8: a = the low starter's gain counts more, b = the same, c = less, d = not sure.
         options: [
-          { value: 'X', label: 'Society X' },
-          { value: 'Y', label: 'Society Y' },
+          { value: 'a', label: 'Person A’s (starting at 2)' },
+          { value: 'c', label: 'Person B’s (starting at 8)' },
+          { value: 'b', label: 'Both the same' },
+          { value: 'd', label: 'Not sure' },
+        ],
+      },
+      {
+        id: 'bi2_self',
+        type: 'single',
+        prompt: 'If you’d be placed at random in one of these societies, which would you choose to live in?',
+        options: [
+          // q-0.94: says the scores are life satisfaction
+          { value: 'X', label: 'Society X: all 10 people have a life satisfaction of 6/10' },
+          { value: 'Y', label: 'Society Y: 9 people have a life satisfaction of 8/10 and 1 person has 2/10' },
+        ],
+      },
+      {
+        id: 'bi2_others',
+        type: 'single',
+        prompt: 'If you were in charge and wouldn’t live there yourself, which society would you create for everyone else?',
+        options: [
+          { value: 'X', label: 'Society X: all 10 people have a life satisfaction of 6/10' },
+          { value: 'Y', label: 'Society Y: 9 people have a life satisfaction of 8/10 and 1 person has 2/10' },
         ],
       },
     ],
   },
-  CONFIDENCE_PAGE,
   {
-    // Game group only, and last, so it never shifts other question numbers.
+    // Both groups (q-0.9), so gaming habits can be used as a covariate / moderator.
     id: 'gaming',
     title: 'Video games',
-    onlyFor: 'game',
     content: [
       {
         id: 'gaming_frequency',
@@ -513,54 +538,72 @@ export const PRETEST: Page[] = [
 // POST-TEST
 // ============================================================================
 export const POSTTEST: Page[] = [
-  ...EXPERIENCE_PAGES,
+  // q-0.9 order: confidence → learning → views → experience → comments.
+  CONFIDENCE_PAGE,
   {
     id: 'charts_post',
     title: 'Reading charts',
     intro: 'Each chart shows how many people in a society have each life satisfaction score, from 0 to 10.',
     content: [
       { type: 'charts', charts: ['post_1', 'post_2'] },
-      { id: 'lo1_1', type: 'single', prompt: 'Which society has the higher average (mean) life satisfaction?', options: SOCIETIES_12 },
-      { id: 'lo1_2', type: 'single', prompt: 'Which society has the higher floor? (The floor is the lowest life satisfaction score that anyone in the society has.)', options: SOCIETIES_12 },
-      { id: 'lo1_3', type: 'single', prompt: 'Which society has the larger spread (more inequality)?', options: SOCIETIES_12 },
+      { id: 'lo1_1', type: 'single', prompt: 'Which society has the higher average (mean) life satisfaction?', help: 'There’s no need to calculate it: a good estimate from the charts is enough.', options: SOCIETIES_12 },
+      { id: 'lo1_2', type: 'single', prompt: 'Which society has the higher floor? (The floor is the lowest score that anyone in the society has.)', options: SOCIETIES_12 },
+      { id: 'lo1_3', type: 'single', prompt: 'In which society are people’s life satisfaction scores more spread out, from lowest to highest (more inequality)?', options: SOCIETIES_12 },
     ],
   },
   {
+    // LO2. Learning items name each measure by its full name and acronym only: descriptions
+    // ("prioritising the worst-off") would give the answers away.
     id: 'approaches',
-    title: 'Two approaches',
+    title: 'Average and worst-off',
     content: [
       {
-        id: 'lo2_1',
-        type: 'multi',
-        prompt: 'Select all that are true about the Benthamite approach (NALS):',
+        id: 'lo2_nals',
+        type: 'single',
+        prompt: `Which statement best describes **${N.nals}**?`,
         options: opts(
-          'Maximises the total life satisfaction gained across everyone',
-          'Aims to make everyone’s outcome as equal as possible',
-          'Strongly protects whoever has the lowest life satisfaction, even at the cost of gains elsewhere',
-          'Can justify large losses to some people if offset by larger gains to others, with no protection for the worst-off'
+          'It judges a society by how its worst-off person is doing',
+          'It adds up everyone’s life satisfaction, so a 1-point gain counts the same whoever gets it',
+          'It aims to make everyone’s life satisfaction as equal as possible'
         ),
       },
       {
-        id: 'lo2_2',
-        type: 'multi',
-        prompt: 'Select all that are true about the Rawlsian approach (MWB):',
+        id: 'lo2_mwb',
+        type: 'single',
+        prompt: `Which statement best describes **${N.mwb}**?`,
         options: opts(
-          'Treats a 1-point gain as equally valuable, whoever receives it',
-          'Maximises the total life satisfaction gained across everyone',
-          'Ignores larger benefits to the majority once the floor is addressed',
-          'Strongly protects whoever has the lowest life satisfaction, even at the cost of gains elsewhere'
+          'It adds up everyone’s life satisfaction, so a 1-point gain counts the same whoever gets it',
+          'It gives a gain more weight the lower the person starts',
+          'It judges a society by how its worst-off person is doing, so gains for everyone else don’t count'
         ),
       },
       { type: 'charts', charts: ['lo2_A', 'lo2_B', 'lo2_C'] },
       {
         id: 'lo2_3',
         type: 'grid',
-        prompt: 'Which of these 3 societies would each approach rank as the best?',
+        prompt: 'Which of these 3 societies would each measure rate as the best?',
         rows: [
-          { value: 'benthamite', label: 'Under the Benthamite approach (NALS)' },
-          { value: 'rawlsian', label: 'Under the Rawlsian approach (MWB)' },
+          { value: 'benthamite', label: N.nals },
+          { value: 'rawlsian', label: N.mwb },
         ],
         options: SOCIETIES_ABC,
+      },
+      {
+        id: 'lo2_4',
+        type: 'grid',
+        // q-0.93: "Before the policy, nobody scored lower than 3" (was "That person was
+        // already the worst-off", which left room for someone else already at 2).
+        // q-0.95: says the scores are life satisfaction
+        prompt: 'A policy moves most people’s life satisfaction from 7 to 9, but moves one person’s from 3 to 2. Before the policy, nobody had a life satisfaction lower than 3. What would each measure say about this policy?',
+        rows: [
+          { value: 'nals', label: N.nals },
+          { value: 'mwb', label: N.mwb },
+        ],
+        options: [
+          { value: 'better', label: 'Better' },
+          { value: 'worse', label: 'Worse' },
+          { value: 'same', label: 'No change' },
+        ],
       },
     ],
   },
@@ -569,145 +612,122 @@ export const POSTTEST: Page[] = [
     title: 'Utility',
     content: [
       {
-        id: 'lo3_1',
+        id: 'lo3_def',
         type: 'single',
-        prompt: 'Select the correct definition of utility:',
+        prompt: 'In this study, what does **utility** mean?',
         options: opts(
-          'How happy someone says they feel on a given day',
-          'The value of a 1-point gain in life satisfaction, which depends on where the person starts',
-          'The difference between a decision made for yourself and one made for someone else',
-          'The total life satisfaction'
+          // q-0.93: paraphrases the taught definition instead of repeating it. Answer still a.
+          'The value of a gain in life satisfaction, which can be bigger or smaller depending on how high the person’s score already is',
+          'How happy someone says they feel today',
+          'A society’s total life satisfaction'
         ),
       },
       {
         type: 'info',
-        text: 'A government earns points each time it raises one person’s life satisfaction by 1 point. Under each scoring system below, the points it earns depend on where that person starts. You can assume there are always some people at 2.',
+        // q-0.93: two dummy methods (V, W), so the last row can't be answered by elimination.
+        // X, Y and Z keep their meanings, so the key's letters are unchanged.
+        text: 'Five methods for deciding how much it is worth raising one person’s life satisfaction by 1 point:\n- **Method V:** worth more the higher the person starts.\n- **Method W:** only worth anything if it lifts the person above 5.\n- **Method X:** worth more the lower the person starts.\n- **Method Y:** worth the same, wherever the person starts.\n- **Method Z:** only worth anything if the person is the worst-off.\n\nA method may be used more than once, or not at all.',
       },
       {
-        type: 'table',
-        columns: ['Raising one person from…', 'System X', 'System Y', 'System Z'],
-        rows: [
-          ['2 to 3', '100 points', '100 points', '100 points'],
-          ['4 to 5', '100 points', '0 points', '60 points'],
-          ['6 to 7', '100 points', '0 points', '30 points'],
-          ['8 to 9', '100 points', '0 points', '10 points'],
-        ],
-      },
-      {
-        id: 'lo3_2',
+        // New id (q-0.9): the methods are in a different order from q-0.8's lo3_2 "systems".
+        id: 'lo3_methods',
         type: 'grid',
-        prompt: 'Which system is…',
+        prompt: 'Which method does each measure use?',
         rows: [
-          { value: 'benthamite', label: 'Benthamite (NALS)' },
-          { value: 'rawlsian', label: 'Rawlsian (MWB)' },
-          { value: 'between', label: 'Somewhere in between' },
+          { value: 'benthamite', label: N.nals },
+          { value: 'rawlsian', label: N.mwb },
+          // q-0.93: one middle measure only (was both, as 'between').
+          { value: 'nfi', label: N.nfi },
         ],
         options: [
-          { value: 'X', label: 'System X' },
-          { value: 'Y', label: 'System Y' },
-          { value: 'Z', label: 'System Z' },
+          { value: 'V', label: 'Method V' },
+          { value: 'W', label: 'Method W' },
+          { value: 'X', label: 'Method X' },
+          { value: 'Y', label: 'Method Y' },
+          { value: 'Z', label: 'Method Z' },
         ],
       },
       {
+        // Option values kept from q-0.8 (b = gambles, c = "how many people") so answers compare
+        // across versions; c is kept on purpose (4 of 5 pilots chose it).
         id: 'lo3_3',
         type: 'single',
-        prompt: { game: 'In the game, where do the utility values come from?', wiki: 'In the wiki, where do the utility values come from?' },
-        options: opts(
-          'National GDP and economic growth figures',
-          'The choices people make between hypothetical gambles',
-          'How many people are at each life satisfaction level',
-          'How happy people say they feel today'
-        ),
+        prompt: { game: 'In the game, how were the utility values worked out?', wiki: 'In the guide, how were the utility values worked out?' },
+        options: [
+          { value: 'a', label: 'From national economic figures, such as GDP' },
+          { value: 'b', label: 'From the choices people made between hypothetical gambles' },
+          { value: 'c', label: 'From how many people are at each life satisfaction level' },
+        ],
+      },
+      {
+        id: 'lo3_4',
+        type: 'single',
+        // q-0.93: a comparison within one person's own life (was "how much is each extra
+        // point worth", which could be read as utility or as its slope). The numbers are
+        // deliberately not the 2→3 / 8→9 pair both arms use as their example.
+        // q-0.95: the two rises in bold and named in the options, so "the rise" isn't missed. Letters unchanged (a = less).
+        prompt: 'For most people, how does **a rise from 7 to 8** in their own life satisfaction compare with **a rise from 3 to 4**?',
+        options: opts('The rise from 7 to 8 is worth less to them', 'The rise from 7 to 8 is worth the same to them', 'The rise from 7 to 8 is worth more to them'),
       },
     ],
   },
   {
     id: 'personal_social',
-    title: 'Personal and social utility',
+    title: 'Personal and social',
     content: [
       {
-        id: 'lo4_1a',
-        type: 'single',
-        prompt:
-          'Imagine you don’t know which of the 10 people in a society you’d be, and you’re asked in which society you’d rather exist. What is this way of reasoning called?',
-        options: opts('The veil of ignorance', 'Diminishing marginal utility', 'Benthamite ethics', 'Risk aversion'),
+        id: 'lo4_src',
+        type: 'grid',
+        prompt: 'Where do the values for each measure come from?',
+        rows: [
+          { value: 'personal', label: N.nps },
+          { value: 'social', label: N.nfi },
+        ],
+        options: [
+          { value: 'own', label: 'Choices people make about risks in their own life' },
+          { value: 'others', label: 'Choices people make for a society, not knowing where they’d fall within it' },
+          { value: 'count', label: 'How many people are at each life satisfaction level' },
+        ],
       },
       {
-        id: 'lo4_1b_personal',
+        id: 'lo4_caution',
         type: 'single',
-        prompt: 'If a government chose policies based on **personal utility** (NPS), the value of each person’s gain would come from…',
-        options: UTILITY_SOURCES,
-      },
-      {
-        id: 'lo4_1b_social',
-        type: 'single',
-        prompt: 'If a government chose policies based on **social utility** (NFI), the value of each person’s gain would come from…',
-        options: UTILITY_SOURCES,
-      },
-      {
-        id: 'lo4_2',
-        type: 'single',
-        prompt: 'Complete the sentence: People’s choices about their own life tend to be ___ than the choices they make on behalf of others.',
-        options: opts('Safer/more risk-averse', 'About the same', 'Riskier/more risk-tolerant'),
-      },
-      {
-        id: 'lo4_3',
-        type: 'single',
-        prompt: 'Which statement best describes the dilemma for government?',
+        prompt: 'When deciding for others, most people are…',
+        // q-0.93: asks about willingness to take a risk, so the right answer isn't the
+        // taught sentence word for word ("more cautious"). Answer still c.
         options: opts(
-          'Social utility gives more weight to the worst-off than personal utility does, so the two can recommend different policies',
-          'Personal and social utility always recommend the same policy, so the choice doesn’t matter',
-          'Personal utility gives more weight to the worst-off than social utility does',
-          'The dilemma is only about what a policy costs, not who gains from it'
+          'More willing to take a risk than when choosing for themselves',
+          'About as willing to take a risk as when choosing for themselves',
+          'Less willing to take a risk than when choosing for themselves'
         ),
       },
       {
-        type: 'info',
-        text:
-          'Two policies each raise people by 1 point. The table shows how much each person’s 1-point gain is worth under personal and social utility. A policy’s total value is the value of each person’s gain, added up across everyone it raises.',
+        id: 'lo4_tradeoff',
+        type: 'single',
+        // q-0.93: a situation, with the measures described by where their values come from
+        // (the names "Light" / "Intermediate" gave the answer away). Answer still b.
+        prompt: 'A policy gives a big rise to many people in the middle, but drops one person who was already low even lower. Which measure is more likely to rate it as an improvement?',
+        options: opts(
+          'The measure built from choices people make for others',
+          'The measure built from the risks people take in their own lives',
+          'Both are equally likely'
+        ),
       },
       {
-        type: 'table',
-        columns: ['', 'Policy A', 'Policy B'],
-        rows: [
-          ['Who it raises', '5 people, each from 6 to 7', '1 person, from 2 to 3'],
-          ['Personal utility (NPS): value of each person’s gain', '60', '100'],
-          ['Social utility (NFI): value of each person’s gain', '10', '100'],
-        ],
-      },
-      {
-        id: 'lo4_4',
-        type: 'grid',
-        prompt: 'Which policy has the higher total value under each approach?',
-        rows: [
-          { value: 'personal', label: 'Personal utility (NPS)' },
-          { value: 'social', label: 'Social utility (NFI)' },
-        ],
-        options: [
-          { value: 'A', label: 'Policy A' },
-          { value: 'B', label: 'Policy B' },
-        ],
-      },
-      { id: 'lo4_4c', type: 'text', multiline: true, required: false, prompt: 'Why do they diverge?' },
-      {
-        id: 'lo4_5',
-        type: 'grid',
-        prompt: 'Match each argument to the approach it supports:',
-        rows: [
-          { value: 'a', label: 'It respects the choices people make for their own lives' },
-          { value: 'b', label: 'It reflects what people endorse when they’re responsible for others' },
-          { value: 'c', label: 'It always maximises total life satisfaction, whoever gains' },
-        ],
-        options: [
-          { value: 'personal', label: 'Personal utility (NPS)' },
-          { value: 'social', label: 'Social utility (NFI)' },
-          { value: 'neither', label: 'Neither' },
-        ],
+        id: 'lo4_why',
+        type: 'single',
+        prompt: `Why can ${N.nps} and ${N.nfi} prefer different policies?`,
+        options: opts(
+          // q-0.93: the right answer paraphrases the taught sentence; harder wrong answers. Answer still c.
+          `Because ${N.nfi} only counts people below the average`,
+          'Because the two measures start from different life satisfaction data',
+          `Because people accept less risk of a fall when choosing for others, so the values behind ${N.nfi} count very low scores for more`
+        ),
       },
     ],
   },
-  CONFIDENCE_PAGE,
   {
+    // Views (not scored). Descriptions ARE used here, unlike the learning items.
     id: 'your_views',
     title: 'Your views',
     intro: 'There are no right or wrong answers here – we are interested in what you think.',
@@ -715,19 +735,65 @@ export const POSTTEST: Page[] = [
       {
         id: 'om1',
         type: 'single',
-        prompt: 'How should government decide?',
-        options: opts(
-          'By the risk and reward people would choose for themselves',
-          'By the risk and reward people would choose for others',
-          'Something in between',
-          'Another way (e.g. Benthamite, Rawlsian, or other)'
-        ),
+        // q-0.94: "If you had to choose one of these" (supervisor, 15 Dec)
+        prompt: 'If you had to choose one of these, which measure do you think government should use to judge policies?',
+        options: [
+          // q-0.93: in scale order, with Maximise and Full Safety Net as their own options
+          // (new values 'max' and 'full'; 'd' now means only "another point"). a, b, c, e unchanged.
+          { value: 'max', label: `${N.nals}: every point counts the same, whoever gets it` },
+          { value: 'a', label: `${N.nps}: some extra weight on the worse-off, based on the risks people would take in their own lives` },
+          { value: 'c', label: `Something in between ${N.nps} and ${N.nfi}` },
+          { value: 'b', label: `${N.nfi}: more weight on the worse-off, based on the choices people make when deciding for others` },
+          { value: 'full', label: `${N.mwb}: only the worst-off person counts` },
+          { value: 'd', label: 'Another point on the scale' },
+          { value: 'e', label: 'Not sure' },
+        ],
       },
-      { id: 'om1_explain', type: 'text', multiline: true, required: false, prompt: 'Please explain your answer.' },
+      {
+        id: 'om1_explain',
+        type: 'text',
+        multiline: true,
+        prompt: 'Why did you choose this?',
+        // q-0.94: no example reasons, so the help doesn't suggest what a good reason is
+        help: 'Please say what matters most to you, in your own words.',
+      },
+      {
+        id: 'om_agree',
+        type: 'grid',
+        layout: 'matrix',
+        prompt: 'How much do you agree with each statement?',
+        options: AGREE7,
+        rows: [
+          { value: 'bottom', label: 'Government should give much more weight to lifting people out of low life satisfaction than to raising people who are already doing well.' },
+          { value: 'fair', label: 'Judging policies by how much people value changes in life satisfaction is a fair way for a government to decide.' },
+          { value: 'total', label: 'Government should aim for the highest total life satisfaction, regardless of how it is distributed.' },
+        ],
+      },
+      {
+        // q-0.94: was one open question ("What, if anything, concerns you…"). Now Yes/No,
+        // then a free-text follow-up, so having a concern is as easy to say as not.
+        id: 'om_concern_any',
+        type: 'single',
+        prompt: 'Does anything concern you about a government making choices in this way?',
+        options: [
+          { value: 'yes', label: 'Yes' },
+          { value: 'no', label: 'No' },
+          { value: 'not_sure', label: 'Not sure' },
+        ],
+      },
+      {
+        id: 'om_concern_text',
+        type: 'text',
+        multiline: true,
+        required: false,
+        unnumbered: true,
+        showIf: { id: 'om_concern_any', value: 'yes' },
+        prompt: 'Describe what concerns you.',
+      },
       {
         id: 'om2',
         type: 'single',
-        prompt: 'Are there policy domains where decisions shouldn’t weigh or trade off life satisfaction at all?',
+        prompt: 'Are there any policy areas where decisions shouldn’t be based on how they change people’s life satisfaction?',
         options: [
           { value: 'yes', label: 'Yes' },
           { value: 'no', label: 'No' },
@@ -739,11 +805,17 @@ export const POSTTEST: Page[] = [
         type: 'text',
         multiline: true,
         required: false,
-        prompt: 'If so, which, and why?',
+        // q-0.94: only after "Yes", so the examples don't suggest an answer to om2
+        unnumbered: true,
+        showIf: { id: 'om2', value: 'yes' },
+        prompt: 'Which, and why?',
         help: 'Examples: NHS funding, education, civil rights, national defence spending, welfare and public health spending, environmental policy.',
       },
     ],
   },
+  // Experience last; its game-only page (miniPXI) comes at the very end, so shared
+  // questions keep the same numbers in both arms.
+  ...EXPERIENCE_PAGES,
   {
     id: 'comments',
     title: 'Your comments',
