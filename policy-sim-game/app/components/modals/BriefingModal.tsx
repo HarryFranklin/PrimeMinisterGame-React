@@ -12,7 +12,7 @@ import { useTypewriter } from '../../hooks/useTypewriter';
 import { track } from '../../client/telemetry';
 import { useTypewriterTelemetry, useDwellTimer } from '../../client/hooks';
 import { WIN_THRESHOLD } from '../../utils/polls';
-import { SHOW_POINTS } from '../../utils/points';
+import { MIN_TIMES, readMs, useMinDwell, waitLabel } from '@study';
 
 interface BriefingModalProps {
   currentCycle: ElectionCycle;
@@ -92,10 +92,12 @@ export default function BriefingModal({ currentCycle, onAcknowledge }: BriefingM
   // On a retry the memo is about the first attempt instead of the full briefing
   const briefingText = isRetryingTerm && previousAttempt
     ? retryMemo(currentCycle, previousAttempt, rule.targetMetricAbbreviation)
-      : `Dear PM,\n\n${rule.briefingText}`;
+    : `Dear PM,\n\n${rule.briefingText}`;
   const tw = useTypewriterTelemetry(briefingText);
   const dwell = useDwellTimer();
   const { displayedText, isTyping, isComplete, skip } = useTypewriter(briefingText, TYPE_SPEED, open);
+  // Minimum reading time from when the memo opens (not for a retry's memo, which can be skipped)
+  const wait = useMinDwell(isRetryingTerm ? 0 : readMs(briefingText.split(/\s+/).length, MIN_TIMES.memoMinMs, 30000), open);
   // Long briefings scroll inside the memo; keep the line being typed in view.
   const textRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => { const el = textRef.current; if (el && isTyping) el.scrollTop = el.scrollHeight; }, [displayedText, isTyping]);
@@ -166,7 +168,7 @@ export default function BriefingModal({ currentCycle, onAcknowledge }: BriefingM
       track('briefing_text_skipped', { cycle: cycleKey, elapsed_ms: info.elapsed_ms, pct_seen: info.pct_seen });
       return;
     }
-    if (!canProceed) return;
+    if (!canProceed || wait > 0) return;
     handleProceed(false);
   };
 
@@ -244,7 +246,7 @@ export default function BriefingModal({ currentCycle, onAcknowledge }: BriefingM
                     Skip briefing
                   </button>
                 ) : <span />}
-                <span className="paper-cap text-stone-500">{!open || isTyping ? 'Click to show it all ⏭' : 'Click to begin the term ▸'}</span>
+                <span className="paper-cap text-stone-500">{!open || isTyping ? 'Click to show it all ⏭' : waitLabel('Click to begin the term ▸', wait)}</span>
               </div>
             </motion.div>
       </div>

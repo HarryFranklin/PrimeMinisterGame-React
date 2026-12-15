@@ -9,6 +9,7 @@ import {
 } from '../../utils/ElicitationEngine';
 import { REVEAL_TEXT, answerLines, answerShort } from './elicitationText';
 import { CabinetScreen, INK, PlaceLine, SlideNav, SlideTitle } from '../desk/CabinetStage';
+import { MIN_TIMES, useMinDwell, waitLabel } from '@study';
 
 /** Where the public would accept the gamble at LS 4, from their utility
  * curves (the ones that score Levels 3 and 4). */
@@ -111,6 +112,8 @@ export default function RevealScreen({ block, social, personal, socialEqual, per
   const openedAt = useRef(Date.now());
   const total = socialOnly ? 3 : 2;
   const [slide, setSlide] = useState(1);
+  // Minimum time on each slide
+  const wait = useMinDwell(MIN_TIMES.revealSlideMs, slide);
 
   const term3 = FRAMEWORK_RULES[ElectionCycle.SocietalUtility].targetMetricName;
   const term4 = FRAMEWORK_RULES[ElectionCycle.PersonalUtility].targetMetricName;
@@ -248,7 +251,8 @@ export default function RevealScreen({ block, social, personal, socialEqual, per
       <SlideNav
         onBack={slide > 1 ? () => setSlide(slide - 1) : undefined}
         onNext={() => (slide < total ? setSlide(slide + 1) : handleContinue())}
-        nextLabel={slide < total ? 'Next' : socialOnly ? t.social.button : t.personal.button}
+        nextDisabled={wait > 0}
+        nextLabel={waitLabel(slide < total ? 'Next' : socialOnly ? t.social.button : t.personal.button, wait)}
       />
     </div>
   );

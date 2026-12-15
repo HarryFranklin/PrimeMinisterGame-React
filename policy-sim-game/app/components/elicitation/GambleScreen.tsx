@@ -6,6 +6,7 @@ import {
 } from '../../utils/ElicitationEngine';
 import { BLOCK_TEXT, GAMBLE_UI } from './elicitationText';
 import { CabinetScreen, INK, PlaceLine, PostIt, SlideTitle } from '../desk/CabinetStage';
+import { MIN_TIMES, isStudyTestMode } from '@study';
 
 const SUCCESS = IMPACT_COLORS['Will improve'];
 const FAILURE = IMPACT_COLORS['Will worsen'];
@@ -190,7 +191,8 @@ export default function GambleScreen({ block, record, onChoice, onBack }: Gamble
   const x = record.point;
   const riskIndex = nextRiskIndex(record);
   const shownAt = useRef(Date.now());
-  // Brief lock after new odds appear, so a double-click can't answer twice.
+  // Lock after new odds appear: stops a double-click answering twice, and gives each
+  // step a minimum time (MIN_TIMES.gambleStepMs; half a second in test mode).
   const [locked, setLocked] = useState(true);
 
   // Going back within this gamble slides the odds in from the left.
@@ -204,7 +206,7 @@ export default function GambleScreen({ block, record, onChoice, onBack }: Gamble
   useEffect(() => {
     shownAt.current = Date.now();
     setLocked(true);
-    const id = setTimeout(() => setLocked(false), 500);
+    const id = setTimeout(() => setLocked(false), isStudyTestMode() ? 500 : MIN_TIMES.gambleStepMs);
     return () => clearTimeout(id);
   }, [riskIndex, record.point]);
 

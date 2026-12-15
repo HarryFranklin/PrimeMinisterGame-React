@@ -39,6 +39,22 @@ export function markCompleted(slug: string): Record<string, number> {
   return map;
 }
 
+// --- Reading time per page --------------------------------------------------
+// Visible time on each page, added up over every visit (and kept across
+// reloads), for the minimum reading time before "Mark as Complete".
+const STORAGE_KEY_READ_MS = 'wiki_page_read_ms';
+
+export function getReadMs(slug: string): number {
+  return readMap(STORAGE_KEY_READ_MS)[slug] ?? 0;
+}
+
+export function addReadMs(slug: string, ms: number): number {
+  const map = readMap(STORAGE_KEY_READ_MS);
+  map[slug] = (map[slug] ?? 0) + ms;
+  writeMap(STORAGE_KEY_READ_MS, map);
+  return map[slug];
+}
+
 // --- Completion modal decision state -------------------------------------
 // Persisted so a page refresh can't be used to dodge the 5-minute extension
 // timer or re-trigger an already-made decision.

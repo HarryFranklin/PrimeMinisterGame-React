@@ -89,7 +89,12 @@ let storageFailed = false;
 function load(): StudyState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return { ...EMPTY, ...JSON.parse(raw) };
+    if (raw) {
+      const saved = { ...EMPTY, ...JSON.parse(raw) } as StudyState;
+      // The mode always follows the ID, never what was saved (it could be edited)
+      if (saved.session) saved.session = { ...saved.session, mode: modeFromPid(saved.session.pid) };
+      return saved;
+    }
   } catch {
     /* corrupt or unavailable – start fresh */
   }
@@ -243,7 +248,35 @@ async function reconcileWithServer(): Promise<void> {
   if (dirty.length || metaDirty) syncStudy();
 }
 
-function begin(session: StudySession) {
+/**
+ * A participant's mode comes from their ID, never from the URL or saved data,
+ * so a live participant can't turn on test mode (dev tools, skipping) by
+ * editing the address bar. The worker makes TEST_… and PILOT_… IDs; everything
+ * else is a Prolific ID.
+ */
+export function modeFromPid(pid: string): StudyMode {
+  return pid.startsWith('TEST_') ? 'test' : pid.startsWith('PILOT_') ? 'pilot' : 'live';
+}
+
+/**
+ * Back to Prolific (live participants only). Saves first, then goes through the
+ * worker's /complete, which checks the study is really finished before giving
+ * Prolific's code; the codes are never in the apps. `declined`: consent declined.
+ */
+export async function goToProlific(kind: 'complete' | 'declined' = 'complete'): Promise<void> {
+  const s = state.session;
+  if (!s || s.mode !== 'live') return;
+  try {
+    await syncStudy();
+  } catch {
+    /* go anyway: /complete says if the server is missing anything */
+  }
+  const q = new URLSearchParams({ pid: s.pid, t: s.t, ...(kind === 'declined' ? { kind } : {}) });
+  window.location.href = `${WORKER_URL}/complete?${q}`;
+}
+
+function begin(raw: StudySession) {
+  const session = { ...raw, mode: modeFromPid(raw.pid) };
   // A different participant on this device: start from a clean slate.
   if (!state.session || state.session.pid !== session.pid) set({ ...EMPTY, session });
   else set({ ...state, session });
@@ -255,7 +288,9 @@ function begin(session: StudySession) {
  *   ?pid=…&t=…&mode=…   – from the worker's /start redirect (normal route)
  *   ?PROLIFIC_PID=…      – someone used the app's own URL from Prolific
  *   ?mode=pilot|test     – opened directly for piloting/testing (&new=1 forces a fresh participant;
- *                          &skip=1 with mode=test jumps straight to the game/reading)
+ *                          &skip=1 with mode=test jumps straight to the game/reading;
+ *                          &STUDY_ID=… labels the new participant, e.g. P06 or CC-Test: the
+ *                          export's `label` column)
  *   nothing              – resume the participant stored on this device, if any
  */
 let initPromise: Promise<InitResult> | null = null;
@@ -296,7 +331,8 @@ async function runInit(condition: Condition, version: string): Promise<InitResul
     } else if (mode === 'pilot' || mode === 'test') {
       const reuse = state.session && state.session.mode === mode && state.session.condition === condition && q.get('new') !== '1';
       if (!reuse) {
-        const r = await callStart({ mode, condition });
+        const label = q.get('STUDY_ID');
+        const r = await callStart({ mode, condition, ...(label ? { STUDY_ID: label } : {}) });
         begin({ pid: r.pid, t: r.token, mode: r.mode, condition: r.condition });
       }
     }

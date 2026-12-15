@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { MIN_TIMES, useMinDwell } from '@study';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ElectionCycle, TurnHistory } from '../../../utils/types';
@@ -266,6 +267,10 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
     }
   }, [isComplete]);
 
+  // Skipping the question's typing: the answers then wait a moment (MIN_TIMES.pressAnswerMs)
+  const [skippedPhase, setSkippedPhase] = useState<string | null>(null);
+  const answerWait = useMinDwell(isComplete && skippedPhase === phase ? MIN_TIMES.pressAnswerMs : 0, `${phase}-${isComplete}`);
+
   const pmSpeech = useTypewriter(said?.text ?? '', 18, said !== null);
 
   // Once the PM has finished speaking: mark the answer, move approval, then
@@ -451,8 +456,8 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
           <div key={i} style={{ rotate: `${[-1.2, 0.6, -0.5][i]}deg` }}>
             <button
               type="button"
-              onClick={() => onSelect(i)}
-              disabled={picked}
+              onClick={() => { if (answerWait === 0) onSelect(i); }}
+              disabled={picked || answerWait > 0}
               className="w-full text-left bg-[#fbfaf6] text-stone-900 rounded-[10px] px-[18px] py-4 flex flex-col gap-2 transition-[translate,opacity] duration-200 enabled:hover:-translate-y-1.5 enabled:cursor-pointer disabled:cursor-default"
               style={{ boxShadow: `0 0 0 4px ${ring}, 0 16px 32px rgba(0,0,0,.55)`, opacity: fade }}
             >
@@ -550,7 +555,7 @@ function PressConferenceLive({ currentCycle, approvalRating, pollError, history,
             transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
             className={`absolute bg-[#fffdf7] text-stone-900 rounded-[18px] px-[22px] pt-[18px] pb-5 shadow-[0_18px_40px_rgba(0,0,0,.55)] ${isTyping ? 'cursor-pointer' : ''}`}
             style={{ left: bubbleX, width: bubbleW, ...(backstage ? { top: bubbleY } : { bottom: bubbleBottom }) }}
-            onClick={() => { if (isTyping) { skip(); tw.onSkip(); questionReadyAt.current = Date.now(); } }}
+            onClick={() => { if (isTyping) { skip(); tw.onSkip(); setSkippedPhase(phase); questionReadyAt.current = Date.now(); } }}
           >
             <div className="flex flex-col border-b border-stone-200 pb-2.5 mb-2.5">
               <span className="text-[13px] font-black tracking-[.1em] uppercase" style={{ color: tone.color }}>{speaker.name}</span>

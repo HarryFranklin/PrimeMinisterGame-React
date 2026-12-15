@@ -18,8 +18,8 @@ import { getLifeSituationLabel } from '../../../utils/lifeSituationLabels';
 import { MEASURES } from '@study';
 import { MEASURE_OF } from '../../../utils/measureIds';
 import type { PressSummary } from './StagePressConference';
-import { formatPoints, pointsBreakdown, termPoints, SHOW_POINTS } from '../../../utils/points';
 import { inequalityWord, lsSpread, SPREAD_EPS } from '../../../utils/inequality';
+import { MIN_TIMES, useMinDwell, waitLabel } from '@study';
 
 /** Each page of the paper is one of the old election stages, for telemetry. */
 // Four pages (redesign): front → inside spread (what the term did | how it was judged) → back.
@@ -82,12 +82,7 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
   const cycleName = ElectionCycle[currentCycle];
   const rule = FRAMEWORK_RULES[currentCycle];
   // The term's target, worked out as the desk shows it
-  const { cycleTargetScore, completedRuns, currentTermPoints, previousAttempt } = useGame();
-  // Points: older saves have runs without points, worked out from approval alone
-  const runPoints = (run: { approvalRating: number; points?: { total: number } }) => run.points?.total ?? termPoints(run.approvalRating, 0).total;
-  // After a retry, the better attempt counts
-  const bestThisTerm = Math.max(currentTermPoints.total, previousAttempt ? runPoints(previousAttempt) : 0);
-  const scoreSoFar = completedRuns.filter((r) => r.cycle !== currentCycle).reduce((s, r) => s + runPoints(r), 0) + bestThisTerm;
+  const { cycleTargetScore, completedRuns } = useGame();
   // The calibrated target the polls and election use (not rule.winThresholdScalar)
   const targetScore = cycleTargetScore;
   const profile = getPMProfile(currentCycle);
@@ -125,7 +120,11 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
     };
   }, [st, cycleName]);
 
-  const ready = readySt === st;
+  // Page 3 (the analysis, the paper's teaching page) has a minimum time before turning on
+  const wait = useMinDwell(st === 2 ? MIN_TIMES.paperAnalysisMs : 0, st);
+  const ready = readySt === st && wait === 0;
+  // Furthest page reached: no jumping ahead past a page not yet seen
+  const [reached, setReached] = useState(0);
   const timing = () => {
     const now = Date.now();
     return { msOnStage: now - stageShownAt.current, msAfterUnlock: stageReadyAt.current ? now - stageReadyAt.current : null };
@@ -134,6 +133,8 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
     if (n < 0) { onBack(); return; }
     if (n > LAST || n === st) return;
     if (n > st && !ready) return;
+    if (n > Math.max(reached, st) + 1) return;
+    setReached((r) => Math.max(r, n));
     const t = timing();
     onNavigate(PAGE_STAGES[st], PAGE_STAGES[n], n > st ? 'continue' : 'back', t.msOnStage, t.msAfterUnlock);
     setTurn({ dir: n > st ? 1 : -1, from: st });
@@ -278,16 +279,14 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
         cycle: p.cycle, status: runWon ? 'won' : 'lost', population: run?.finalPopulation,
         // "line one · line two": the back page shows them on two lines (the measure is named above)
         result: run ? `${runWon ? 'Won' : 'Lost'} · Score ${run.finalScore.toFixed(2)} vs target ${run.targetScore.toFixed(2)}` : 'Played',
-        points: run ? runPoints(run) : undefined,
       };
     }
     if (i === levelIndex) {
-      // One optional retry per term, won or lost; the better score counts
+      // One optional retry per term, won or lost; the better attempt counts
       return {
         cycle: p.cycle, status: won ? 'won' : 'lost', population: finalPopulation,
         onReplay: canRetry ? () => exit('restart') : undefined,
         replayLabel: won ? 'Replay ↺' : 'Try again ↺',
-        points: currentTermPoints.total,
         result: `${won ? 'Re-elected' : 'Voted out'} on ${approvalRating.toFixed(1)}% · Score ${endMetric.toFixed(2)} vs target ${targetScore.toFixed(2)}`,
       };
     }
@@ -536,7 +535,7 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
                     <span className="paper-cap opacity-75">Advertisement · paid for by the {adName.split(' ').slice(-1)[0]} campaign</span>
                     <span className="font-display font-black text-[24px] leading-none uppercase">{adFor.slogan}</span>
                     <span className="text-[13.5px] leading-snug opacity-90">“{adQuote}”</span>
-                    <span className="text-[12.5px] leading-snug opacity-80">{adName}, standing next term.</span>
+                    <span className="text-[12.5px] leading-snug opacity-80">{adName}, standing next term · judged on {JUDGED[adFor.cycle].approach}.</span>
                   </div>
                 </div>
               )}
@@ -551,12 +550,7 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
               <RunnersAndRiders
                 entries={runners}
                 resultsSoFar={levelIndex + 1}
-                score={scoreSoFar}
-                note={SHOW_POINTS ? (
-                  `This term: ${pointsBreakdown(currentTermPoints)}.` +
-                  (previousAttempt ? ` Your first attempt scored ${formatPoints(runPoints(previousAttempt))}; the better one counts.`
-                    : canRetry ? ` You can play this term once more: the better score counts.` : '')
-                ) : canRetry ? 'You can play this term once more if you like.' : undefined}
+                note={canRetry ? 'You can play this term once more if you like.' : undefined}
                 footer={isFinalCycle ? (
                   <button
                     type="button"
@@ -579,7 +573,7 @@ export default function StageMorningPaper(props: StageMorningPaperProps) {
           <span className="text-[13px] font-extrabold text-[#f5e9d6] bg-black/50 rounded-lg px-3.5 py-2">Page {st + 1} of {LAST + 1}</span>
           {st < LAST && (
             <button type="button" onClick={() => go(st + 1)} disabled={!ready} className="text-[13px] font-black text-stone-900 bg-[#d6b25e] rounded-lg px-4 py-2 cursor-pointer disabled:opacity-30 disabled:cursor-default">
-              {['Open the paper', 'Next page', 'Close the paper'][st]} ›
+              {waitLabel(['Open the paper', 'Next page', 'Close the paper'][st], wait)} ›
             </button>
           )}
         </div>

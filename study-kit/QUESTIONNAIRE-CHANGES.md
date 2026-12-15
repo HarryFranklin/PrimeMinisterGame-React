@@ -4,6 +4,19 @@ Every change to the pre-/post-test, by version. The version each participant
 saw is saved with their answers (`questionnaire_version` in the export), so
 answers can always be matched to the wording below.
 
+## q-0.94 (15 Dec 2026, main study draft) – supervisor's feedback (15 Dec)
+
+| Item | Change |
+|---|---|
+| `charts_pre` (pre, page 6) | Intro repeats the reminder: "As before, there is no penalty for a wrong answer or for choosing “I don’t know”." |
+| `bi2_self`, `bi2_others` (pre Q17–18) | "at 6/10" → "have a life satisfaction of 6/10" (and the same for 8/10 and 2/10). Values X/Y unchanged. |
+| `om1` (post Q17) | Prompt starts "If you had to choose one of these, …". Options unchanged. |
+| `om1_explain` (post Q18) | Help no longer suggests reasons ("whose choices should count…"): now "Please say what matters most to you, in your own words." |
+| `om_concern` (post Q20) | **Replaced** by `om_concern_any` (Yes / No / Not sure: "Does anything concern you about a government making choices in this way?") and, after Yes only, `om_concern_text` ("Describe what concerns you.", optional). `om_concern` is no longer asked. |
+| `om2_explain` (post, after Q21) | Shown only after Yes to `om2` (its policy examples no longer sit under the question), unnumbered, prompt "Which, and why?". |
+
+Follow-up questions use the new `showIf` (only shown after a given answer; unnumbered so numbers don't jump; a hidden follow-up's answer is dropped on save). Because `om_concern_text` and `om2_explain` are now unnumbered, the experience questions after Q21 are numbered two lower than in q-0.93.
+
 ## q-0.93 (8 Dec 2026, main study draft) – after the supervisor's play-through (8 Dec)
 
 **Names.** The percentages are out of the names; they stay on the scale only. Names now live in one place (`NAMES` in `src/content/measures.ts`), and questions.ts reads them from there.

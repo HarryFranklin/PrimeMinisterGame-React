@@ -4,6 +4,7 @@ import { useGame } from '../../context/GameStateContext';
 import { track } from '../../client/telemetry';
 import UtilityCurveChart, { CurveStep, utilityAt } from '../UtilityCurveChart';
 import { DeskStage, CabinetScreen, INK, PlaceLine, PostIt, SlideNav, SlideTitle } from '../desk/CabinetStage';
+import { MIN_TIMES, useMinDwell, waitLabel } from '@study';
 
 // ---------------------------------------------------------------------------
 // Everything below mirrors the control group's wiki (UtilityCurveDiagram +
@@ -166,6 +167,8 @@ export default function UtilityInterventionOverlay() {
   const { completeUtilityIntro } = useGame();
 
   const [slide, setSlide] = useState(1);
+  // Minimum time on each slide
+  const wait = useMinDwell(MIN_TIMES.slideMs, slide);
   const [picked, setPicked] = useState<number | null>(null);
   /** Citizens looked at so far (by LS). Two are needed to continue. */
   const [visited, setVisited] = useState<number[]>([]);
@@ -298,8 +301,8 @@ export default function UtilityInterventionOverlay() {
             <SlideNav
               onBack={slide > 1 ? () => goTo(slide - 1) : undefined}
               onNext={() => (slide < 3 ? goTo(slide + 1) : handleComplete())}
-              nextDisabled={slide === 1 && !hasInteracted}
-              nextLabel={slide === 1 && !hasInteracted ? TEXT.needTwo : slide < 3 ? TEXT.next : TEXT.go}
+              nextDisabled={(slide === 1 && !hasInteracted) || wait > 0}
+              nextLabel={slide === 1 && !hasInteracted ? TEXT.needTwo : waitLabel(slide < 3 ? TEXT.next : TEXT.go, wait)}
             />
           </div>
           <div className="pt-10" style={{ width: 280 }}>

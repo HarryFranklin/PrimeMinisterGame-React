@@ -5,7 +5,6 @@ import { PM_PROFILES } from '../../utils/pmProfiles';
 import { PM_TONES } from '../desk/deskTheme';
 import PMFigure from '../modals/ElectionModal/PMFigure';
 import MiniHistogram from './MiniHistogram';
-import { formatPoints, SHOW_POINTS } from '../../utils/points';
 
 /**
  * The back cover of The Daily Ledger: "Runners and riders", the level select.
@@ -27,8 +26,6 @@ export interface RunnerEntry {
   onReplay?: () => void;
   /** Label for that button, e.g. "Try again ↺". */
   replayLabel?: string;
-  /** Term points (the better attempt after a retry). */
-  points?: number;
 }
 
 /** What each measure means, in a sentence or two, and the name of the approach it belongs to
@@ -44,11 +41,9 @@ const lsCounts = (pop: Respondent[]) => Array.from({ length: 11 }, (_, i) => pop
 
 const abs = (s: React.CSSProperties): React.CSSProperties => ({ position: 'absolute', ...s });
 
-export default function RunnersAndRiders({ entries, resultsSoFar, footer, score, note }: {
+export default function RunnersAndRiders({ entries, resultsSoFar, footer, note }: {
   entries: RunnerEntry[]; resultsSoFar: number; footer?: React.ReactNode;
-  /** Total points so far (shown in the masthead). */
-  score?: number;
-  /** Replaces the standfirst under the headline, e.g. this term's points breakdown. */
+  /** Replaces the standfirst under the headline, e.g. the retry offer. */
   note?: React.ReactNode;
 }) {
   return (
@@ -57,7 +52,7 @@ export default function RunnersAndRiders({ entries, resultsSoFar, footer, score,
       <div className="shrink-0 flex justify-between items-end gap-3 border-b-4 border-double border-stone-900 pb-1.5 whitespace-nowrap">
         <span className="paper-cap">Back page</span>
         <span className="font-display font-black italic text-[30px] leading-none tracking-tight">The Daily Ledger</span>
-        <span className="paper-cap">Terms complete: {resultsSoFar}/4{SHOW_POINTS && score !== undefined ? ` · Score ${formatPoints(score)}` : ''}</span>
+        <span className="paper-cap">Terms complete: {resultsSoFar}/4</span>
       </div>
       <div className="shrink-0 flex flex-col gap-0.5">
         <span className="font-display font-black text-[40px] leading-none">Runners and riders</span>
@@ -97,7 +92,8 @@ function RunnerCard({ entry, index }: { entry: RunnerEntry; index: number }) {
           <div className="absolute left-2.5 right-2.5 bottom-2 bg-white px-2 py-0.5 text-center font-black text-[12px] tracking-[.04em] uppercase" style={{ color: tone.dark }}>{profile.slogan}</div>
         </div>
         <span className="font-display font-black text-[21px] leading-none">{name}</span>
-        <span className="text-[11.5px] font-bold" style={{ color: tone.dark }}>Judged on: {judged.on}</span>
+        {/* The measure's name first (15 Dec): it is introduced with the PM, before their memo */}
+        <span className="text-[11.5px] font-bold leading-snug" style={{ color: tone.dark }}>Judged on: {judged.approach} ({judged.on})</span>
 
         {played ? (
           <>
@@ -111,7 +107,7 @@ function RunnerCard({ entry, index }: { entry: RunnerEntry; index: number }) {
               </div>
             )}
             <div className="mt-auto border-2 border-stone-900 px-2.5 py-1.5 flex flex-col min-w-0">
-              <span className="paper-cap">Your term{SHOW_POINTS && entry.points !== undefined ? ` · ${formatPoints(entry.points)} points` : ''}</span>
+              <span className="paper-cap">Your term</span>
               {/* Always two lines ("Won" / "Score … vs target …"), so every box is the same size */}
               {(entry.result ?? '').split(' · ').slice(0, 2).map((line, i) => (
                 <span key={i} className="text-[12px] font-bold leading-snug whitespace-nowrap overflow-hidden text-ellipsis">{line || '\u00a0'}</span>
@@ -140,7 +136,7 @@ function RunnerCard({ entry, index }: { entry: RunnerEntry; index: number }) {
       {/* Stamp on a played term: white ink on a dark wash, so it reads on every PM's colour */}
       {played && (
         <div
-                    className="absolute left-1/2 top-[50px] -translate-x-1/2 -translate-y-1/2 -rotate-[12deg] border-4 border-white text-white bg-stone-900/85 px-2.5 py-0.5 font-black text-[20px] tracking-[.12em] pointer-events-none shadow-[0_3px_10px_rgba(0,0,0,.35)]"
+          className="absolute left-1/2 top-[50px] -translate-x-1/2 -translate-y-1/2 -rotate-[12deg] border-4 border-white text-white bg-stone-900/85 px-2.5 py-0.5 font-black text-[20px] tracking-[.12em] pointer-events-none shadow-[0_3px_10px_rgba(0,0,0,.35)]"
           style={{ textShadow: '0 1px 2px rgba(0,0,0,.4)' }}
         >
           {status === 'won' ? 'ELECTED' : 'VOTED OUT'}

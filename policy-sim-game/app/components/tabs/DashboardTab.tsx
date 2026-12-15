@@ -42,10 +42,8 @@ export default function DashboardTab() {
     lastTurnSummary, clearLastTurnSummary, TURNS_PER_CYCLE, termPollError, approvalForScore, cycleAttempts,
     cycleTargetScore, gamePhase,
   } = useGame();
-
   // First-morning tour: Level 1, first attempt, turn 1, once per browser (decided once, on mount).
   const [tourWanted] = useState(() => !tourSeen());
-
   // Counted for the tour's "Compare with today" step, which waits for the player to tick it.
   const [compareToggles, setCompareToggles] = useState(0);
 
@@ -175,7 +173,23 @@ export default function DashboardTab() {
 
   const trayLocked = !isAgendaUnlocked || isEnacting || !!signingId || !!signedId;
 
+  // ── "Only one bill looked at" nudge ──
+  // Signing after looking at only one of the day's bills asks once per term attempt:
+  // sign anyway, or look at the others? Never compulsory, so "how many did they look
+  // at" stays a real measure. Not on Level 1's first day (the tour covers it).
+  const termKey = `${currentCycle}-${cycleAttempts}`;
+  const [lookedAt, setLookedAt] = useState<{ day: string; ids: string[] }>({ day: "", ids: [] });
+  const lookedToday = lookedAt.day === dayKey ? lookedAt.ids : [];
+  const [nudgedTerm, setNudgedTerm] = useState<string | null>(null);
+  const [nudge, setNudge] = useState<{ policyId: string; shownAt: number } | null>(null);
+
   const pickPolicy = (policy: Policy | null, via: "click" | "drag" = "click") => {
+    if (policy) {
+      setLookedAt((l) => {
+        const ids = l.day === dayKey ? l.ids : [];
+        return { day: dayKey, ids: ids.includes(policy.id) ? ids : [...ids, policy.id] };
+      });
+    }
     track("policy_card_selected", {
       turn: currentTurn,
       level_id: ElectionCycle[currentCycle],
@@ -187,6 +201,32 @@ export default function DashboardTab() {
   };
 
   const signBill = () => {
+    if (!selectedPolicy || signingId || signedId) return;
+    const options = Math.min(4, currentDeck.length);
+    const tourDay = currentCycle === ElectionCycle.Benthamite && cycleAttempts === 1 && currentTurn === 1;
+    if (lookedToday.length <= 1 && options > 1 && nudgedTerm !== termKey && !tourDay) {
+      setNudgedTerm(termKey);
+      setNudge({ policyId: selectedPolicy.id, shownAt: Date.now() });
+      track("sign_nudge_shown", {
+        turn: currentTurn, level_id: ElectionCycle[currentCycle], policy_id: selectedPolicy.id,
+        previewed: lookedToday.length, options,
+      });
+      return;
+    }
+    doSign();
+  };
+
+  const answerNudge = (choice: "sign_anyway" | "look_again") => {
+    if (!nudge) return;
+    track("sign_nudge_answered", {
+      turn: currentTurn, level_id: ElectionCycle[currentCycle], policy_id: nudge.policyId,
+      choice, dwell_ms: Date.now() - nudge.shownAt,
+    });
+    setNudge(null);
+    if (choice === "sign_anyway") doSign();
+  };
+
+  const doSign = () => {
     if (!selectedPolicy || signingId || signedId) return;
     const id = selectedPolicy.id;
     const day = dayKey;
@@ -328,6 +368,37 @@ export default function DashboardTab() {
         billOpen={!!billOpen}
         compareToggles={compareToggles}
       />
+      <AnimatePresence>
+        {nudge && (
+          <motion.div
+            key="sign-nudge"
+            className="absolute inset-0 z-[60] flex items-center justify-center bg-black/45"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            role="dialog" aria-modal="true" aria-labelledby="sign-nudge-title"
+          >
+            <motion.div
+              initial={{ y: 12, rotate: -0.6 }} animate={{ y: 0, rotate: -0.6 }}
+              className="bg-[#faf6ec] text-stone-900 rounded-xl shadow-[0_18px_40px_rgba(0,0,0,.45)] px-7 py-6 max-w-[440px] flex flex-col gap-4"
+            >
+              <span className="text-[11px] font-extrabold tracking-[.14em] uppercase text-stone-500">A note from your Chief of Staff</span>
+              <h2 id="sign-nudge-title" className="font-display font-black text-[24px] leading-tight m-0">Are you sure? There are other options too!</h2>
+              <p className="m-0 text-[15px] leading-relaxed">
+                You&apos;ve only looked at one of today&apos;s {Math.min(4, currentDeck.length)} bills. The others are still in your in-tray.
+              </p>
+              <div className="flex gap-3 justify-end pt-1">
+                <button type="button" onClick={() => answerNudge("look_again")}
+                  className="px-4 py-2.5 rounded-lg border-2 border-stone-900 font-extrabold text-[14px] cursor-pointer hover:bg-stone-100">
+                  Look at the others
+                </button>
+                <button type="button" onClick={() => answerNudge("sign_anyway")}
+                  className="px-4 py-2.5 rounded-lg bg-stone-900 text-[#faf6ec] font-extrabold text-[14px] cursor-pointer hover:bg-stone-800">
+                  Sign it anyway ✒
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <DeskTopBar
         cycle={currentCycle}
         turn={currentTurn}

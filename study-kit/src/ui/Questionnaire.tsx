@@ -5,6 +5,8 @@ import {
   type Item, type Block, type Page, type Phase, type Condition, type Option, type GridRow,
 } from '../content/questions';
 import { getCell, setCell, setStage, syncStudy, getStudyState } from '../session';
+import { MIN_TIMES } from '../config';
+import { useMinDwell, waitLabel } from './useMinDwell';
 import { Markup } from './Markup';
 import { QuestionChart, PER_BLOCK } from './QuestionChart';
 import { ACCENT, BTN_BASE, type Accent } from './theme';
@@ -108,12 +110,20 @@ export function Questionnaire({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageIndex]);
 
-  const items = page.content.filter(isItem);
+  // Follow-ups (showIf) only count when their trigger has the right answer
+  const isShown = (it: Item) => !it.showIf || answers[it.showIf.id] === it.showIf.value;
+  const items = page.content.filter(isItem).filter(isShown);
   const missing = items.filter((it) => it.required !== false && !answered(it, answers[it.id]));
+  // Minimum time on the page (config MIN_TIMES): a few seconds a question
+  const wait = useMinDwell(
+    items.length ? Math.min(MIN_TIMES.questionnaireMaxMs, Math.max(MIN_TIMES.questionnaireMinMs, items.length * MIN_TIMES.questionnairePerItemMs)) : 0,
+    `${phase}-${pageIndex}`,
+  );
 
   const setAnswer = (id: string, value: Answer) => setAnswers((prev) => ({ ...prev, [id]: value }));
 
   const handleNext = () => {
+    if (wait > 0) return;
     if (missing.length) {
       setShowErrors(true);
       return;
@@ -123,10 +133,13 @@ export function Questionnaire({
     const isLast = pageIndex === pages.length - 1;
     const pagesMeta = { ...(prev?.pages ?? {}) };
     pagesMeta[page.id] = { ...pagesMeta[page.id], shown_at: pagesMeta[page.id]?.shown_at ?? shownAt.current, done_at: now, dwell_ms: now - shownAt.current };
+    // Drop answers to this page's hidden follow-ups (e.g. text typed before switching Yes to No)
+    const hidden = page.content.filter(isItem).filter((it) => !isShown(it)).map((it) => it.id);
+    const kept = hidden.length ? Object.fromEntries(Object.entries(answers).filter(([k]) => !hidden.includes(k))) : answers;
     setCell(cellName, {
       ...prev,
       version: QUESTIONNAIRE_VERSION,
-      answers,
+      answers: kept,
       page_index: isLast ? pageIndex : pageIndex + 1,
       pages: pagesMeta,
       started_at: prev?.started_at ?? now,
@@ -152,7 +165,7 @@ export function Questionnaire({
       </header>
 
       <div className="flex flex-col gap-6">
-        {groupContent(page.content).map((g, i) =>
+        {groupContent(page.content).filter((g) => !g.item || isShown(g.item)).map((g, i) =>
           g.item ? (
             <ItemView
               key={g.item.id}
@@ -174,8 +187,8 @@ export function Questionnaire({
 
       <div className="flex items-center justify-between border-t border-zinc-800 pt-5 gap-4">
         <p className="text-sm text-red-400">{showErrors && missing.length ? 'Please answer the highlighted questions.' : ''}</p>
-        <button type="button" className={`${BTN_BASE} ${ACCENT[accent].button}`} onClick={handleNext}>
-          {pageIndex === pages.length - 1 ? 'Finish' : 'Next'}
+        <button type="button" className={`${BTN_BASE} ${ACCENT[accent].button} disabled:opacity-50 disabled:cursor-default`} onClick={handleNext} disabled={wait > 0}>
+          {waitLabel(pageIndex === pages.length - 1 ? 'Finish' : 'Next', wait)}
         </button>
       </div>
     </div>
@@ -475,4 +488,4 @@ function ItemView({
       {body}
     </div>
   );
-}
+}

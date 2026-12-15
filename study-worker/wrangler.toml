@@ -10,6 +10,11 @@ GAME_URL = "https://prime-minister-game.pages.dev/"
 WIKI_URL = "https://wiki-project.pages.dev/"
 # Target share of LIVE participants sent to the game (0.5 = 50/50).
 GAME_SHARE = "0.5"
+# Fewest minutes from /start to finishing for /complete to give the Prolific code.
+MIN_COMPLETE_MINUTES = "10"
+# The Prolific codes are secrets, not vars, so they stay out of the repo:
+#   npx wrangler secret put PROLIFIC_COMPLETE_CODE
+#   npx wrangler secret put PROLIFIC_NO_CONSENT_CODE
 
 [[d1_databases]]
 binding = "DB"

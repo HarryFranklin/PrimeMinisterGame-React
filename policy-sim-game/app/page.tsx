@@ -55,7 +55,6 @@ import { trackFullscreenChanges } from "./client/fullscreen";
 
 import { useGameEngine } from "./hooks/useGameEngine";
 import { GamePhase, AxisVariable } from "./utils/types";
-import { isTelemetryDebugEnabled } from "./client/telemetry";
 import D3Chart from "./components/D3Chart";
 import { StudyGate, isStudyTestMode, type RenderChart } from "@study";
 
@@ -180,8 +179,9 @@ function GameApp() {
     const t = setTimeout(() => setHoldIntro(false), 1400); // then the briefing slides in
     return () => clearTimeout(t);
   }, [holdIntro]);
-  // Developer tools: only on localhost, with ?telemetryDebug=1, or for test participants.
-  const [showDevTools] = useState(() => isTelemetryDebugEnabled() || isStudyTestMode());
+  // Dev tools only for test participants (and localhost). Not ?telemetryDebug=1: a
+  // live participant could add that to the address bar.
+  const [showDevTools] = useState(() => isStudyTestMode());
 
   return (
     <div className="flex flex-col h-screen bg-zinc-50 font-sans text-zinc-900 overflow-hidden relative">

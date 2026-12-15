@@ -21,7 +21,7 @@ import { NAMES } from './measures';
 const N = NAMES;
 
 // Every change between versions is listed in /study-kit/QUESTIONNAIRE-CHANGES.md.
-export const QUESTIONNAIRE_VERSION = 'q-0.93 (8 Dec 2026, main study draft)';
+export const QUESTIONNAIRE_VERSION = 'q-0.94 (15 Dec 2026, main study draft)';
 
 export type Condition = 'game' | 'wiki';
 export type Phase = 'pre' | 'post';
@@ -50,6 +50,10 @@ interface ItemBase {
   onlyFor?: Condition;
   /** Shown without a question number (e.g. optional final comments). */
   unnumbered?: boolean;
+  /** Only shown when another item on the same page has this answer (e.g. a follow-up
+   * after "Yes"). Give follow-ups `unnumbered`, so numbers don't jump. A hidden
+   * item's answer is dropped when the page is saved. */
+  showIf?: { id: string; value: string };
 }
 
 export type Item =
@@ -392,7 +396,8 @@ export const PRETEST: Page[] = [
   {
     id: 'charts_pre',
     title: 'Reading charts',
-    intro: 'Each chart shows how many people in a society have each life satisfaction score, from 0 to 10.',
+    // q-0.94: repeats the numeracy page's reminder (supervisor, 15 Dec)
+    intro: 'Each chart shows how many people in a society have each life satisfaction score, from 0 to 10. As before, there is no penalty for a wrong answer or for choosing “I don’t know”.',
     content: [
       { type: 'charts', charts: ['pre_A', 'pre_B'] },
       { id: 'lo1_1', type: 'single', prompt: 'Which society has the higher average (mean) life satisfaction?', help: 'There’s no need to calculate it: a good estimate from the charts is enough.', options: SOCIETIES_AB },
@@ -422,8 +427,9 @@ export const PRETEST: Page[] = [
         type: 'single',
         prompt: 'If you’d be placed at random in one of these societies, which would you choose to live in?',
         options: [
-          { value: 'X', label: 'Society X: all 10 people are at 6/10' },
-          { value: 'Y', label: 'Society Y: 9 people are at 8/10 and 1 person is at 2/10' },
+          // q-0.94: says the scores are life satisfaction
+          { value: 'X', label: 'Society X: all 10 people have a life satisfaction of 6/10' },
+          { value: 'Y', label: 'Society Y: 9 people have a life satisfaction of 8/10 and 1 person has 2/10' },
         ],
       },
       {
@@ -431,8 +437,8 @@ export const PRETEST: Page[] = [
         type: 'single',
         prompt: 'If you were in charge and wouldn’t live there yourself, which society would you create for everyone else?',
         options: [
-          { value: 'X', label: 'Society X: all 10 people are at 6/10' },
-          { value: 'Y', label: 'Society Y: 9 people are at 8/10 and 1 person is at 2/10' },
+          { value: 'X', label: 'Society X: all 10 people have a life satisfaction of 6/10' },
+          { value: 'Y', label: 'Society Y: 9 people have a life satisfaction of 8/10 and 1 person has 2/10' },
         ],
       },
     ],
@@ -683,7 +689,8 @@ export const POSTTEST: Page[] = [
       {
         id: 'om1',
         type: 'single',
-        prompt: 'Which measure do you think government should use to judge policies?',
+        // q-0.94: "If you had to choose one of these" (supervisor, 15 Dec)
+        prompt: 'If you had to choose one of these, which measure do you think government should use to judge policies?',
         options: [
           // q-0.93: in scale order, with Maximise and Full Safety Net as their own options
           // (new values 'max' and 'full'; 'd' now means only "another point"). a, b, c, e unchanged.
@@ -701,7 +708,8 @@ export const POSTTEST: Page[] = [
         type: 'text',
         multiline: true,
         prompt: 'Why did you choose this?',
-        help: 'Please say what matters most to you – for example, whose choices should count, and how much weight people at the bottom should get.',
+        // q-0.94: no example reasons, so the help doesn't suggest what a good reason is
+        help: 'Please say what matters most to you, in your own words.',
       },
       {
         id: 'om_agree',
@@ -716,11 +724,25 @@ export const POSTTEST: Page[] = [
         ],
       },
       {
-        id: 'om_concern',
+        // q-0.94: was one open question ("What, if anything, concerns you…"). Now Yes/No,
+        // then a free-text follow-up, so having a concern is as easy to say as not.
+        id: 'om_concern_any',
+        type: 'single',
+        prompt: 'Does anything concern you about a government making choices in this way?',
+        options: [
+          { value: 'yes', label: 'Yes' },
+          { value: 'no', label: 'No' },
+          { value: 'not_sure', label: 'Not sure' },
+        ],
+      },
+      {
+        id: 'om_concern_text',
         type: 'text',
         multiline: true,
         required: false,
-        prompt: 'What, if anything, concerns you about a government judging policies this way?',
+        unnumbered: true,
+        showIf: { id: 'om_concern_any', value: 'yes' },
+        prompt: 'Describe what concerns you.',
       },
       {
         id: 'om2',
@@ -737,7 +759,10 @@ export const POSTTEST: Page[] = [
         type: 'text',
         multiline: true,
         required: false,
-        prompt: 'If so, which, and why?',
+        // q-0.94: only after "Yes", so the examples don't suggest an answer to om2
+        unnumbered: true,
+        showIf: { id: 'om2', value: 'yes' },
+        prompt: 'Which, and why?',
         help: 'Examples: NHS funding, education, civil rights, national defence spending, welfare and public health spending, environmental policy.',
       },
     ],

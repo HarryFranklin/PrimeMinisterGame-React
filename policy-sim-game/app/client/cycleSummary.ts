@@ -48,6 +48,8 @@ export interface TurnSummary {
   first_pick: string | null;
   /** enacted the first card they picked (no switching) */
   enacted_was_first_pick: boolean | null;
+  /** The "only one bill looked at" nudge this turn, and the answer (null: not shown). */
+  sign_nudge: "sign_anyway" | "look_again" | null;
   /** total ms each policy was the selected card / had View Details open */
   preview_ms_by_policy: Record<string, number>;
   view_details_ms_by_policy: Record<string, number>;
@@ -132,15 +134,9 @@ export interface CycleSummary {
 
   approval_start: number | null;
   approval_final: number | null;
-  /** Term points for this attempt (utils/points.ts), and whether it counted
-   * (after a retry, only the better attempt counts). */
-  points_total: number | null;
-  points_approval: number | null;
-  points_reelected: number | null;
-  points_perfect: number | null;
-  points_press: number | null;
-  points_press_bonus: number | null;
-  points_counted: boolean | null;
+  /** Whether this attempt counted (after a retry, only the better one does:
+   * higher approval, utils/attempts.ts). Older sessions sent it as points_counted. */
+  counted: boolean | null;
   /** this term's win threshold, best possible score and difficulty scalar */
   target_score: number | null;
   max_score: number | null;
@@ -314,6 +310,10 @@ function buildTurnSummaries(events: LoggedEvent[]): TurnSummary[] {
       picks_count: picks.length,
       first_pick: picks[0] ?? null,
       enacted_was_first_pick: enactedId && picks.length ? picks[0] === enactedId : null,
+      sign_nudge: (() => {
+        const a = turnEvents.find((e) => e.event === "sign_nudge_answered")?.payload?.choice;
+        return a === "sign_anyway" || a === "look_again" ? a : null;
+      })(),
       preview_ms_by_policy: previewByPolicy,
       view_details_ms_by_policy: viewDetailsByPolicy,
       option_effects: effects,
@@ -522,8 +522,6 @@ export function buildCycleSummary(attemptId: string, outcome?: CycleSummary["out
   const turns = buildTurnSummaries(events);
   const screens = buildScreens(events, first.ts);
   const ended = findLast(events, "cycle_ended");
-  // Term points (utils/points.ts), sent with cycle_ended
-  const pts = (ended?.payload?.points ?? null) as Record<string, unknown> | null;
   const won = ended && typeof ended.payload?.won === "boolean" ? (ended.payload.won as boolean) : verdict ? !!verdict.payload?.won : null;
   const rated = turns.filter((t) => t.enacted_rank !== null);
   const withPick = turns.filter((t) => t.enacted_was_first_pick !== null);
@@ -584,16 +582,8 @@ export function buildCycleSummary(attemptId: string, outcome?: CycleSummary["out
 
     approval_start: num(turnStarted[0]?.payload?.approval),
     approval_final: num(ended?.payload?.approval) ?? num(verdict?.payload?.approval_rating),
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ...(() => { const pts = ended?.payload?.points as any; return {
-    points_total: num(pts?.total),
-    points_approval: num(pts?.approval),
-    points_reelected: num(pts?.reelected),
-    points_perfect: num(pts?.perfect),
-    points_press: num(pts?.press),
-    points_press_bonus: num(pts?.pressBonus),
-    points_counted: typeof ended?.payload?.points_counted === 'boolean' ? ended.payload.points_counted as boolean : null,
-    }; })(),
+    counted: typeof ended?.payload?.counted === 'boolean' ? (ended.payload.counted as boolean)
+      : typeof ended?.payload?.points_counted === 'boolean' ? (ended.payload.points_counted as boolean) : null,
     target_score: num(turnStarted[0]?.payload?.target_score),
     max_score: num(turnStarted[0]?.payload?.max_score),
     win_scalar: num(turnStarted[0]?.payload?.win_scalar),

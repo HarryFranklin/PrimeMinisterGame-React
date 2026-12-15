@@ -211,6 +211,15 @@ export type TelemetryEvent =
       payload: { on: boolean; policy_id: string; turn: number };
     }
   | {
+      /** Tried to sign having looked at only one of the day's bills (once per term attempt). */
+      event: "sign_nudge_shown";
+      payload: { turn: number; level_id: string; policy_id: string; previewed: number; options: number };
+    }
+  | {
+      event: "sign_nudge_answered";
+      payload: { turn: number; level_id: string; policy_id: string; choice: "sign_anyway" | "look_again"; dwell_ms: number };
+    }
+  | {
       /** Hovered one entry of the enacted-policies history for at least 250 ms. */
       event: "enacted_policy_hovered";
       payload: { index: number; policy_id: string | null; enacted_turn: number; dwell_ms: number };
@@ -592,10 +601,9 @@ export type TelemetryEvent =
         /** Which button ended it: Restart Term, Proceed to Next Term, Finish Game. */
         exit?: "restart" | "next_term" | "finish_game";
         approval?: number;
-        /** This attempt's term points (utils/points.ts). */
-        points?: { approval: number; reelected: number; perfect: number; press: number; pressBonus: number; total: number };
-        /** Whether this attempt is the one that counts (the better of two after a retry). */
-        points_counted?: boolean;
+        /** Whether this attempt is the one that counts (after a retry, the one with higher
+         * approval; utils/attempts.ts). Sessions before Dec 2026 sent `points_counted` instead. */
+        counted?: boolean;
       };
     }
 

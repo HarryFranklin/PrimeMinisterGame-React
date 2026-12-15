@@ -14,6 +14,7 @@ import { track } from '../../client/telemetry';
 import { useDwellTimer } from '../../client/hooks';
 import { inequalityWord, lsSpread, SPREAD_EPS } from '../../utils/inequality';
 import { MEASURE_CYCLES as CYCLES, verdictOf, type Verdict } from '../../utils/signedBills';
+import { MIN_TIMES, useMinDwell, waitLabel } from '@study';
 
 // ============================================================================
 // The final debrief, on the desk: the game's version of the wiki's last page,
@@ -161,6 +162,10 @@ export default function FinalDebriefModal() {
   const [confettiKey, setConfettiKey] = useState(0);
   const [finished, setFinished] = useState(false);
   const [page, setPage] = useState(0); // 0–3: the terms; 4: all four
+  // Minimum time on each page before moving on (going back is always allowed)
+  const wait = useMinDwell(MIN_TIMES.finalPageMs, page);
+  // Furthest page reached: the pills can't jump past it, so every page is seen in turn
+  const [reached, setReached] = useState(0);
   const pageStarted = useRef(0);
   /** Total time on each page (a page visited twice adds up), for final_debrief_closed. */
   const pageMs = useRef<number[]>([]);
@@ -249,6 +254,7 @@ export default function FinalDebriefModal() {
     const ms = notePageTime();
     track('final_debrief_page_changed', { page: next + 1, from: page + 1, dwell_ms: ms });
     seen.current.add(next);
+    setReached((r) => Math.max(r, next));
     setPage(next);
   };
 
@@ -276,7 +282,7 @@ export default function FinalDebriefModal() {
         {[...runs.map((r, i) => ({ label: TEXT.term(i + 1), col: CYCLE_COLORS[r.cycle] })), { label: TEXT.pillAll, col: '#1c1917' }].map((p, i) => {
           const on = i === page;
           return (
-            <button key={i} type="button" role="tab" aria-selected={on} onClick={() => goPage(i)} disabled={finished}
+            <button key={i} type="button" role="tab" aria-selected={on} onClick={() => goPage(i)} disabled={finished || i > reached + 1 || (i > reached && wait > 0)}
               className="px-3 py-1 rounded-full border-2 text-[12px] font-extrabold cursor-pointer disabled:cursor-default"
               style={{ ...SANS, borderColor: p.col, background: on ? p.col : 'transparent', color: on ? '#ffffff' : '#1c1917' }}>
               {p.label}
@@ -379,9 +385,9 @@ export default function FinalDebriefModal() {
           {i > 0 ? (
             <button type="button" onClick={() => goPage(i - 1)} className="paper-btn border-2 border-stone-900 px-4 py-2 rounded text-[14px] font-bold cursor-pointer" style={SANS}>{TEXT.back}</button>
           ) : <span />}
-          <button type="button" onClick={() => goPage(i + 1)}
-            className="paper-btn bg-stone-900 text-[#f4efe3] px-6 py-2.5 font-display font-black text-[20px] rounded cursor-pointer">
-            {TEXT.next(i + 2, i + 1 === last)}
+          <button type="button" onClick={() => goPage(i + 1)} disabled={wait > 0}
+            className="paper-btn bg-stone-900 text-[#f4efe3] px-6 py-2.5 font-display font-black text-[20px] rounded cursor-pointer disabled:opacity-50 disabled:cursor-default">
+            {waitLabel(TEXT.next(i + 2, i + 1 === last), wait)}
           </button>
         </div>
       </>
@@ -434,9 +440,9 @@ export default function FinalDebriefModal() {
         ) : <span />}
         <AnimatePresence mode="wait">
           {!finished ? (
-            <motion.button key="finish" exit={{ opacity: 0 }} type="button" onClick={handleFinish}
-              className="paper-btn bg-stone-900 text-[#f4efe3] px-7 py-3 font-display font-black text-[22px] rounded cursor-pointer">
-              {TEXT.finish}
+            <motion.button key="finish" exit={{ opacity: 0 }} type="button" onClick={handleFinish} disabled={wait > 0}
+              className="paper-btn bg-stone-900 text-[#f4efe3] px-7 py-3 font-display font-black text-[22px] rounded cursor-pointer disabled:opacity-50 disabled:cursor-default">
+              {waitLabel(TEXT.finish, wait)}
             </motion.button>
           ) : (
             <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-4">

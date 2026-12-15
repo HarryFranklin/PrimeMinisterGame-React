@@ -10,7 +10,7 @@ import StageMorningPaper, { type PaperExit } from './ElectionModal/StageMorningP
 import ElectionNightTransition, { type NightTransitionKind } from './ElectionModal/ElectionNightTransition';
 import { flashesAllowed, applyFlashSetting } from '../../utils/gameOptions';
 import PMIdentityBanner from '../PMIdentityBanner';
-import { MAX_ATTEMPTS } from '../../utils/points';
+import { MAX_ATTEMPTS } from '../../utils/attempts';
 
 interface ElectionModalProps {
   currentMetricScore: number;

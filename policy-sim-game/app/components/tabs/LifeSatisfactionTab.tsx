@@ -33,9 +33,11 @@ const TEXT = {
     'Governments, including the UK’s, use this same question to judge whether their policies work.',
   game:
     'In this game, every citizen has an LS score. Each policy you enact moves those scores up or down, and as Prime Minister you will be judged on what happens to them.',
-  chartTitle: 'Where you would sit among your citizens',
+  // 15 Dec (supervisor): "in this game" here and "In the UK" below, so the chart isn't read
+  // as the UK itself (in the game nobody starts at 0 or 1)
+  chartTitle: 'Where you would sit among your citizens in this game',
   context:
-    'Over half of people in the UK score 7 or 8. Scores of 4 or below are less common, about 1 in 20 people. Around a quarter score 9 or 10.',
+    'In the UK, over half of people score 7 or 8. Scores of 4 or below are less common, about 1 in 20 people, and around a quarter score 9 or 10. In this game, the few people who score 0 or 1 start at 2.',
   continue: 'Continue',
   // Dec 2026, diegetic redesign: the survey card and the Cabinet Secretary's note.
   place: '10 Downing Street · your first morning',

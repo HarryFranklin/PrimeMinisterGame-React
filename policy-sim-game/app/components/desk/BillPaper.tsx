@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
+import { MIN_TIMES, useMinDwell, waitLabel } from '@study';
 import type { BillEnter } from './billDrag';
 import { ElectionCycle, Policy, Respondent } from '../../utils/types';
 import { ruleCoverageText } from '../PolicyRuleCard';
@@ -80,6 +81,8 @@ type BillSheetProps = Omit<BillPaperProps, 'enterFrom' | 'held' | 'grabHandlers'
 
 /** What is printed on the bill (also drawn on the copy carried in the hand). */
 export function BillSheet({ policy, billNumber, population, pmName, cycle = ElectionCycle.Benthamite, signing, onSign, onPutBack }: BillSheetProps) {
+  // A short read before it can be signed (off in test mode)
+  const wait = useMinDwell(MIN_TIMES.billSignMs, policy.id);
   const directions = useMemo(() => overallByBin(policy, population), [policy, population]);
   return (
     <>
@@ -140,12 +143,12 @@ export function BillSheet({ policy, billNumber, population, pmName, cycle = Elec
         </div>
         <button
           type="button"
-          onClick={onSign}
-          disabled={signing}
+          onClick={() => { if (wait === 0) onSign(); }}
+          disabled={signing || wait > 0}
           data-tour="sign-bill"
-          className="bg-stone-900 text-[#faf6ec] rounded-[10px] px-5 py-3.5 font-black text-[15px] hover:bg-stone-800 disabled:cursor-default"
+          className="bg-stone-900 text-[#faf6ec] rounded-[10px] px-5 py-3.5 font-black text-[15px] hover:bg-stone-800 disabled:cursor-default disabled:opacity-60"
         >
-          {signing ? 'Signed ✓' : 'Sign this bill ✒'}
+          {signing ? 'Signed ✓' : waitLabel('Sign this bill ✒', wait)}
         </button>
       </div>
     </>

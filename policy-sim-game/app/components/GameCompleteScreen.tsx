@@ -5,7 +5,6 @@ import { useGame } from '../context/GameStateContext';
 import { PM_PROFILES } from '../utils/pmProfiles';
 import { track } from '../client/telemetry';
 import { finishActivity, getStudyState } from '@study';
-import { exitFullscreen } from '../client/fullscreen';
 
 /**
  * "Game complete!" – after the final debrief. A short overview of the four
@@ -33,7 +32,8 @@ export default function GameCompleteScreen() {
     if (leaving) return;
     track('game_complete_continue_clicked', { dwell_ms: Date.now() - shownAt.current });
     setLeaving(true);
-    exitFullscreen(); // the questionnaire is shown in the normal window
+    // Stays full screen into the questionnaire (15 Dec), so leaving full screen isn't
+    // read as a cue that the study is over. Leaving for Prolific ends it anyway.
     setTimeout(finishActivity, 1000);
   };
 

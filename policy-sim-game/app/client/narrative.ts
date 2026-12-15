@@ -195,6 +195,10 @@ export function formatLine(
         ctx.turnStartScoreByTurn.set(e.turn, p.score as number);
       }
       return { ts: e.ts, text: `── Turn ${e.turn} Start — Score: ${fmtScore(p.score)} ──`, minor: false };
+    case "sign_nudge_shown":
+      return { ts: e.ts, text: `"Only one bill looked at" nudge shown (${p.previewed} of ${p.options})`, minor: false };
+    case "sign_nudge_answered":
+      return { ts: e.ts, text: p.choice === "sign_anyway" ? "Nudge: signed anyway" : "Nudge: went back to look at the others", minor: false };
     case "policy_card_selected":
       return {
         ts: e.ts,
