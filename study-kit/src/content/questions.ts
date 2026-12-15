@@ -366,7 +366,8 @@ export const PRETEST: Page[] = [
     id: 'numeracy',
     title: 'Numbers',
     intro:
-      'The following questions are intended to test your mathematical knowledge. They are not an attention check and there is no penalty for giving the wrong answer or clicking “I don’t know.” Please answer based on the knowledge you have – do not look up answers online or elsewhere.',
+      // q-0.95: "in your head" added with the Berlin Numeracy Test items below
+      'The following questions are intended to test your mathematical knowledge. They are not an attention check and there is no penalty for giving the wrong answer or clicking “I don’t know.” Please work them out in your head, based on the knowledge you have – do not use a calculator, pen and paper, or look up answers online or elsewhere.',
     content: [
       {
         id: 'n1',
@@ -389,6 +390,49 @@ export const PRETEST: Page[] = [
           'A game costs £1 to play. Each time, there is a 10% chance of winning £5 and a 90% chance of winning nothing. If you played 100 times, how much would you expect to win in total? (Ignore the £100 it cost to play.)',
         min: 0,
         prefix: '£',
+        alternatives: [DONT_KNOW],
+      },
+      // q-0.95: the four-item Berlin Numeracy Test (Cokely et al., 2012, Judgment and Decision
+      // Making 7(1), 25–47; open access, CC BY), word for word and in its paper order. The three
+      // items above hit the ceiling in the pilot (4 of 5 scored 3/3); these spread out stronger
+      // participants. Scored as their own section (pre_bnt, 0–4) beside pre_numeracy (0–3).
+      {
+        id: 'bnt1',
+        type: 'number',
+        prompt:
+          'Out of 1,000 people in a small town 500 are members of a choir. Out of these 500 members in the choir 100 are men. Out of the 500 inhabitants that are not in the choir 300 are men. What is the probability that a randomly drawn man is a member of the choir? Please indicate the probability in percent.',
+        min: 0,
+        max: 100,
+        suffix: '%',
+        alternatives: [DONT_KNOW],
+      },
+      {
+        id: 'bnt2a',
+        type: 'number',
+        prompt: 'Imagine we are throwing a five-sided die 50 times. On average, out of these 50 throws how many times would this five-sided die show an odd number (1, 3 or 5)?',
+        min: 0,
+        max: 50,
+        suffix: 'out of 50 throws',
+        alternatives: [DONT_KNOW],
+      },
+      {
+        id: 'bnt2b',
+        type: 'number',
+        prompt:
+          'Imagine we are throwing a loaded die (6 sides). The probability that the die shows a 6 is twice as high as the probability of each of the other numbers. On average, out of these 70 throws how many times would the die show the number 6?',
+        min: 0,
+        max: 70,
+        suffix: 'out of 70 throws',
+        alternatives: [DONT_KNOW],
+      },
+      {
+        id: 'bnt3',
+        type: 'number',
+        prompt:
+          'In a forest 20% of mushrooms are red, 50% brown and 30% white. A red mushroom is poisonous with a probability of 20%. A mushroom that is not red is poisonous with a probability of 5%. What is the probability that a poisonous mushroom in the forest is red?',
+        min: 0,
+        max: 100,
+        suffix: '%',
         alternatives: [DONT_KNOW],
       },
     ],

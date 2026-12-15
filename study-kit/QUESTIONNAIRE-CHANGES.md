@@ -9,6 +9,7 @@ answers can always be matched to the wording below.
 | Item | Change |
 |---|---|
 | `lo2_4` (post Q8) | "moves most people’s life satisfaction from 7 to 9, but moves one person’s from 3 to 2. Before the policy, nobody had a life satisfaction lower than 3." Answers unchanged. |
+| `numeracy` page (pre) | **Added** the four-item Berlin Numeracy Test (Cokely et al., 2012), word for word: `bnt1` (choir, 25%), `bnt2a` (five-sided die, 30), `bnt2b` (loaded die, 20), `bnt3` (mushrooms, 50%). Number answers with "I don’t know". Scored as `pre_bnt` (0–4) beside `pre_numeracy` (0–3). The intro now asks for answers worked out in the head, with no calculator or pen and paper. Pre-test numbers after Q12 move down by 4. |
 | `lo3_4` (post Q12) | The two rises in bold, and the options name the rise: "The rise from 7 to 8 is worth less / the same / more to them". Letters unchanged (a = less, the answer). |
 
 The pre- and post-test confidence questions are the same item (`conf7`, the same 7-point agree scale), shown on the same page in both.
