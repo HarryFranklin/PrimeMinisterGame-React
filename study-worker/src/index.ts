@@ -77,6 +77,12 @@ function withCors(res: Response, origin: string | null): Response {
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
 
+/** A link label made safe for an ID: letters, digits, - and _ only, at most 24
+ * characters. Same rule as cleanLabel in study-kit/src/session.ts. */
+function cleanLabel(raw: string | null): string {
+  return (raw ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
+}
+
 function randomId(bytes: number): string {
   const b = crypto.getRandomValues(new Uint8Array(bytes));
   return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
@@ -138,7 +144,10 @@ async function handleStart(request: Request, env: Env): Promise<Response> {
     pid = prolificPid;
   } else if (q.get('mode') === 'pilot' || q.get('mode') === 'test') {
     mode = q.get('mode') as Mode;
-    pid = `${mode.toUpperCase()}_${randomId(5)}`;
+    // Optional label from the link (&label=paul), put into the ID so a tester can be
+    // found in the database: TEST_paul_3fa91c02d4. The random end keeps every visit unique.
+    const label = cleanLabel(q.get('label') ?? q.get('STUDY_ID'));
+    pid = `${mode.toUpperCase()}_${label ? `${label}_` : ''}${randomId(5)}`;
   } else {
     return json({ error: 'missing PROLIFIC_PID or mode=pilot|test' }, 400);
   }
@@ -162,7 +171,9 @@ async function handleStart(request: Request, env: Env): Promise<Response> {
        ON CONFLICT(pid) DO NOTHING`
     )
       .bind(pid, token, mode, condition,
-        mode === 'live' ? pid : null, q.get('STUDY_ID'), q.get('SESSION_ID'), now, now)
+        mode === 'live' ? pid : null,
+        q.get('STUDY_ID') ?? (mode === 'live' ? null : cleanLabel(q.get('label')) || null),
+        q.get('SESSION_ID'), now, now)
       .run();
     // Re-read: if two /start calls raced, both get whichever row won.
     row = await env.DB.prepare(`SELECT pid, token, mode, condition FROM participants WHERE pid = ?`)

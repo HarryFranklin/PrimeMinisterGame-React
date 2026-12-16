@@ -181,9 +181,15 @@ async function callStart(params: Record<string, string>): Promise<{ pid: string;
   return res.json();
 }
 
+/** A link label made safe for an ID: letters, digits, - and _ only, at most 24
+ * characters. Same rule as cleanLabel in study-worker/src/index.ts. */
+function cleanLabel(raw: string | null): string {
+  return (raw ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
+}
+
 function stripIdentityFromUrl() {
   const url = new URL(window.location.href);
-  ['pid', 't', 'mode', 'new', 'skip', 'PROLIFIC_PID', 'STUDY_ID', 'SESSION_ID'].forEach((k) => url.searchParams.delete(k));
+  ['pid', 't', 'mode', 'new', 'skip', 'label', 'PROLIFIC_PID', 'STUDY_ID', 'SESSION_ID'].forEach((k) => url.searchParams.delete(k));
   window.history.replaceState(null, '', url.toString());
 }
 
@@ -289,8 +295,10 @@ function begin(raw: StudySession) {
  *   ?PROLIFIC_PID=…      – someone used the app's own URL from Prolific
  *   ?mode=pilot|test     – opened directly for piloting/testing (&new=1 forces a fresh participant;
  *                          &skip=1 with mode=test jumps straight to the game/reading;
- *                          &STUDY_ID=… labels the new participant, e.g. P06 or CC-Test: the
- *                          export's `label` column)
+ *                          &label=… (or &STUDY_ID=…) labels the new participant, e.g. paul or P06:
+ *                          it goes into the ID (TEST_paul_3fa91c02d4) and the export's `label`
+ *                          column. Opening the same labelled link again on the same device
+ *                          resumes; a different label starts a new participant)
  *   nothing              – resume the participant stored on this device, if any
  */
 let initPromise: Promise<InitResult> | null = null;
@@ -329,10 +337,12 @@ async function runInit(condition: Condition, version: string): Promise<InitResul
       }
       begin({ pid: r.pid, t: r.token, mode: r.mode, condition: r.condition });
     } else if (mode === 'pilot' || mode === 'test') {
-      const reuse = state.session && state.session.mode === mode && state.session.condition === condition && q.get('new') !== '1';
+      // `pid` without a token can't be the worker's redirect, so treat it as a label too.
+      const label = cleanLabel(q.get('label') ?? q.get('STUDY_ID') ?? (t ? null : pid));
+      const sameLabel = !label || (state.session?.pid ?? '').startsWith(`${mode.toUpperCase()}_${label}_`);
+      const reuse = state.session && state.session.mode === mode && state.session.condition === condition && q.get('new') !== '1' && sameLabel;
       if (!reuse) {
-        const label = q.get('STUDY_ID');
-        const r = await callStart({ mode, condition, ...(label ? { STUDY_ID: label } : {}) });
+        const r = await callStart({ mode, condition, ...(label ? { label } : {}) });
         begin({ pid: r.pid, t: r.token, mode: r.mode, condition: r.condition });
       }
     }
