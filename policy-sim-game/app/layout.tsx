@@ -17,7 +17,8 @@ const geistMono = Geist_Mono({
 const playfair = Playfair_Display({
   variable: "--font-playfair",
   subsets: ["latin"],
-  weight: ["700", "900"],
+  // No weight list: the variable font (covers 700 and 900). Fixed weights can come back
+  // as "l/font?kit=" URLs that Turbopack cannot resolve (see Source Serif below).
   style: ["normal", "italic"],
 });
 
@@ -39,7 +40,7 @@ const broadcast = Barlow_Semi_Condensed({
 const caveat = Caveat({
   variable: "--font-caveat",
   subsets: ["latin"],
-  weight: ["700"],
+  // Variable font, no weight list (same reason as Playfair).
 });
 
 export const metadata: Metadata = {
